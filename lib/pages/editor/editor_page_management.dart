@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Google Antigravity
+/// 🤖 Modified with Google Antigravity
 part of 'editor.dart';
 
 int _getPageIndexFromScrollPosition({
@@ -23,6 +24,14 @@ int _getPageIndexFromScrollPosition({
 }
 
 extension EditorPageManagement on EditorState {
+  double get _effectiveCanvasWidth {
+    final bounds = _canvasGestureDetectorKey.currentState?.containerBounds;
+    if (bounds != null && bounds.hasBoundedWidth && bounds.maxWidth > 0) {
+      return bounds.maxWidth;
+    }
+    return MediaQuery.sizeOf(context).width;
+  }
+
   /// Asks which paper to use, then inserts that page after the current one.
   void _addPageFromTemplate() {
     if (coreInfo.readOnly || coreInfo.pages.isEmpty) return;
@@ -42,7 +51,7 @@ extension EditorPageManagement on EditorState {
           CanvasGestureDetector.scrollToPage(
             pageIndex: index + 1,
             pages: coreInfo.pages,
-            screenWidth: MediaQuery.sizeOf(context).width,
+            screenWidth: _effectiveCanvasWidth,
             transformationController: _transformationController,
           );
         },
@@ -104,15 +113,16 @@ extension EditorPageManagement on EditorState {
       // scroll to the last page (only if we're below the last page)
 
       final scrollY = this.scrollY;
+      final canvasWidth = _effectiveCanvasWidth;
       late final topOfLastPage = -CanvasGestureDetector.getTopOfPage(
         pageIndex: coreInfo.pages.length - 1,
         pages: coreInfo.pages,
-        screenWidth: MediaQuery.sizeOf(context).width,
+        screenWidth: canvasWidth,
       );
       final bottomOfLastPage = -CanvasGestureDetector.getTopOfPage(
         pageIndex: coreInfo.pages.length,
         pages: coreInfo.pages,
-        screenWidth: MediaQuery.sizeOf(context).width,
+        screenWidth: canvasWidth,
       );
 
       if (scrollY < bottomOfLastPage) {
@@ -210,7 +220,10 @@ extension EditorPageManagement on EditorState {
 
     if (mounted) {
       if (infinite) {
-        fitContentToView();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !coreInfo.isInfiniteCanvas) return;
+          fitContentToView();
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(t.editor.canvasHud.switchedToInfinite),
@@ -378,11 +391,9 @@ extension EditorPageManagement on EditorState {
   int get currentPageIndex {
     if (!mounted) return _lastCurrentPageIndex;
 
-    final screenWidth = MediaQuery.sizeOf(context).width;
-
     return _lastCurrentPageIndex = EditorState.getPageIndexFromScrollPosition(
       scrollY: -scrollY,
-      screenWidth: screenWidth,
+      screenWidth: _effectiveCanvasWidth,
       pages: coreInfo.pages,
     );
   }

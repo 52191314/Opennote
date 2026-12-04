@@ -32,6 +32,7 @@ class CanvasPreview extends StatelessWidget implements PreferredSizeWidget {
       width: preferredSize.width,
       height: preferredSize.height,
       showPageIndicator: stows.printPageIndicators.value,
+      isPreview: true,
       coreInfo: coreInfo,
       currentStroke: null,
       currentStrokeDetectedShape: null,

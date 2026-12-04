@@ -1,5 +1,6 @@
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
+/// 🤖 Modified with Google Antigravity
 library;
 
 import 'dart:math';
@@ -10,6 +11,7 @@ import 'package:one_dollar_unistroke_recognizer/one_dollar_unistroke_recognizer.
 import 'package:path_drawing/path_drawing.dart';
 import 'package:perfect_freehand/perfect_freehand.dart';
 import 'package:saber/components/canvas/_arrow_stroke.dart';
+import 'package:saber/components/canvas/_canvas_background_painter.dart';
 import 'package:saber/components/canvas/_circle_stroke.dart';
 import 'package:saber/components/canvas/_dimension_stroke.dart';
 import 'package:saber/components/canvas/_polygon_stroke.dart';
@@ -107,6 +109,33 @@ class CanvasPainter extends CustomPainter {
     );
   }
 
+  /// Resolves the stroke culling rect derived from [viewportRect] at [scale],
+  /// or `null` when strokes should not be culled against [viewportRect].
+  ///
+  /// Paged canvases at `scale <= 1.5` intentionally reuse cached page subtrees
+  /// during intra-page pans, so they return `null` (full page paint) unless
+  /// [viewportRect] is empty (offscreen focused page, returning [Rect.zero]).
+  /// Infinite canvases align with [CanvasBackgroundPainter.quantizedInfiniteRect]
+  /// at `scale <= 1.5` and [quantizedHighZoomViewport] above `1.5x` so the
+  /// painted cull window always contains the live viewport across pans.
+  static Rect? resolveViewportCullRect({
+    required Rect? viewportRect,
+    required double scale,
+    required bool isInfiniteCanvas,
+  }) {
+    if (viewportRect == null) return null;
+    if (viewportRect.isEmpty) return Rect.zero;
+    if (!_isValidCullRect(viewportRect)) return null;
+
+    if (scale > 1.5) {
+      return quantizedHighZoomViewport(viewportRect, scale);
+    }
+    if (isInfiniteCanvas) {
+      return CanvasBackgroundPainter.quantizedInfiniteRect(viewportRect, scale);
+    }
+    return null;
+  }
+
   bool get _shouldDrawPageIndicator =>
       !isInfiniteCanvas &&
       ((currentScale >= 0.2 && currentScale <= 1.5) || currentScale < 0.0005);
@@ -122,16 +151,15 @@ class CanvasPainter extends CustomPainter {
 
     final canvasRect = isInfiniteCanvas ? null : (Offset.zero & size);
     final canvasCull = _tryGetCullRect(canvas);
-    final Rect? viewportCull;
-    if (currentScale > 1.5) {
-      viewportCull = quantizedHighZoomViewport(viewportRect, currentScale);
-    } else if (viewportRect != null && _isValidCullRect(viewportRect!)) {
-      viewportCull = viewportRect!.inflate(128.0);
-    } else {
-      viewportCull = null;
-    }
+    final viewportCull = resolveViewportCullRect(
+      viewportRect: viewportRect,
+      scale: currentScale,
+      isInfiniteCanvas: isInfiniteCanvas,
+    );
     final Rect? cullRect;
-    if (canvasCull != null && viewportCull != null) {
+    if (viewportCull == Rect.zero) {
+      cullRect = Rect.zero;
+    } else if (canvasCull != null && viewportCull != null) {
       final intersected = canvasCull.intersect(viewportCull);
       cullRect = intersected.isEmpty ? Rect.zero : intersected;
     } else {
@@ -145,12 +173,13 @@ class CanvasPainter extends CustomPainter {
           page.eraserCursorPosition != null ||
           page.laserSpotlightPosition != null ||
           page.penPreviewPosition != null;
+      final pictureCacheCull = cullRect ?? canvasRect;
 
       if (strokes == null &&
-          cullRect != null &&
+          pictureCacheCull != null &&
           hasActiveOverlay &&
-          cullRect.longestSide <= 20000) {
-        _paintWithPictureCache(canvas, size, canvasRect, cullRect);
+          pictureCacheCull.longestSide <= 20000) {
+        _paintWithPictureCache(canvas, size, canvasRect, pictureCacheCull);
       } else {
         final strokes = this.strokes ?? page.strokes;
         _drawHighlighterStrokes(canvas, canvasRect, cullRect, strokes);
@@ -189,15 +218,19 @@ class CanvasPainter extends CustomPainter {
     final offscreenVisibilityChanged =
         (viewportRect?.isEmpty ?? false) !=
         (oldDelegate.viewportRect?.isEmpty ?? false);
-    final highZoomCullChanged =
-        (currentScale > 1.5 || oldDelegate.currentScale > 1.5) &&
-        quantizedHighZoomViewport(viewportRect, currentScale) !=
-            quantizedHighZoomViewport(
-              oldDelegate.viewportRect,
-              oldDelegate.currentScale,
-            );
+    final viewportCullChanged =
+        resolveViewportCullRect(
+          viewportRect: viewportRect,
+          scale: currentScale,
+          isInfiniteCanvas: isInfiniteCanvas,
+        ) !=
+        resolveViewportCullRect(
+          viewportRect: oldDelegate.viewportRect,
+          scale: oldDelegate.currentScale,
+          isInfiniteCanvas: oldDelegate.isInfiniteCanvas,
+        );
     return offscreenVisibilityChanged ||
-        highZoomCullChanged ||
+        viewportCullChanged ||
         (currentStroke != null || oldDelegate.currentStroke != null) ||
         (laserStrokes.isNotEmpty || oldDelegate.laserStrokes.isNotEmpty) ||
         (page.laserSpotlightPosition !=

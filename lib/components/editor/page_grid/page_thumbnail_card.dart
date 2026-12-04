@@ -194,6 +194,7 @@ class PageThumbnailCard extends StatelessWidget {
                     height: page.size.height,
                     child: IgnorePointer(
                       child: CanvasPreview(
+                        key: ObjectKey(page),
                         pageIndex: pageIndex,
                         height: null,
                         coreInfo: coreInfo,

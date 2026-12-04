@@ -107,7 +107,8 @@ void _appendText({required EditorPage from, required EditorPage to}) {
   final source = from.quill.controller.document;
   if (source.isEmpty()) return;
 
-  final target = to.quill.controller.document;
+  final targetController = to.quill.controller;
+  final target = targetController.document;
   final append = Delta();
   if (!target.isEmpty()) {
     append
@@ -115,7 +116,18 @@ void _appendText({required EditorPage from, required EditorPage to}) {
       ..insert('\n');
   }
   _withoutTrailingNewline(source.toDelta()).toList().forEach(append.push);
-  target.compose(append, ChangeSource.local);
+
+  final previousIgnoreFocus = targetController.ignoreFocusOnTextChange;
+  targetController.ignoreFocusOnTextChange = true;
+  try {
+    targetController.compose(
+      append,
+      targetController.selection,
+      ChangeSource.local,
+    );
+  } finally {
+    targetController.ignoreFocusOnTextChange = previousIgnoreFocus;
+  }
 }
 
 /// [delta] without the plain newline every document ends with,
@@ -123,13 +135,15 @@ void _appendText({required EditorPage from, required EditorPage to}) {
 Delta _withoutTrailingNewline(Delta delta) {
   final operations = delta.toList();
   final last = operations.lastOrNull;
-  final isPlainNewline =
-      last != null &&
-      last.isInsert &&
-      last.data == '\n' &&
-      last.attributes == null;
-  if (!isPlainNewline) return delta;
-  return Delta.fromOperations(operations.sublist(0, operations.length - 1));
+  if (last == null || !last.isInsert || last.attributes != null) return delta;
+  final data = last.data;
+  if (data is! String || !data.endsWith('\n')) return delta;
+
+  final trimmed = operations.sublist(0, operations.length - 1);
+  if (data.length > 1) {
+    trimmed.add(Operation.insert(data.substring(0, data.length - 1)));
+  }
+  return Delta.fromOperations(trimmed);
 }
 
 /// Grows [page] and shifts its content so that all of it lies on the page.

@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Google Antigravity
 part of '../canvas_gesture_detector.dart';
 
 /// Transform lifecycle, bounds clamping, snap-zoom, and HUD coordination
@@ -29,10 +30,14 @@ extension CanvasGestureTransformCoordinator on CanvasGestureDetectorState {
           zoomLockedValue = transform.maxScale2D;
         }
       case CanvasOpenScroll.scrollToPage:
+        final effectiveWidth =
+            containerBounds.hasBoundedWidth && containerBounds.maxWidth > 0
+            ? containerBounds.maxWidth
+            : MediaQuery.sizeOf(context).width;
         CanvasGestureDetector.scrollToPage(
           pageIndex: choice.pageIndex!,
           pages: widget.pages,
-          screenWidth: MediaQuery.sizeOf(context).width,
+          screenWidth: effectiveWidth,
           transformationController: widget._transformationController,
         );
       case CanvasOpenScroll.identity:

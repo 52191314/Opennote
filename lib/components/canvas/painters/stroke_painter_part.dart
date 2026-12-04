@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Google Antigravity
+/// 🤖 Modified with Google Antigravity
 part of '../_canvas_painter.dart';
 
 extension _StrokePainter on CanvasPainter {
@@ -28,13 +29,24 @@ extension _StrokePainter on CanvasPainter {
       inner.right <= outer.right &&
       inner.bottom <= outer.bottom;
 
+  static double _strokeCullMargin(Stroke stroke) => stroke is DimensionStroke
+      ? max(stroke.options.size * 2, 64.0)
+      : stroke.options.size * 2;
+
   void _paintWithPictureCache(
     Canvas canvas,
     Size size,
     Rect? canvasRect,
     Rect cullRect,
   ) {
-    var strokesDigest = page.layers.length;
+    var strokesDigest =
+        0x1fffffff &
+        (page.layers.length * 31 +
+            CanvasPainter.visualScaleBucket(currentScale));
+    if (currentScale >= 0.0005 && currentScale < 0.2) {
+      strokesDigest =
+          0x1fffffff & (strokesDigest * 31 + (currentScale * 100).round());
+    }
     var pencilShaderMask = 0;
     for (int i = 0; i < page.layers.length; i++) {
       final layer = page.layers[i];
@@ -47,6 +59,9 @@ extension _StrokePainter on CanvasPainter {
       for (int j = 0; j < layerStrokes.length; j++) {
         final s = layerStrokes[j];
         strokesDigest = 0x1fffffff & (strokesDigest * 31 + s.renderSignature);
+        if (s is DimensionStroke) {
+          strokesDigest = 0x1fffffff & (strokesDigest * 31 + s.text.hashCode);
+        }
         if (s.toolId == .pencil) {
           pencilShaderMask =
               0x1fffffff &
@@ -92,7 +107,7 @@ extension _StrokePainter on CanvasPainter {
       for (int i = 0; i < strokes.length; i++) {
         final s = strokes[i];
         if (!s.boundingBox
-            .inflate(s.options.size * 2)
+            .inflate(_strokeCullMargin(s))
             .overlaps(recordedCullRect)) {
           continue;
         }
@@ -243,10 +258,16 @@ extension _StrokePainter on CanvasPainter {
       if (stroke.toolId == .highlighter) continue;
       final strokeBounds = stroke.boundingBox;
       if (cullRect != null &&
-          !strokeBounds.inflate(stroke.options.size * 2).overlaps(cullRect)) {
+          !strokeBounds.inflate(_strokeCullMargin(stroke)).overlaps(cullRect)) {
         continue;
       }
-      if (useSubPixelLod && strokeBounds.longestSide * currentScale < 0.6) {
+      final effectiveExtent = max(
+        strokeBounds.longestSide,
+        stroke.options.size,
+      );
+      if (useSubPixelLod &&
+          stroke is! DimensionStroke &&
+          effectiveExtent * currentScale < 0.6) {
         continue;
       }
 
@@ -258,9 +279,14 @@ extension _StrokePainter on CanvasPainter {
         color = Color.lerp(color, primaryColor, 0.5)!;
       }
 
-      if (useSubPixelLod && strokeBounds.longestSide * currentScale < 2.5) {
+      if (useSubPixelLod &&
+          stroke is! DimensionStroke &&
+          effectiveExtent * currentScale < 2.5) {
         fillPaint.color = color;
-        canvas.drawRect(strokeBounds, fillPaint);
+        canvas.drawRect(
+          strokeBounds.inflate(stroke.options.size * 0.5),
+          fillPaint,
+        );
         continue;
       }
 

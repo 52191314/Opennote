@@ -7,6 +7,9 @@
 	<true/>
 	<key>FLTEnableImpeller</key>
 	<true/>
+	<!-- Disable Impeller Metal partial repaint to prevent stale-drawable blank text until zoom/focus on iOS/iPadOS -->
+	<key>FLTDisablePartialRepaint</key>
+	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

@@ -17,6 +17,7 @@ import 'package:saber/components/canvas/canvas_image.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/lasso_callout_menu.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
+import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/select.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -56,6 +57,7 @@ class InnerCanvas extends StatefulWidget {
     this.onToggleCrop,
     this.setAsBackground,
     this.onRenderObjectChange,
+    this.isPreview = false,
     required this.currentToolIsSelect,
     required this.currentScale,
     this.viewportRect,
@@ -92,6 +94,13 @@ class InnerCanvas extends StatefulWidget {
   final void Function(EditorImage image)? setAsBackground;
   final ValueChanged<RenderObject>? onRenderObjectChange;
 
+  /// Whether this canvas is rendered as a non-interactive preview.
+  ///
+  /// Preview canvases use an isolated non-focusable [FocusNode] for
+  /// [QuillEditor] so thumbnails and screenshots never steal or detach the
+  /// main editor's [FocusNode].
+  final bool isPreview;
+
   final bool currentToolIsSelect;
 
   final double currentScale;
@@ -105,11 +114,12 @@ class InnerCanvas extends StatefulWidget {
 
 class _InnerCanvasState extends State<InnerCanvas> {
   final _quillScrollController = ScrollController();
+  FocusNode? _previewFocusNode;
 
   /// What [_buildInputs] returned when this was last built.
   Object? _lastBuildInputs;
 
-  (bool, Color, int, bool)? _cachedQuillConfigKey;
+  (bool, Color, int, bool, bool, bool, double)? _cachedQuillConfigKey;
   QuillEditorConfig? _cachedQuillConfig;
 
   @override
@@ -129,6 +139,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
   @override
   void dispose() {
     widget.redrawPageListenable?.removeListener(_onPageChanged);
+    _previewFocusNode?.dispose();
     _quillScrollController.dispose();
     super.dispose();
   }
@@ -162,12 +173,31 @@ class _InnerCanvasState extends State<InnerCanvas> {
     );
   }
 
+  FocusNode _quillFocusNode(EditorPage page) {
+    if (!widget.isPreview) return page.quill.focusNode;
+    return _previewFocusNode ??= FocusNode(
+      canRequestFocus: false,
+      skipTraversal: true,
+      debugLabel: 'InnerCanvas Preview FocusNode',
+    );
+  }
+
   QuillEditorConfig _quillConfig({
     required bool invert,
     required Color secondaryColor,
     required int lineHeight,
+    required bool isInfinite,
   }) {
-    final key = (invert, secondaryColor, lineHeight, widget.textEditing);
+    final minHeight = isInfinite ? widget.height : 0.0;
+    final key = (
+      invert,
+      secondaryColor,
+      lineHeight,
+      widget.textEditing,
+      widget.isPreview,
+      isInfinite,
+      minHeight,
+    );
     if (_cachedQuillConfig != null && _cachedQuillConfigKey == key) {
       return _cachedQuillConfig!;
     }
@@ -180,15 +210,98 @@ class _InnerCanvasState extends State<InnerCanvas> {
       ),
       scrollable: false,
       autoFocus: false,
-      expands: true,
-      placeholder: widget.textEditing ? t.editor.quill.typeSomething : null,
-      showCursor: true,
+      expands: !isInfinite,
+      minHeight: isInfinite ? widget.height : null,
+      placeholder: !widget.isPreview && widget.textEditing
+          ? t.editor.quill.typeSomething
+          : null,
+      showCursor: !widget.isPreview,
+      enableInteractiveSelection: !widget.isPreview,
+      enableSelectionToolbar: !widget.isPreview,
       keyboardAppearance: invert ? .dark : .light,
       padding: .only(
         top: lineHeight * 1.2,
         left: lineHeight * 0.5,
         right: lineHeight * 0.5,
         bottom: lineHeight * 0.5,
+      ),
+    );
+  }
+
+  Widget _buildQuillLayer({
+    required EditorPage page,
+    required Widget quillEditor,
+    required bool isInfinite,
+  }) {
+    return Positioned(
+      top: 0,
+      left: 0,
+      width: widget.width,
+      height: isInfinite ? null : widget.height,
+      child: IgnorePointer(
+        ignoring:
+            widget.coreInfo.readOnly || widget.isPreview || !widget.textEditing,
+        child: Transform(
+          transform: Matrix4.identity()
+            ..translateByDouble(
+              page.textContentOffset.dx,
+              page.textContentOffset.dy,
+              0,
+              1,
+            )
+            ..rotateZ(page.textContentRotation)
+            ..scaleByDouble(page.textContentScale, page.textContentScale, 1, 1),
+          alignment: Alignment.topLeft,
+          child: quillEditor,
+        ),
+      ),
+    );
+  }
+
+  bool get _shouldShowLassoCallout =>
+      widget.currentToolIsSelect &&
+      widget.isDoneSelecting &&
+      widget.currentSelection != null &&
+      widget.currentSelection!.isNotEmpty &&
+      widget.onCopySelection != null &&
+      widget.onDeleteSelection != null;
+
+  Widget _buildLassoCalloutMenu() {
+    final bounds = widget.currentSelection!.path.getBounds();
+    final double left;
+    if (widget.coreInfo.isInfiniteCanvas) {
+      left = bounds.center.dx - 190.0;
+    } else {
+      left = (bounds.center.dx - 190.0)
+          .clamp(12.0, max(12.0, widget.width - 390.0))
+          .toDouble();
+    }
+    final top = bounds.top - 58 > 10 ? bounds.top - 58 : bounds.bottom + 14;
+
+    return Positioned(
+      left: left,
+      top: top,
+      child: DeferPointer(
+        child: LassoCalloutMenu(
+          onCut: widget.onCutSelection!,
+          onCopy: widget.onCopySelection!,
+          onDuplicate: widget.onDuplicateSelection ?? () {},
+          onDelete: widget.onDeleteSelection!,
+          onSetColor: widget.onSetColor ?? (_) {},
+          isResizeActive: widget.isResizeActive,
+          onToggleResize: widget.onToggleResize,
+          onReduceTextSize: widget.onReduceTextSize,
+          onEnlargeTextSize: widget.onEnlargeTextSize,
+          onTakeScreenshot: widget.onTakeScreenshot,
+          onAddToElements: widget.onAddToElements,
+          onBringToFront: widget.onBringToFront,
+          onSendToBack: widget.onSendToBack,
+          onSmoothen: widget.onSmoothen,
+          cropPossible: widget.cropPossible,
+          cropActive: widget.cropActive,
+          onToggleCrop: widget.onToggleCrop,
+          currentScale: widget.currentScale,
+        ),
       ),
     );
   }
@@ -219,15 +332,19 @@ class _InnerCanvasState extends State<InnerCanvas> {
         ? CanvasBackgroundPattern.none
         : page.paperPatternOr(widget.coreInfo.backgroundPattern);
 
+    final isInfinite = widget.coreInfo.isInfiniteCanvas;
+    final contentClipBehavior = isInfinite ? Clip.none : Clip.hardEdge;
+
     final quillEditor = QuillEditor(
       controller: page.quill.controller,
       config: _quillConfig(
         invert: invert,
         secondaryColor: colorScheme.secondary,
         lineHeight: lineHeight,
+        isInfinite: isInfinite,
       ),
       scrollController: _quillScrollController,
-      focusNode: page.quill.focusNode,
+      focusNode: _quillFocusNode(page),
     );
 
     return RepaintBoundary(
@@ -246,7 +363,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
           totalPages: widget.coreInfo.pages.length,
           currentScale: widget.currentScale,
           defaultTextStyle: theme.textTheme.bodyMedium!,
-          isInfiniteCanvas: widget.coreInfo.isInfiniteCanvas,
+          isInfiniteCanvas: isInfinite,
           viewportRect: widget.viewportRect,
         ),
         isComplex: true,
@@ -256,7 +373,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
           width: widget.width,
           height: widget.height,
           child: Stack(
-            clipBehavior: Clip.none,
+            clipBehavior: contentClipBehavior,
             children: [
               Positioned.fill(
                 child: RepaintBoundary(
@@ -269,7 +386,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
                       lineThickness: lineThickness,
                       primaryColor: colorScheme.primary,
                       secondaryColor: colorScheme.secondary,
-                      isInfiniteCanvas: widget.coreInfo.isInfiniteCanvas,
+                      isInfiniteCanvas: isInfinite,
                       viewportRect: widget.viewportRect,
                       currentScale: widget.currentScale,
                     ),
@@ -277,55 +394,33 @@ class _InnerCanvasState extends State<InnerCanvas> {
                   ),
                 ),
               ),
+              if (page.backgroundImage != null)
+                CanvasImage(
+                  filePath: widget.coreInfo.filePath,
+                  image: page.backgroundImage!,
+                  pageSize: Size(widget.width, widget.height),
+                  setAsBackground: null,
+                  isBackground: true,
+                  isInfiniteCanvas: isInfinite,
+                  readOnly: true,
+                ),
+              _buildQuillLayer(
+                page: page,
+                quillEditor: quillEditor,
+                isInfinite: isInfinite,
+              ),
               Positioned.fill(
                 child: DeferredPointerHandler(
                   child: Stack(
+                    clipBehavior: contentClipBehavior,
                     children: [
-                      if (page.backgroundImage != null)
-                        CanvasImage(
-                          filePath: widget.coreInfo.filePath,
-                          image: page.backgroundImage!,
-                          pageSize: Size(widget.width, widget.height),
-                          setAsBackground: null,
-                          isBackground: true,
-                          isInfiniteCanvas: widget.coreInfo.isInfiniteCanvas,
-                          readOnly: true,
-                        ),
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        width: widget.width,
-                        height: widget.height,
-                        child: IgnorePointer(
-                          ignoring:
-                              widget.coreInfo.readOnly || !widget.textEditing,
-                          child: Transform(
-                            transform: Matrix4.identity()
-                              ..translateByDouble(
-                                page.textContentOffset.dx,
-                                page.textContentOffset.dy,
-                                0,
-                                1,
-                              )
-                              ..rotateZ(page.textContentRotation)
-                              ..scaleByDouble(
-                                page.textContentScale,
-                                page.textContentScale,
-                                1,
-                                1,
-                              ),
-                            alignment: Alignment.topLeft,
-                            child: quillEditor,
-                          ),
-                        ),
-                      ),
                       for (int i = 0; i < page.images.length; i++)
                         CanvasImage(
                           filePath: widget.coreInfo.filePath,
                           image: page.images[i],
                           pageSize: Size(widget.width, widget.height),
                           setAsBackground: widget.setAsBackground,
-                          isInfiniteCanvas: widget.coreInfo.isInfiniteCanvas,
+                          isInfiniteCanvas: isInfinite,
                           readOnly:
                               widget.coreInfo.readOnly ||
                               !widget.currentToolIsSelect,
@@ -335,55 +430,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
                               ) ??
                               false,
                         ),
-                      if (widget.currentToolIsSelect &&
-                          widget.isDoneSelecting &&
-                          widget.currentSelection != null &&
-                          widget.currentSelection!.isNotEmpty &&
-                          widget.onCopySelection != null &&
-                          widget.onDeleteSelection != null)
-                        () {
-                          final bounds = widget.currentSelection!.path
-                              .getBounds();
-                          final double left;
-                          if (widget.coreInfo.isInfiniteCanvas) {
-                            left = bounds.center.dx - 190.0;
-                          } else {
-                            left = (bounds.center.dx - 190.0)
-                                .clamp(12.0, max(12.0, widget.width - 390.0))
-                                .toDouble();
-                          }
-                          final top = bounds.top - 58 > 10
-                              ? bounds.top - 58
-                              : bounds.bottom + 14;
-
-                          return Positioned(
-                            left: left,
-                            top: top,
-                            child: DeferPointer(
-                              child: LassoCalloutMenu(
-                                onCut: widget.onCutSelection!,
-                                onCopy: widget.onCopySelection!,
-                                onDuplicate:
-                                    widget.onDuplicateSelection ?? () {},
-                                onDelete: widget.onDeleteSelection!,
-                                onSetColor: widget.onSetColor ?? (_) {},
-                                isResizeActive: widget.isResizeActive,
-                                onToggleResize: widget.onToggleResize,
-                                onReduceTextSize: widget.onReduceTextSize,
-                                onEnlargeTextSize: widget.onEnlargeTextSize,
-                                onTakeScreenshot: widget.onTakeScreenshot,
-                                onAddToElements: widget.onAddToElements,
-                                onBringToFront: widget.onBringToFront,
-                                onSendToBack: widget.onSendToBack,
-                                onSmoothen: widget.onSmoothen,
-                                cropPossible: widget.cropPossible,
-                                cropActive: widget.cropActive,
-                                onToggleCrop: widget.onToggleCrop,
-                                currentScale: widget.currentScale,
-                              ),
-                            ),
-                          );
-                        }(),
+                      if (_shouldShowLassoCallout) _buildLassoCalloutMenu(),
                     ],
                   ),
                 ),

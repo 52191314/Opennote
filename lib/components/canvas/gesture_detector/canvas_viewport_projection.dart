@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Google Antigravity
 library;
 
 import 'dart:math';
@@ -173,6 +174,12 @@ abstract final class CanvasViewportProjection {
     );
   }
 
+  static bool _rectContains(Rect outer, Rect inner) =>
+      inner.left >= outer.left &&
+      inner.top >= outer.top &&
+      inner.right <= outer.right &&
+      inner.bottom <= outer.bottom;
+
   static ({bool shouldRebuild, bool markHighZoomRefresh})
   _evaluateInfiniteCanvasRebuild({
     required Rect oldBounds,
@@ -186,11 +193,23 @@ abstract final class CanvasViewportProjection {
       return (shouldRebuild: true, markHighZoomRefresh: false);
     }
     if (oldScale > 1.5 || newScale > 1.5) {
+      final oldCull = CanvasPainter.resolveViewportCullRect(
+        viewportRect: oldBounds,
+        scale: oldScale,
+        isInfiniteCanvas: true,
+      );
       if (isGestureActive) {
+        if (oldCull != null && !_rectContains(oldCull, newBounds)) {
+          return (shouldRebuild: true, markHighZoomRefresh: false);
+        }
         return (shouldRebuild: false, markHighZoomRefresh: true);
       }
-      if (CanvasPainter.quantizedHighZoomViewport(oldBounds, oldScale) !=
-          CanvasPainter.quantizedHighZoomViewport(newBounds, newScale)) {
+      final newCull = CanvasPainter.resolveViewportCullRect(
+        viewportRect: newBounds,
+        scale: newScale,
+        isInfiniteCanvas: true,
+      );
+      if (oldCull != newCull) {
         return (shouldRebuild: true, markHighZoomRefresh: false);
       }
     }
@@ -217,7 +236,6 @@ abstract final class CanvasViewportProjection {
         ? containerBounds.maxWidth
         : viewportSize.width;
     final isHighZoom = oldScale > 1.5 || newScale > 1.5;
-    final checkHighZoom = !isGestureActive && isHighZoom;
     double topOfPage = Editor.gapBetweenPages * 2;
 
     for (final page in pages) {
@@ -233,7 +251,7 @@ abstract final class CanvasViewportProjection {
         return (shouldRebuild: true, markHighZoomRefresh: false);
       }
 
-      if (checkHighZoom && isInViewport) {
+      if (isInViewport) {
         final oldPageLocal = computePageLocalViewport(
           pageSize: page.size,
           pageWidth: pageWidth,
@@ -248,9 +266,34 @@ abstract final class CanvasViewportProjection {
           containerWidth: containerWidth,
           boundingBox: newBounds,
         );
-        if (CanvasPainter.quantizedHighZoomViewport(oldPageLocal, oldScale) !=
-            CanvasPainter.quantizedHighZoomViewport(newPageLocal, newScale)) {
+        if ((oldPageLocal?.isEmpty ?? false) !=
+            (newPageLocal?.isEmpty ?? false)) {
           return (shouldRebuild: true, markHighZoomRefresh: false);
+        }
+
+        if (isHighZoom) {
+          final oldCull = CanvasPainter.resolveViewportCullRect(
+            viewportRect: oldPageLocal,
+            scale: oldScale,
+            isInfiniteCanvas: false,
+          );
+          if (isGestureActive) {
+            if (oldCull != null &&
+                newPageLocal != null &&
+                !newPageLocal.isEmpty &&
+                !_rectContains(oldCull, newPageLocal)) {
+              return (shouldRebuild: true, markHighZoomRefresh: false);
+            }
+          } else {
+            final newCull = CanvasPainter.resolveViewportCullRect(
+              viewportRect: newPageLocal,
+              scale: newScale,
+              isInfiniteCanvas: false,
+            );
+            if (oldCull != newCull) {
+              return (shouldRebuild: true, markHighZoomRefresh: false);
+            }
+          }
         }
       }
 
