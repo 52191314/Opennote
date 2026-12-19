@@ -4,6 +4,8 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -27,6 +29,7 @@ import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/data/sentry/sentry_init.dart';
 import 'package:saber/data/tools/stroke_properties.dart';
+import 'package:saber/data/version.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 import 'package:saber/pages/home/home.dart';
@@ -47,8 +50,26 @@ Future<void> main(List<String> args) async {
   await initSentry(() => appRunner(args));
 }
 
+Future<void> _initFirebaseAnalytics() async {
+  if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
+  try {
+    await Firebase.initializeApp();
+    await FirebaseAnalytics.instance.setUserProperty(
+      name: 'build_code',
+      value: buildNumber.toString(),
+    );
+  } catch (e, stackTrace) {
+    Logger('FirebaseAnalytics').fine(
+      'Firebase Analytics unavailable (missing config or test env)',
+      e,
+      stackTrace,
+    );
+  }
+}
+
 Future<void> appRunner(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  await _initFirebaseAnalytics();
 
   final verbose = args.contains('-v') || args.contains('--verbose');
 
@@ -305,10 +326,15 @@ class App extends StatefulWidget {
 
 class _AppState extends State<App> {
   StreamSubscription? _intentDataStreamSubscription;
+  late final AppLifecycleListener _lifecycleListener;
 
   @override
   void initState() {
     setupSharingIntent();
+    _lifecycleListener = AppLifecycleListener(
+      onResume: () =>
+          unawaited(MonetizationCoordinator.instance.refreshEntitlements()),
+    );
     super.initState();
   }
 
@@ -340,6 +366,7 @@ class _AppState extends State<App> {
 
   @override
   void dispose() {
+    _lifecycleListener.dispose();
     _intentDataStreamSubscription?.cancel();
     super.dispose();
   }

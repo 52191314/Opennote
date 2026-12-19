@@ -195,13 +195,27 @@ Offset canvasAlignAxis(Offset offset, Axis axis) {
   };
 }
 
+/// Default minimum movement distance (in logical pixels) required before
+/// locking onto [Axis.horizontal] or [Axis.vertical] in [canvasGetPanAxis].
+const kPanAxisDeadzone = 6.0;
+
 /// Given two points, returns the axis where the distance between them is greatest.
-/// Returns null if the two points are equal.
-Axis? canvasGetPanAxis(Offset point1, Offset point2) {
+///
+/// Returns `null` if the two points are equal or separated by less than
+/// [deadzone] logical pixels, preventing initial touch jitter from locking
+/// onto the wrong axis.
+Axis? canvasGetPanAxis(
+  Offset point1,
+  Offset point2, {
+  double deadzone = kPanAxisDeadzone,
+}) {
   if (point1 == point2) {
     return null;
   }
   final double x = point2.dx - point1.dx;
   final double y = point2.dy - point1.dy;
+  if (deadzone > 0 && math.sqrt(x * x + y * y) < deadzone) {
+    return null;
+  }
   return x.abs() > y.abs() ? Axis.horizontal : Axis.vertical;
 }

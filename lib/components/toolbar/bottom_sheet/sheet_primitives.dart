@@ -1,7 +1,9 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Google Antigravity (editor-apple-calm)
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Hairline-bordered studio card container used to group sections inside
 /// [EditorBottomSheet].
@@ -31,8 +33,8 @@ class StudioSectionCard extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.45),
-          width: 1,
+          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+          width: 0.5,
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -77,8 +79,8 @@ class StudioSectionCard extends StatelessWidget {
   }
 }
 
-/// Tasteful compact PRO indicator pill for gating or highlighting premium
-/// Opennote features.
+/// Quiet, aspirational PRO indicator: a soft translucent sparkle pill that
+/// hints at premium value without feeling like a lock wall.
 class ProFeatureBadge extends StatelessWidget {
   const ProFeatureBadge({super.key, this.compact = false});
 
@@ -87,39 +89,43 @@ class ProFeatureBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 5 : 7,
-        vertical: compact ? 1.5 : 2.5,
-      ),
-      decoration: BoxDecoration(
-        color: colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: colorScheme.primary.withValues(alpha: 0.35),
-          width: 0.75,
+    final isDark = colorScheme.brightness == Brightness.dark;
+    return Semantics(
+      container: true,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 5 : 7,
+          vertical: compact ? 1.5 : 2.5,
         ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.auto_awesome_rounded,
-            size: compact ? 9 : 11,
-            color: colorScheme.primary,
+        decoration: BoxDecoration(
+          color: colorScheme.primary.withValues(alpha: isDark ? 0.22 : 0.09),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: colorScheme.primary.withValues(alpha: 0.28),
+            width: 0.5,
           ),
-          const SizedBox(width: 2.5),
-          Text(
-            'PRO',
-            style: TextStyle(
-              fontSize: compact ? 8.5 : 10,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.5,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.auto_awesome_rounded,
+              size: compact ? 9 : 11,
               color: colorScheme.primary,
-              height: 1.1,
             ),
-          ),
-        ],
+            const SizedBox(width: 2.5),
+            Text(
+              'PRO',
+              style: TextStyle(
+                fontSize: compact ? 8.5 : 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
+                color: colorScheme.primary,
+                height: 1.1,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -153,15 +159,20 @@ class BentoActionCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: enabled ? onTap : null,
+        onTap: enabled && onTap != null
+            ? () {
+                HapticFeedback.selectionClick();
+                onTap!();
+              }
+            : null,
         borderRadius: BorderRadius.circular(14),
         child: Ink(
           decoration: BoxDecoration(
             color: colorScheme.surface.withValues(alpha: 0.88),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.45),
-              width: 1,
+              color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+              width: 0.5,
             ),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),

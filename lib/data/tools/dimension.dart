@@ -2,13 +2,11 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:perfect_freehand/perfect_freehand.dart';
 import 'package:saber/components/canvas/_dimension_stroke.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/pen.dart';
-import 'package:sbn/canvas_background_pattern.dart';
 
 /// A tool that constructs and places a [DimensionStroke] between two points
 /// with a live Euclidean distance label.
@@ -32,21 +30,6 @@ class DimensionTool extends Pen {
   Offset? _dragStart;
   EditorPage? _activePage;
 
-  Offset _snapPoint(Offset position, EditorPage? page) {
-    if (!stows.snapToGrid.value) return position;
-
-    final lh = (page?.lineHeight ?? 0) > 0
-        ? page!.lineHeight!.toDouble()
-        : stows.gridSize.value;
-    if (lh <= 0) return position;
-
-    if (page?.backgroundPattern == CanvasBackgroundPattern.isometric) {
-      return Stroke.snapPointToIsometricGrid(position, lh);
-    } else {
-      return Stroke.snapPointToGrid(position, lh);
-    }
-  }
-
   @override
   void onDragStart(
     Offset position,
@@ -55,7 +38,7 @@ class DimensionTool extends Pen {
     double? pressure,
   ) {
     _activePage = page;
-    _dragStart = _snapPoint(position, page);
+    _dragStart = Pen.snapPointForPage(position, page);
     Pen.currentStroke = DimensionStroke(
       color: color,
       pressureEnabled: false,
@@ -74,23 +57,8 @@ class DimensionTool extends Pen {
   void onDragUpdate(Offset position, double? pressure) {
     if (_dragStart == null || Pen.currentStroke is! DimensionStroke) return;
 
-    var snappedEnd = _snapPoint(position, _activePage);
-
-    final isIso =
-        _activePage?.backgroundPattern == CanvasBackgroundPattern.isometric ||
-        stows.snapAngleStep.value == -30;
-
-    if (stows.snapToAngle.value && (stows.snapAngleStep.value > 0 || isIso)) {
-      final first = PointVector.fromOffset(offset: _dragStart!);
-      final last = PointVector.fromOffset(offset: snappedEnd);
-      final (_, snappedLast) = Stroke.snapLineToAngle(
-        first,
-        last,
-        stows.snapAngleStep.value.toDouble(),
-        isIsometric: isIso,
-      );
-      snappedEnd = Offset(snappedLast.dx, snappedLast.dy);
-    }
+    var snappedEnd = Pen.snapPointForPage(position, _activePage);
+    snappedEnd = Pen.snapLineEndForPage(_dragStart!, snappedEnd, _activePage);
 
     final dim = Pen.currentStroke as DimensionStroke;
     dim.end = snappedEnd;

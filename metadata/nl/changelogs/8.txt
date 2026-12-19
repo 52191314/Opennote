@@ -1,0 +1,4 @@
+• Linker HUD-balk en verticale werkbalk vernieuwd met veilige Android-gebaarmarges zonder ongewenste lijnen
+• Alle 7 knoppen hersteld: zoom-, 1-vinger- & asvergrendeling, doortekenbare gradenboog en raster/hoek/ISO-snapping
+• Vernieuwde Studio-UI, 4-stappen onboarding & Opennote Pro met Google Play Billing
+• Sneller oneindig canvas, verbeterd Lagen-paneel en fixes voor SVG, Presentatiemodus, PDF/PNG-export & sync

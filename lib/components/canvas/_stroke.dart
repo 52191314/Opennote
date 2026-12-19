@@ -17,7 +17,10 @@ import 'package:saber/components/canvas/stroke/stroke_serialization.dart';
 import 'package:saber/components/canvas/stroke/stroke_simplifier.dart';
 import 'package:saber/components/canvas/stroke/stroke_snapping.dart'
     as snapping;
+import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/list_extensions.dart';
+import 'package:saber/data/prefs.dart';
+import 'package:saber/data/tools/pen.dart';
 import 'package:sbn/has_size.dart';
 import 'package:sbn/tool_id.dart';
 
@@ -337,22 +340,67 @@ class Stroke {
   bool isStraightLine([int minLength = 5]) =>
       isStrokeStraightLine(points, options.size, minLength);
 
-  /// Replaces the points in this stroke with a straight line, snapping close
-  /// horizontal or vertical lines to the exact axis.
-  void convertToLine() {
+  /// Replaces the points in this stroke with a straight line, applying active
+  /// grid snapping and angle snapping (Cartesian or isometric) when enabled,
+  /// or snapping close horizontal/vertical lines to the exact axis otherwise.
+  void convertToLine({
+    bool? snapToGrid,
+    double? gridSize,
+    bool? isIsometricGrid,
+    bool? snapToAngle,
+    double? angleStepDegrees,
+    bool? isIsometricAngle,
+  }) {
     assert(points.length >= 2);
 
+    final editorPage = page is EditorPage ? page as EditorPage : null;
+    final shouldSnapGrid = snapToGrid ?? stows.snapToGrid.value;
+    final effectiveGridSize =
+        gridSize ?? editorPage?.effectiveSnapGridSize ?? stows.gridSize.value;
+    final useIsoGrid =
+        isIsometricGrid ?? (editorPage?.isIsometricPattern ?? false);
+
     final pressure = points.map((point) => point.pressure ?? 0.5).average;
+    var firstOffset = Offset(points.first.x, points.first.y);
+    var lastOffset = Offset(points.last.x, points.last.y);
+
+    if (shouldSnapGrid && effectiveGridSize > 0) {
+      if (useIsoGrid) {
+        firstOffset = snapPointToIsometricGrid(firstOffset, effectiveGridSize);
+        lastOffset = snapPointToIsometricGrid(lastOffset, effectiveGridSize);
+      } else {
+        firstOffset = snapPointToGrid(firstOffset, effectiveGridSize);
+        lastOffset = snapPointToGrid(lastOffset, effectiveGridSize);
+      }
+    }
+
     var firstPoint = PointVector.fromOffset(
-      offset: points.first,
+      offset: firstOffset,
       pressure: pressure,
     );
     var lastPoint = PointVector.fromOffset(
-      offset: points.last,
+      offset: lastOffset,
       pressure: pressure,
     );
 
-    (firstPoint, lastPoint) = snapLine(firstPoint, lastPoint);
+    final shouldSnapAngle = snapToAngle ?? stows.snapToAngle.value;
+    final effectiveStep =
+        angleStepDegrees ?? stows.snapAngleStep.value.toDouble();
+    final useIsoAngle =
+        isIsometricAngle ??
+        ((editorPage?.isIsometricPattern ?? false) ||
+            effectiveStep == Stows.snapAngleStepIso30);
+
+    if (shouldSnapAngle && (effectiveStep > 0 || useIsoAngle)) {
+      (firstPoint, lastPoint) = snapLine(
+        firstPoint,
+        lastPoint,
+        angleStepDegrees: effectiveStep,
+        isIsometric: useIsoAngle,
+      );
+    } else if (!(shouldSnapGrid && useIsoGrid)) {
+      (firstPoint, lastPoint) = snapLine(firstPoint, lastPoint);
+    }
 
     points
       ..clear()

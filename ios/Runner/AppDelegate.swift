@@ -1,4 +1,6 @@
 // 🤖 Generated wholely or partially with Google Antigravity
+// 🤖 Modified with Claude Opus 4.5; Google Antigravity
+// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 import Flutter
 import UIKit
 import workmanager_apple
@@ -7,6 +9,18 @@ import workmanager_apple
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private static let clipboardChannelName = "com.opennote.app/clipboard"
   private var clipboardChannel: FlutterMethodChannel?
+  private var storeKitManagerStorage: AnyObject?
+  private lazy var iCloudSyncManager = ICloudSyncManager()
+  private lazy var applePencilManager = ApplePencilManager()
+
+  /// Lazily created StoreKit 2 bridge for `com.opennote.app/storekit`.
+  @available(iOS 15.0, *)
+  private var storeKitManager: StoreKitManager {
+    if let manager = storeKitManagerStorage as? StoreKitManager { return manager }
+    let manager = StoreKitManager()
+    storeKitManagerStorage = manager
+    return manager
+  }
 
   /// Registers all pubspec-referenced Flutter plugins in the given registry
   static func registerPlugins(with registry: FlutterPluginRegistry) {
@@ -25,12 +39,22 @@ import workmanager_apple
     // At least 12 hours between background fetches
     UIApplication.shared.setMinimumBackgroundFetchInterval(TimeInterval(12 * 60 * 60))
 
+    if #available(iOS 15.0, *) {
+      storeKitManager.startTransactionListener()
+    }
+
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    let messenger = engineBridge.applicationRegistrar.messenger()
     AppDelegate.registerPlugins(with: engineBridge.pluginRegistry)
-    registerClipboardChannel(messenger: engineBridge.applicationRegistrar.messenger())
+    registerClipboardChannel(messenger: messenger)
+    if #available(iOS 15.0, *) {
+      storeKitManager.attach(messenger: messenger)
+    }
+    iCloudSyncManager.attach(messenger: messenger)
+    applePencilManager.attach(messenger: messenger)
   }
 
   private func registerClipboardChannel(messenger: FlutterBinaryMessenger) {

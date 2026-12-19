@@ -2,6 +2,8 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:saber/components/design_system/opennote_apple_tokens.dart';
+import 'package:saber/components/design_system/opennote_surfaces.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
 
 /// Descriptor for a single segment item in an [OpennoteSegmentedBar].
@@ -31,6 +33,9 @@ class OpennoteSegmentItem<T> {
 }
 
 /// A tactile animated segmented pill control for switching views, tabs, or filters.
+///
+/// On iOS/macOS it mirrors `UISegmentedControl`: a translucent fill track, a
+/// lifted white (or `#636366` dark) continuous-corner thumb, and no ripple.
 class OpennoteSegmentedBar<T> extends StatelessWidget {
   /// Creates an [OpennoteSegmentedBar].
   const OpennoteSegmentedBar({
@@ -60,19 +65,25 @@ class OpennoteSegmentedBar<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
-    const trackRadius = OpennoteTokens.borderRadiusSm;
-    final thumbRadius = BorderRadius.circular(OpennoteTokens.radiusXs + 2);
+    final isApple = OpennoteAppleTokens.isAppleStyle(context);
+    final trackShape = OpennoteSurfaces.shape(
+      context,
+      isApple ? 9 : OpennoteTokens.radiusSm,
+      side: isApple
+          ? BorderSide.none
+          : OpennoteTokens.hairlineBorder(colorScheme, alpha: 0.85),
+    );
+    final thumbRadius = BorderRadius.circular(
+      isApple ? 7 : OpennoteTokens.radiusXs + 2,
+    );
 
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: OpennoteTokens.subtleSurface(colorScheme.brightness),
-        borderRadius: trackRadius,
-        border: Border.fromBorderSide(
-          OpennoteTokens.hairlineBorder(colorScheme, alpha: 0.85),
-        ),
+      decoration: ShapeDecoration(
+        color: OpennoteSurfaces.fill(context),
+        shape: trackShape,
       ),
       child: Padding(
-        padding: const EdgeInsets.all(3),
+        padding: EdgeInsets.all(isApple ? 2 : 3),
         child: Row(
           mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
           spacing: 2,
@@ -125,48 +136,42 @@ class _SegmentButton<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
-    final isDark = colorScheme.brightness == Brightness.dark;
+    final brightness = colorScheme.brightness;
+    final isApple = OpennoteAppleTokens.isAppleStyle(context);
     final fgColor = isSelected
         ? colorScheme.onSurface
         : colorScheme.onSurfaceVariant;
-    final bgColor = isSelected
-        ? OpennoteTokens.elevatedSurface(colorScheme.brightness)
-        : Colors.transparent;
+    final iconColor = isSelected && !isApple ? colorScheme.primary : fgColor;
+    final shape = _thumbShape(colorScheme, isApple);
 
     Widget button = Semantics(
       button: true,
       selected: isSelected,
       label: segment.tooltip ?? segment.label,
       child: AnimatedContainer(
-        duration: OpennoteTokens.durationFast,
-        curve: OpennoteTokens.curveStandard,
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: thumbRadius,
-          border: isSelected
-              ? Border.fromBorderSide(
-                  OpennoteTokens.hairlineBorder(
-                    colorScheme,
-                    alpha: isDark ? 0.95 : 0.75,
-                  ),
-                )
-              : Border.all(color: Colors.transparent, width: 1),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.06),
-                    blurRadius: 4,
-                    offset: const Offset(0, 1),
-                  ),
-                ]
-              : null,
+        duration: isApple
+            ? OpennoteAppleTokens.durationSettle
+            : OpennoteTokens.durationFast,
+        curve: isApple
+            ? OpennoteAppleTokens.curveCalm
+            : OpennoteTokens.curveStandard,
+        decoration: ShapeDecoration(
+          color: isSelected
+              ? _thumbColor(brightness, isApple)
+              : Colors.transparent,
+          shape: shape,
+          shadows: isSelected ? _thumbShadow(brightness, isApple) : null,
         ),
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: thumbRadius,
+            customBorder: shape,
+            splashFactory: OpennoteSurfaces.splashFactory(context),
+            highlightColor: isApple ? Colors.transparent : null,
             hoverColor: colorScheme.onSurface.withValues(alpha: 0.04),
-            splashColor: colorScheme.primary.withValues(alpha: 0.08),
+            splashColor: isApple
+                ? Colors.transparent
+                : colorScheme.primary.withValues(alpha: 0.08),
             onTap: onTap,
             child: Padding(
               padding: EdgeInsets.symmetric(
@@ -182,7 +187,7 @@ class _SegmentButton<T> extends StatelessWidget {
                     Icon(
                       segment.icon,
                       size: compact ? 15 : 17,
-                      color: isSelected ? colorScheme.primary : fgColor,
+                      color: iconColor,
                     ),
                   if (segment.label != null)
                     Flexible(
@@ -192,6 +197,11 @@ class _SegmentButton<T> extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextTheme.of(context).labelMedium?.copyWith(
                           fontSize: compact ? 12 : 13,
+                          letterSpacing: isApple
+                              ? OpennoteAppleTokens.opticalTracking(
+                                  compact ? 12 : 13,
+                                )
+                              : null,
                           fontWeight: isSelected
                               ? FontWeight.w600
                               : FontWeight.w500,
@@ -212,5 +222,43 @@ class _SegmentButton<T> extends StatelessWidget {
     }
 
     return button;
+  }
+
+  OutlinedBorder _thumbShape(ColorScheme colorScheme, bool isApple) {
+    if (isApple) {
+      return RoundedSuperellipseBorder(
+        borderRadius: thumbRadius,
+        side: BorderSide(
+          color: isSelected ? const Color(0x0A000000) : Colors.transparent,
+          width: OpennoteAppleTokens.hairlineWidth,
+        ),
+      );
+    }
+    final isDark = colorScheme.brightness == Brightness.dark;
+    return RoundedRectangleBorder(
+      borderRadius: thumbRadius,
+      side: isSelected
+          ? OpennoteTokens.hairlineBorder(
+              colorScheme,
+              alpha: isDark ? 0.95 : 0.75,
+            )
+          : const BorderSide(color: Colors.transparent),
+    );
+  }
+
+  Color _thumbColor(Brightness brightness, bool isApple) => isApple
+      ? OpennoteAppleTokens.thumb(brightness)
+      : OpennoteTokens.elevatedSurface(brightness);
+
+  List<BoxShadow> _thumbShadow(Brightness brightness, bool isApple) {
+    if (isApple) return OpennoteAppleTokens.thumbShadow(brightness);
+    final isDark = brightness == Brightness.dark;
+    return [
+      BoxShadow(
+        color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.06),
+        blurRadius: 4,
+        offset: const Offset(0, 1),
+      ),
+    ];
   }
 }

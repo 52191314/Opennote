@@ -1,0 +1,29 @@
+=== English (US) (en-US) [28/30] ===
+Opennote: PDF & Canvas Notes
+
+=== Chinese (Simplified) (zh-Hans-CN) [19/30] ===
+Opennote：手写笔记与PDF批注
+
+=== Spanish (es) [28/30] ===
+Opennote: Notas PDF y Lienzo
+
+=== Portuguese (Brazil) (pt-BR) [26/30] ===
+Opennote: Notas PDF e Tela
+
+=== Japanese (ja) [22/30] ===
+Opennote: 手書きノート・PDF注釈
+
+=== German (de) [30/30] ===
+Opennote: PDF & Canvas Notizen
+
+=== French (fr) [27/30] ===
+Opennote: Notes PDF & Toile
+
+=== Italian (it) [25/30] ===
+Opennote: Note PDF e Tela
+
+=== Vietnamese (vi) [30/30] ===
+Opennote: Ghi chú PDF & Canvas
+
+=== Russian (ru) [30/30] ===
+Opennote: Заметки, PDF и Холст

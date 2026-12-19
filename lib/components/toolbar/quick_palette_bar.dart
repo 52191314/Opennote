@@ -1,9 +1,11 @@
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 /// 🤖 Modified with Grok 4.7
+/// 🤖 Modified with Google Antigravity (editor-apple-calm)
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:saber/data/extensions/color_extensions.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/_tool.dart';
@@ -57,7 +59,7 @@ class _QuickPaletteBarState extends State<QuickPaletteBar> {
     if (index < 0 || index >= _colorSlots.length) return;
     final colorVal = _colorSlots[index];
     final color = Color(colorVal);
-
+    HapticFeedback.selectionClick();
     setState(() {
       if (_isHighlighter) {
         stows.activeQuickColorIndexHighlighter.value = index;
@@ -72,7 +74,7 @@ class _QuickPaletteBarState extends State<QuickPaletteBar> {
   void _setActiveSize(int index) {
     if (index < 0 || index >= _sizeSlots.length) return;
     final size = _sizeSlots[index];
-
+    HapticFeedback.selectionClick();
     setState(() {
       if (_isHighlighter) {
         stows.activeQuickSizeIndexHighlighter.value = index;
@@ -155,30 +157,25 @@ class _QuickPaletteBarState extends State<QuickPaletteBar> {
 
       return GestureDetector(
         key: ValueKey('quick_color_$idx'),
+        behavior: HitTestBehavior.opaque,
         onTap: () => _setActiveColor(idx),
         onLongPress: () => _editColorSlot(idx),
         onDoubleTap: () => _editColorSlot(idx),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          margin: const EdgeInsets.all(5),
           width: 22,
           height: 22,
           decoration: BoxDecoration(
             color: displayColor,
             shape: BoxShape.circle,
             border: Border.all(
-              color: isSelected ? colorScheme.primary : Colors.black26,
-              width: isSelected ? 2.5 : 1.0,
+              color: isSelected
+                  ? colorScheme.primary
+                  : Colors.black.withValues(alpha: 0.14),
+              width: isSelected ? 2.0 : 0.5,
             ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: colorScheme.primary.withValues(alpha: 0.4),
-                      blurRadius: 4,
-                      spreadRadius: 1,
-                    ),
-                  ]
-                : null,
           ),
           child: isSelected
               ? Center(
@@ -208,12 +205,14 @@ class _QuickPaletteBarState extends State<QuickPaletteBar> {
         message: '${size.toStringAsFixed(1)} pt',
         child: GestureDetector(
           key: ValueKey('quick_size_$idx'),
+          behavior: HitTestBehavior.opaque,
           onTap: () => _setActiveSize(idx),
           onLongPress: () => _editSizeSlot(idx),
           onDoubleTap: () => _editSizeSlot(idx),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            margin: const EdgeInsets.all(4),
             width: 24,
             height: 24,
             decoration: BoxDecoration(

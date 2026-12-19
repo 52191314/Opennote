@@ -1,0 +1,6 @@
+• Redesigned Studio UI across Home, Library, Editor toolbar, bottom sheet, and Bento Settings
+• New 4-step onboarding & Opennote Pro membership with Google Play Billing
+• Faster infinite canvas with viewport-culled backgrounds & smoother strokes
+• Fixed shape serialization, SVG rendering, protractor, circle-to-select, locked layers, and infinite-canvas images
+• Fixed Presentation Mode touch handling, flashcard state, and PDF/PNG export
+• Improved sync, gallery, and overall stability

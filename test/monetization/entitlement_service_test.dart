@@ -1,10 +1,13 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus 4.5; Google Antigravity
 library;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saber/data/monetization/monetization.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('EntitlementService', () {
     late DateTime now;
     late LocalSimulationPurchaseGateway gateway;
@@ -216,5 +219,113 @@ void main() {
       expect(hydrated.isPro, isFalse);
       expect(backingStore, isNull);
     });
+
+    test(
+      'computes trialDaysRemaining for Play Billing trials with null expiresAt and preserves trialStartedAt across verifyWithStore',
+      () async {
+        const channel = MethodChannel('com.opennote.test/trial_countdown');
+        var verifyInTrial = true;
+
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async {
+              switch (call.method) {
+                case 'fetchCatalog':
+                  return <Object?>[];
+                case 'purchase':
+                  return {
+                    'status': 'purchased',
+                    'skuId': OpennoteSubscriptionCatalog.annualSkuId,
+                    'tier': 'pro_annual',
+                    'transactionId': 'GPA.TRIAL.1',
+                    'purchasedAt': now.toUtc().toIso8601String(),
+                    'expiresAt': null,
+                    'isInTrial': true,
+                  };
+                case 'verifyEntitlement':
+                  return {
+                    'tier': 'pro_annual',
+                    'activeSkuId': OpennoteSubscriptionCatalog.annualSkuId,
+                    'verifiedAt': now.toUtc().toIso8601String(),
+                    'expiresAt': null,
+                    'isInTrial': verifyInTrial,
+                  };
+                default:
+                  return null;
+              }
+            });
+        addTearDown(
+          () => TestDefaultBinaryMessengerBinding
+              .instance
+              .defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, null),
+        );
+
+        final bridge = StoreKitPlayBillingBridge(channel: channel);
+        final playService = EntitlementService(
+          gateway: bridge,
+          persistence: persistence,
+          analytics: analytics,
+          clock: () => now,
+        );
+        await playService.initialize(verifyStore: false);
+
+        final result = await playService.purchasePlan(
+          OpennoteSubscriptionCatalog.annualSkuId,
+        );
+        expect(result.isSuccess, isTrue);
+        expect(playService.isPro, isTrue);
+        expect(playService.isInTrial, isTrue);
+        expect(playService.trialDaysRemaining, 7);
+
+        // Advance 3 days and verify with store — trialStart must NOT reset.
+        now = now.add(const Duration(days: 3));
+        await playService.verifyWithStore();
+        expect(playService.isInTrial, isTrue);
+        expect(playService.trialDaysRemaining, 4);
+
+        // After 7 days, Play renews subscription (isInTrial becomes false).
+        now = now.add(const Duration(days: 5));
+        verifyInTrial = false;
+        await playService.verifyWithStore();
+        expect(playService.isPro, isTrue);
+        expect(playService.isInTrial, isFalse);
+        expect(playService.trialDaysRemaining, 0);
+
+        playService.dispose();
+      },
+    );
+
+    test(
+      'guards concurrent purchasePlan calls while busy and prevents notifications after dispose',
+      () async {
+        final slowGateway = LocalSimulationPurchaseGateway(
+          clock: () => now,
+          simulatedDelay: const Duration(milliseconds: 50),
+        );
+        final slowService = EntitlementService(
+          gateway: slowGateway,
+          clock: () => now,
+        );
+
+        final firstFuture = slowService.purchasePlan(
+          OpennoteSubscriptionCatalog.annualSkuId,
+        );
+        expect(slowService.isBusy, isTrue);
+
+        final secondResult = await slowService.purchasePlan(
+          OpennoteSubscriptionCatalog.monthlySkuId,
+        );
+        expect(secondResult.status, PurchaseStatus.failed);
+        expect(secondResult.errorCode, 'purchase_in_progress');
+        expect(await slowService.restorePurchases(), isEmpty);
+
+        final firstResult = await firstFuture;
+        expect(firstResult.isSuccess, isTrue);
+        expect(slowService.isBusy, isFalse);
+
+        slowService.dispose();
+        await slowService.applyExternalPurchase(firstResult);
+      },
+    );
   });
 }

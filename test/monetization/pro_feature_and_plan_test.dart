@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus 4.5; Google Antigravity
 library;
 
 import 'dart:convert';
@@ -66,25 +67,25 @@ void main() {
         const student = OpennoteSubscriptionCatalog.proStudentAnnual;
         const lifetime = OpennoteSubscriptionCatalog.proLifetime;
 
-        expect(monthly.formattedPrice, r'$4.99');
-        expect(monthly.formattedPriceWithPeriod, r'$4.99/mo');
-        expect(monthly.monthlyEquivalentPrice, closeTo(4.99, 0.001));
+        expect(monthly.formattedPrice, r'$1.69');
+        expect(monthly.formattedPriceWithPeriod, r'$1.69/mo');
+        expect(monthly.monthlyEquivalentPrice, closeTo(1.69, 0.001));
         expect(monthly.savingsPercentAgainst(monthly), 0);
 
-        expect(annual.formattedPrice, r'$29.99');
-        expect(annual.formattedPriceWithPeriod, r'$29.99/yr');
-        expect(annual.monthlyEquivalentPrice, closeTo(2.499, 0.002));
-        expect(annual.formattedMonthlyEquivalent, r'$2.50/mo');
-        expect(annual.savingsPercentAgainst(monthly), 50);
+        expect(annual.formattedPrice, r'$9.99');
+        expect(annual.formattedPriceWithPeriod, r'$9.99/yr');
+        expect(annual.monthlyEquivalentPrice, closeTo(0.8325, 0.002));
+        expect(annual.formattedMonthlyEquivalent, r'$0.83/mo');
+        expect(annual.savingsPercentAgainst(monthly), 51);
         expect(annual.hasFreeTrial, isTrue);
         expect(annual.trialDays, 7);
         expect(annual.isRecommended, isTrue);
 
-        expect(student.formattedPriceWithPeriod, r'$14.99/yr');
-        expect(student.formattedMonthlyEquivalent, r'$1.25/mo');
+        expect(student.formattedPriceWithPeriod, r'$4.99/yr');
+        expect(student.formattedMonthlyEquivalent, r'$0.42/mo');
         expect(student.savingsPercentAgainst(monthly), 75);
 
-        expect(lifetime.formattedPriceWithPeriod, r'$69.99 one-time');
+        expect(lifetime.formattedPriceWithPeriod, r'$23.99 one-time');
         expect(lifetime.monthlyEquivalentPrice, isNull);
         expect(lifetime.formattedMonthlyEquivalent, isNull);
         expect(lifetime.savingsPercentAgainst(monthly), 0);

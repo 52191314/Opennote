@@ -1,430 +1,290 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus 5.5; Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
 
-import 'dart:math' as math;
+import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
-import 'package:saber/i18n/strings.g.dart';
+import 'package:saber/components/onboarding/onboarding_motion.dart';
 
-/// Step 1 hero screen introducing Opennote's speed, precision, and privacy.
+/// Step 1: a calm welcome with a paper-and-ink preview and a privacy promise.
 class OnboardingWelcomeStep extends StatelessWidget {
-  /// Creates the Step 1 welcome hero widget.
+  /// Creates the Step 1 welcome widget.
   const OnboardingWelcomeStep({super.key});
 
-  static List<_WelcomeHighlight> get _highlights => [
-    _WelcomeHighlight(
-      icon: Icons.bolt_rounded,
-      title: '120Hz Ink',
-      subtitle: t.onboarding.flow.welcomeInkSubtitle,
-    ),
-    _WelcomeHighlight(
-      icon: Icons.straighten_rounded,
-      title: t.onboarding.flow.welcomeDraftingTitle,
-      subtitle: t.onboarding.flow.welcomeDraftingSubtitle,
-    ),
-    _WelcomeHighlight(
-      icon: Icons.all_inclusive_rounded,
-      title: t.onboarding.flow.welcomeInfiniteTitle,
-      subtitle: t.onboarding.flow.welcomeInfiniteSubtitle,
-    ),
-    _WelcomeHighlight(
-      icon: Icons.lock_outline_rounded,
-      title: t.onboarding.flow.welcomePrivacyTitle,
-      subtitle: t.onboarding.flow.welcomePrivacySubtitle,
-    ),
-  ];
+  /// Hero headline shown on the welcome step.
+  static const headline = 'A calm place for your best ideas.';
+
+  /// Supporting subtitle shown below [headline].
+  static const subtitle =
+      'Write, sketch and think on paper that never runs out.';
+
+  /// Reassuring privacy promise shown beneath the hero.
+  static const privacyPromise = 'Private by design. Zero ads. Works offline.';
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final isCompact = MediaQuery.sizeOf(context).width < 400;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isCompact = constraints.maxWidth < 420;
-        final graphicHeight = isCompact ? 156.0 : 184.0;
-
-        return SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: isCompact ? 20 : 28,
-            vertical: 12,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _HeroDiagramBanner(height: graphicHeight),
-              const SizedBox(height: 20),
-              Text(
-                'Notes & Diagrams at the Speed of Thought',
-                textAlign: TextAlign.center,
-                style:
-                    (isCompact
-                            ? theme.textTheme.headlineSmall
-                            : theme.textTheme.headlineMedium)
-                        ?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.5,
-                          height: 1.15,
-                        ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Built for engineers, students, and visual thinkers who want '
-                'paper-grade ink without cloud lock-in.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 20),
-              _HighlightsGrid(highlights: _highlights, twoColumns: !isCompact),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _HeroDiagramBanner extends StatelessWidget {
-  const _HeroDiagramBanner({required this.height});
-
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: isDark
-            ? colorScheme.surfaceContainerHigh
-            : colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+    return OnboardingPageBody(
+      children: [
+        SizedBox(height: isCompact ? 4 : 20),
+        OnboardingEntrance(
+          child: PaperInkPreview(height: isCompact ? 168 : 208),
         ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(19),
-        child: SizedBox(
-          height: height,
-          width: double.infinity,
-          child: CustomPaint(
-            painter: _HeroDiagramPainter(
-              primary: colorScheme.primary,
-              secondary: colorScheme.tertiary,
-              gridColor: colorScheme.outlineVariant.withValues(
-                alpha: isDark ? 0.28 : 0.45,
-              ),
-              nodeFill: isDark
-                  ? colorScheme.surfaceContainerHighest
-                  : colorScheme.surface,
-              strokeColor: colorScheme.onSurface.withValues(alpha: 0.85),
+        SizedBox(height: isCompact ? 28 : 40),
+        OnboardingEntrance(
+          order: 1,
+          child: Text(
+            'Welcome to Opennote',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _HeroDiagramPainter extends CustomPainter {
-  const _HeroDiagramPainter({
-    required this.primary,
-    required this.secondary,
-    required this.gridColor,
-    required this.nodeFill,
-    required this.strokeColor,
-  });
-
-  final Color primary;
-  final Color secondary;
-  final Color gridColor;
-  final Color nodeFill;
-  final Color strokeColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    _paintBlueprintGrid(canvas, size);
-    _paintPrecisionDiagram(canvas, size);
-    _paintFluidInkCurve(canvas, size);
-  }
-
-  void _paintBlueprintGrid(Canvas canvas, Size size) {
-    final gridPaint = Paint()
-      ..color = gridColor
-      ..strokeWidth = 1;
-
-    const spacing = 22.0;
-    for (double x = spacing; x < size.width; x += spacing) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
-    }
-    for (double y = spacing; y < size.height; y += spacing) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-    }
-  }
-
-  void _paintPrecisionDiagram(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final leftNode = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(w * 0.24, h * 0.38),
-        width: math.min(w * 0.24, 96),
-        height: 36,
-      ),
-      const Radius.circular(10),
-    );
-    final rightNode = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(w * 0.74, h * 0.34),
-        width: math.min(w * 0.26, 108),
-        height: 36,
-      ),
-      const Radius.circular(10),
-    );
-    final bottomNode = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(w * 0.50, h * 0.72),
-        width: math.min(w * 0.28, 118),
-        height: 34,
-      ),
-      const Radius.circular(10),
-    );
-
-    final connectorPaint = Paint()
-      ..color = primary.withValues(alpha: 0.75)
-      ..strokeWidth = 2.2
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final path = Path()
-      ..moveTo(leftNode.right, leftNode.center.dy)
-      ..cubicTo(
-        w * 0.44,
-        leftNode.center.dy,
-        w * 0.50,
-        rightNode.center.dy,
-        rightNode.left,
-        rightNode.center.dy,
-      );
-    canvas.drawPath(path, connectorPaint);
-
-    final downPath = Path()
-      ..moveTo(leftNode.center.dx, leftNode.bottom)
-      ..quadraticBezierTo(
-        leftNode.center.dx,
-        bottomNode.center.dy,
-        bottomNode.left,
-        bottomNode.center.dy,
-      );
-    canvas.drawPath(downPath, connectorPaint);
-
-    final fillPaint = Paint()..color = nodeFill;
-    final borderPaint = Paint()
-      ..color = primary
-      ..strokeWidth = 1.8
-      ..style = PaintingStyle.stroke;
-
-    for (final node in [leftNode, rightNode, bottomNode]) {
-      canvas.drawRRect(node, fillPaint);
-      canvas.drawRRect(node, borderPaint);
-    }
-
-    final barPaint = Paint()
-      ..color = strokeColor.withValues(alpha: 0.45)
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawLine(
-      Offset(leftNode.left + 12, leftNode.center.dy),
-      Offset(leftNode.right - 14, leftNode.center.dy),
-      barPaint,
-    );
-    canvas.drawLine(
-      Offset(rightNode.left + 12, rightNode.center.dy),
-      Offset(rightNode.right - 16, rightNode.center.dy),
-      barPaint,
-    );
-    canvas.drawLine(
-      Offset(bottomNode.left + 14, bottomNode.center.dy),
-      Offset(bottomNode.right - 14, bottomNode.center.dy),
-      barPaint,
-    );
-
-    final dotPaint = Paint()..color = primary;
-    canvas.drawCircle(Offset(rightNode.left, rightNode.center.dy), 4, dotPaint);
-    canvas.drawCircle(
-      Offset(bottomNode.left, bottomNode.center.dy),
-      4,
-      dotPaint,
-    );
-  }
-
-  void _paintFluidInkCurve(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final inkPaint = Paint()
-      ..color = secondary
-      ..strokeWidth = 2.6
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final inkPath = Path()
-      ..moveTo(w * 0.64, h * 0.76)
-      ..cubicTo(w * 0.72, h * 0.58, w * 0.80, h * 0.86, w * 0.88, h * 0.66);
-    canvas.drawPath(inkPath, inkPaint);
-
-    final angleArcRect = Rect.fromCircle(
-      center: Offset(w * 0.14, h * 0.78),
-      radius: 18,
-    );
-    final draftPaint = Paint()
-      ..color = strokeColor.withValues(alpha: 0.5)
-      ..strokeWidth = 1.6
-      ..style = PaintingStyle.stroke;
-    canvas.drawArc(angleArcRect, -math.pi / 2, math.pi / 2, false, draftPaint);
-    canvas.drawLine(
-      Offset(w * 0.14, h * 0.78),
-      Offset(w * 0.14, h * 0.78 - 22),
-      draftPaint,
-    );
-    canvas.drawLine(
-      Offset(w * 0.14, h * 0.78),
-      Offset(w * 0.14 + 22, h * 0.78),
-      draftPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _HeroDiagramPainter oldDelegate) {
-    return primary != oldDelegate.primary ||
-        secondary != oldDelegate.secondary ||
-        gridColor != oldDelegate.gridColor ||
-        nodeFill != oldDelegate.nodeFill ||
-        strokeColor != oldDelegate.strokeColor;
-  }
-}
-
-class _HighlightsGrid extends StatelessWidget {
-  const _HighlightsGrid({required this.highlights, required this.twoColumns});
-
-  final List<_WelcomeHighlight> highlights;
-  final bool twoColumns;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!twoColumns) {
-      return Column(
-        children: [
-          for (var i = 0; i < highlights.length; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
-            _HighlightTile(highlight: highlights[i]),
-          ],
-        ],
-      );
-    }
-
-    return Column(
-      children: [
-        for (var i = 0; i < highlights.length; i += 2) ...[
-          if (i > 0) const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: _HighlightTile(highlight: highlights[i])),
-              const SizedBox(width: 10),
-              if (i + 1 < highlights.length)
-                Expanded(child: _HighlightTile(highlight: highlights[i + 1]))
-              else
-                const Spacer(),
-            ],
-          ),
-        ],
+        const SizedBox(height: 10),
+        const OnboardingEntrance(
+          order: 2,
+          child: OnboardingHeadline(title: headline, subtitle: subtitle),
+        ),
+        SizedBox(height: isCompact ? 28 : 36),
+        const OnboardingEntrance(order: 3, child: _PrivacyPromise()),
       ],
     );
   }
 }
 
-class _HighlightTile extends StatelessWidget {
-  const _HighlightTile({required this.highlight});
-
-  final _WelcomeHighlight highlight;
+class _PrivacyPromise extends StatelessWidget {
+  const _PrivacyPromise();
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+    return Semantics(
+      container: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+            width: 0.5,
+          ),
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Icon(
-                  highlight.icon,
-                  size: 18,
-                  color: colorScheme.onPrimaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Icon(Icons.lock_rounded, size: 18, color: colorScheme.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  OnboardingWelcomeStep.privacyPromise,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    height: 1.35,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    highlight.title,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    highlight.subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _WelcomeHighlight {
-  const _WelcomeHighlight({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
+/// A soothing sheet of ruled paper with ink gently writing itself across it.
+class PaperInkPreview extends StatelessWidget {
+  /// Creates the paper-and-ink hero preview.
+  const PaperInkPreview({super.key, required this.height});
+
+  /// Height of the preview card.
+  final double height;
+
+  static const _inkDuration = Duration(milliseconds: 1600);
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final paper = isDark
+        ? colorScheme.surfaceContainerHigh
+        : Color.alphaBlend(
+            const Color(0xFFFFF4DC).withValues(alpha: 0.55),
+            colorScheme.surfaceContainerLowest,
+          );
+    final reduceMotion = OnboardingMotion.reduceMotion(context);
+
+    return ExcludeSemantics(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: paper,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+            width: 0.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: SizedBox(
+          height: height,
+          width: double.infinity,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: reduceMotion ? 1 : 0, end: 1),
+            duration: reduceMotion ? Duration.zero : _inkDuration,
+            curve: Curves.easeInOutCubic,
+            builder: (context, progress, _) => CustomPaint(
+              painter: _PaperInkPainter(
+                progress: progress,
+                lineColor: colorScheme.outlineVariant.withValues(
+                  alpha: isDark ? 0.35 : 0.55,
+                ),
+                marginColor: colorScheme.tertiary.withValues(alpha: 0.35),
+                inkColor: colorScheme.primary,
+                accentInkColor: colorScheme.onSurface.withValues(alpha: 0.75),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PaperInkPainter extends CustomPainter {
+  const _PaperInkPainter({
+    required this.progress,
+    required this.lineColor,
+    required this.marginColor,
+    required this.inkColor,
+    required this.accentInkColor,
   });
 
-  final IconData icon;
-  final String title;
-  final String subtitle;
+  final double progress;
+  final Color lineColor;
+  final Color marginColor;
+  final Color inkColor;
+  final Color accentInkColor;
+
+  static const _lineSpacing = 26.0;
+  static const _marginX = 36.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _paintRules(canvas, size);
+    _paintInk(canvas, _handwritingPath(size), progress, inkColor, 2.8);
+    final underlineProgress = ((progress - 0.7) / 0.3).clamp(0.0, 1.0);
+    _paintInk(
+      canvas,
+      _underlinePath(size),
+      underlineProgress,
+      accentInkColor,
+      2,
+    );
+  }
+
+  void _paintRules(Canvas canvas, Size size) {
+    final rulePaint = Paint()
+      ..color = lineColor
+      ..strokeWidth = 0.8;
+    for (var y = _lineSpacing * 1.5; y < size.height; y += _lineSpacing) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), rulePaint);
+    }
+    final marginPaint = Paint()
+      ..color = marginColor
+      ..strokeWidth = 1;
+    canvas.drawLine(
+      const Offset(_marginX, 0),
+      Offset(_marginX, size.height),
+      marginPaint,
+    );
+  }
+
+  Path _handwritingPath(Size size) {
+    const left = _marginX + 18;
+    final width = size.width - left - 28;
+    final baseline = size.height * 0.5;
+    final amplitude = size.height * 0.13;
+    const loops = 6;
+    final step = width / loops;
+
+    final path = Path()..moveTo(left, baseline);
+    for (var i = 0; i < loops; i++) {
+      final x = left + step * i;
+      final rise = i.isEven ? amplitude : amplitude * 0.6;
+      path.cubicTo(
+        x + step * 0.35,
+        baseline - rise * 1.6,
+        x + step * 0.05,
+        baseline - rise * 1.9,
+        x + step * 0.3,
+        baseline - rise * 0.4,
+      );
+      path.cubicTo(
+        x + step * 0.5,
+        baseline + rise * 0.5,
+        x + step * 0.8,
+        baseline + rise * 0.2,
+        x + step,
+        baseline,
+      );
+    }
+    return path;
+  }
+
+  Path _underlinePath(Size size) {
+    const left = _marginX + 14;
+    final y = size.height * 0.5 + _lineSpacing * 0.95;
+    return Path()
+      ..moveTo(left, y + 2)
+      ..quadraticBezierTo(size.width * 0.5, y - 4, size.width * 0.72, y + 1);
+  }
+
+  void _paintInk(
+    Canvas canvas,
+    Path path,
+    double amount,
+    Color color,
+    double width,
+  ) {
+    if (amount <= 0) return;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    for (final PathMetric metric in path.computeMetrics()) {
+      final visible = metric.extractPath(0, metric.length * amount);
+      canvas.drawPath(visible, paint);
+      if (amount < 1) {
+        final tip = metric.getTangentForOffset(metric.length * amount);
+        if (tip != null) {
+          canvas.drawCircle(tip.position, width * 1.3, Paint()..color = color);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PaperInkPainter oldDelegate) =>
+      progress != oldDelegate.progress ||
+      lineColor != oldDelegate.lineColor ||
+      marginColor != oldDelegate.marginColor ||
+      inkColor != oldDelegate.inkColor ||
+      accentInkColor != oldDelegate.accentInkColor;
 }

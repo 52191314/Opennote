@@ -1,0 +1,6 @@
+• Nuova UI Studio per Home, Libreria, barra strumenti, pannello inferiore e Impostazioni Bento
+• Nuovo onboarding in 4 passi e Opennote Pro con Google Play Billing
+• Tela infinita più veloce con sfondi ottimizzati e tratti più fluidi
+• Correzioni per forme, SVG, goniometro, selezione a cerchio, livelli bloccati e immagini
+• Correzioni per Modalità Presentazione, flashcard ed esportazione PDF/PNG
+• Miglioramenti a sincronizzazione, galleria e stabilità

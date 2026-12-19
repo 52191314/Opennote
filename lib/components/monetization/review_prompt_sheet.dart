@@ -1,10 +1,15 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Antigravity; Google DeepMind
 library;
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
+import 'package:saber/components/monetization/monetization_apple_style.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 
-/// Internal step of the two-step ASO rating funnel.
+/// Internal step of the gentle two-step appreciation & feedback sheet.
 enum _ReviewPromptStep {
   sentimentCheck,
   positiveStoreReview,
@@ -16,12 +21,12 @@ enum _ReviewPromptStep {
 typedef ReviewFeedbackCallback =
     void Function(String message, Set<String> selectedTopics);
 
-/// Two-step ASO rating funnel bottom sheet.
+/// Respectful, Apple-friendly two-step appreciation and feedback sheet.
 ///
 /// Step 1 asks "How is Opennote working for you?".
-/// - "Love it!" routes delighted users to the native Store Review prompt.
-/// - "Could be better" routes users to a private feedback form so issues are
-///   captured directly and resolved instead of becoming 1-star store reviews.
+/// - "Love it!" warmly invites a quick native store rating.
+/// - "Could be better" offers a quiet private feedback form so rough edges are
+///   heard directly without pressure.
 class ReviewPromptSheet extends StatefulWidget {
   /// Creates a [ReviewPromptSheet].
   const ReviewPromptSheet({
@@ -40,7 +45,7 @@ class ReviewPromptSheet extends StatefulWidget {
   /// Invoked when the user dismisses the prompt.
   final VoidCallback? onDismiss;
 
-  /// Presents [ReviewPromptSheet] as a modal bottom sheet.
+  /// Presents [ReviewPromptSheet] as a calm Apple-style modal bottom sheet.
   static Future<void> show(
     BuildContext context, {
     VoidCallback? onRequestStoreReview,
@@ -51,6 +56,12 @@ class ReviewPromptSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(OpennoteTokens.radiusLg),
+        ),
+      ),
       builder: (sheetContext) => ReviewPromptSheet(
         onRequestStoreReview: onRequestStoreReview,
         onSubmitFeedback: onSubmitFeedback,
@@ -86,15 +97,18 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
   }
 
   void _handleLoveIt() {
+    unawaited(AppleHaptics.success());
     setState(() => _step = _ReviewPromptStep.positiveStoreReview);
     widget.onRequestStoreReview?.call();
   }
 
   void _handleCouldBeBetter() {
+    unawaited(AppleHaptics.light());
     setState(() => _step = _ReviewPromptStep.privateFeedback);
   }
 
   void _handleSubmitFeedback() {
+    unawaited(AppleHaptics.medium());
     widget.onSubmitFeedback?.call(
       _feedbackController.text.trim(),
       Set<String>.unmodifiable(_selectedTopics),
@@ -103,6 +117,7 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
   }
 
   void _handleClose() {
+    unawaited(AppleHaptics.light());
     if (widget.onDismiss != null) {
       widget.onDismiss!();
     } else {
@@ -112,54 +127,56 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     final viewInsets = MediaQuery.viewInsetsOf(context);
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: viewInsets.bottom),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            OpennoteTokens.s5,
-            OpennoteTokens.s3,
-            OpennoteTokens.s5,
-            OpennoteTokens.s5,
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: scheme.outlineVariant.withValues(alpha: 0.55),
-                        borderRadius: const BorderRadius.all(
-                          Radius.circular(OpennoteTokens.radiusPill),
-                        ),
+    return ColoredBox(
+      color: MonetizationAppleStyle.sheetBackground(brightness),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: viewInsets.bottom),
+          child: SingleChildScrollView(
+            physics: MonetizationAppleStyle.scrollPhysics(context),
+            padding: const EdgeInsets.fromLTRB(
+              OpennoteTokens.s5,
+              OpennoteTokens.s2 + 2,
+              OpennoteTokens.s5,
+              OpennoteTokens.s5,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const MonetizationSheetGrabber(),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: MonetizationCloseButton(
+                        key: const Key('review_close_button'),
+                        onPressed: _handleClose,
                       ),
-                      child: const SizedBox(width: 36, height: 4),
                     ),
-                  ),
-                  const SizedBox(height: OpennoteTokens.s4),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    child: switch (_step) {
-                      _ReviewPromptStep.sentimentCheck => _buildSentimentStep(
-                        context,
-                      ),
-                      _ReviewPromptStep.positiveStoreReview =>
-                        _buildPositiveStep(context),
-                      _ReviewPromptStep.privateFeedback =>
-                        _buildPrivateFeedbackStep(context),
-                      _ReviewPromptStep.feedbackSubmitted =>
-                        _buildThankYouFeedbackStep(context),
-                    },
-                  ),
-                ],
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      child: switch (_step) {
+                        _ReviewPromptStep.sentimentCheck => _buildSentimentStep(
+                          context,
+                        ),
+                        _ReviewPromptStep.positiveStoreReview =>
+                          _buildPositiveStep(context),
+                        _ReviewPromptStep.privateFeedback =>
+                          _buildPrivateFeedbackStep(context),
+                        _ReviewPromptStep.feedbackSubmitted =>
+                          _buildThankYouFeedbackStep(context),
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -171,8 +188,9 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
   Widget _buildSentimentStep(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = scheme.brightness == Brightness.dark;
-    final accent = isDark ? const Color(0xFF91A7FF) : OpennoteTokens.brandSeed;
+    final brightness = scheme.brightness;
+    final accent = MonetizationAppleStyle.accentColor(brightness);
+    final warmGold = MonetizationAppleStyle.warmGold(brightness);
 
     return Column(
       key: const ValueKey('review_step_sentiment'),
@@ -182,12 +200,19 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
         Center(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.14),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  accent.withValues(alpha: 0.16),
+                  warmGold.withValues(alpha: 0.14),
+                ],
+              ),
               shape: BoxShape.circle,
             ),
             child: SizedBox(
-              width: 56,
-              height: 56,
+              width: 58,
+              height: 58,
               child: Icon(Icons.auto_awesome_rounded, color: accent, size: 28),
             ),
           ),
@@ -198,27 +223,29 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
           textAlign: TextAlign.center,
           style: theme.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w700,
+            letterSpacing: -0.35,
             color: scheme.onSurface,
           ),
         ),
         const SizedBox(height: OpennoteTokens.s2),
         Text(
-          'Your honest feedback helps us build a sharper studio for engineers and note-takers.',
+          'We are a small team crafting a calmer studio for handwriting and thinking. Your note genuinely helps.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: scheme.onSurfaceVariant,
-            height: 1.4,
+            height: 1.44,
           ),
         ),
         const SizedBox(height: OpennoteTokens.s5),
         SizedBox(
-          height: 48,
+          height: 50,
           child: FilledButton.icon(
             key: const Key('review_love_it_button'),
             onPressed: _handleLoveIt,
             style: FilledButton.styleFrom(
               backgroundColor: OpennoteTokens.brandSeed,
               foregroundColor: Colors.white,
+              splashFactory: MonetizationAppleStyle.splashFactory(context),
               shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.all(
                   Radius.circular(OpennoteTokens.radiusMd),
@@ -228,17 +255,23 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
             icon: const Icon(Icons.favorite_rounded, size: 18),
             label: const Text(
               'Love it!',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
             ),
           ),
         ),
-        const SizedBox(height: OpennoteTokens.s2),
+        const SizedBox(height: OpennoteTokens.s2 + 2),
         SizedBox(
           height: 48,
           child: OutlinedButton.icon(
             key: const Key('review_could_be_better_button'),
             onPressed: _handleCouldBeBetter,
             style: OutlinedButton.styleFrom(
+              splashFactory: MonetizationAppleStyle.splashFactory(context),
+              side: BorderSide(
+                color: MonetizationAppleStyle.hairlineColor(brightness),
+                width: MonetizationAppleStyle.hairlineWidth(context),
+              ),
+              backgroundColor: MonetizationAppleStyle.cardSurface(brightness),
               shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.all(
                   Radius.circular(OpennoteTokens.radiusMd),
@@ -256,6 +289,11 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
         TextButton(
           key: const Key('review_later_button'),
           onPressed: _handleClose,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(44, 44),
+            foregroundColor: scheme.onSurfaceVariant,
+            splashFactory: MonetizationAppleStyle.splashFactory(context),
+          ),
           child: const Text('Maybe later'),
         ),
       ],
@@ -265,10 +303,10 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
   Widget _buildPositiveStep(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = scheme.brightness == Brightness.dark;
-    final successColor = isDark
-        ? const Color(0xFF8CE99A)
-        : const Color(0xFF15803D);
+    final brightness = scheme.brightness;
+    final successColor = MonetizationAppleStyle.successColor(brightness);
+    final isGooglePlay = MonetizationAppleStyle.usesGooglePlayCopy(context);
+    final storeName = isGooglePlay ? 'Google Play' : 'the App Store';
 
     return Column(
       key: const ValueKey('review_step_positive'),
@@ -282,8 +320,8 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
               shape: BoxShape.circle,
             ),
             child: SizedBox(
-              width: 56,
-              height: 56,
+              width: 58,
+              height: 58,
               child: Icon(Icons.star_rounded, color: successColor, size: 30),
             ),
           ),
@@ -294,27 +332,29 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
           textAlign: TextAlign.center,
           style: theme.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w700,
+            letterSpacing: -0.35,
             color: scheme.onSurface,
           ),
         ),
         const SizedBox(height: OpennoteTokens.s2),
         Text(
-          'A quick rating on the App Store or Play Store helps other students and engineers discover Opennote.',
+          'A quick rating on $storeName helps other students, creators, and thinkers discover a calmer place for their notes.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: scheme.onSurfaceVariant,
-            height: 1.4,
+            height: 1.44,
           ),
         ),
         const SizedBox(height: OpennoteTokens.s5),
         SizedBox(
-          height: 48,
+          height: 50,
           child: FilledButton(
             key: const Key('review_done_button'),
             onPressed: _handleClose,
             style: FilledButton.styleFrom(
               backgroundColor: OpennoteTokens.brandSeed,
               foregroundColor: Colors.white,
+              splashFactory: MonetizationAppleStyle.splashFactory(context),
               shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.all(
                   Radius.circular(OpennoteTokens.radiusMd),
@@ -323,7 +363,7 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
             ),
             child: const Text(
               'Done',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
             ),
           ),
         ),
@@ -334,6 +374,9 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
   Widget _buildPrivateFeedbackStep(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final brightness = scheme.brightness;
+    final hairline = MonetizationAppleStyle.hairlineColor(brightness);
+    final hairlineWidth = MonetizationAppleStyle.hairlineWidth(context);
 
     return Column(
       key: const ValueKey('review_step_feedback'),
@@ -344,15 +387,16 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
           'How can we make Opennote better?',
           style: theme.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w700,
+            letterSpacing: -0.35,
             color: scheme.onSurface,
           ),
         ),
         const SizedBox(height: OpennoteTokens.s2),
         Text(
-          'Tell us what felt rough or missing — your note goes straight to our engineering team.',
+          'Tell us what felt rough or missing — your note goes straight to the people building Opennote.',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: scheme.onSurfaceVariant,
-            height: 1.4,
+            height: 1.42,
           ),
         ),
         const SizedBox(height: OpennoteTokens.s4),
@@ -364,7 +408,9 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
               FilterChip(
                 label: Text(topic),
                 selected: _selectedTopics.contains(topic),
+                side: BorderSide(color: hairline, width: hairlineWidth),
                 onSelected: (selected) {
+                  unawaited(AppleHaptics.selection());
                   setState(() {
                     if (selected) {
                       _selectedTopics.add(topic);
@@ -383,24 +429,34 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
           maxLines: 3,
           minLines: 2,
           textInputAction: TextInputAction.newline,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'Share details or ideas (optional)...',
+            filled: true,
+            fillColor: MonetizationAppleStyle.subtleFill(brightness),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.all(
+              borderRadius: const BorderRadius.all(
                 Radius.circular(OpennoteTokens.radiusMd),
               ),
+              borderSide: BorderSide(color: hairline, width: hairlineWidth),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: const BorderRadius.all(
+                Radius.circular(OpennoteTokens.radiusMd),
+              ),
+              borderSide: BorderSide(color: hairline, width: hairlineWidth),
             ),
           ),
         ),
         const SizedBox(height: OpennoteTokens.s4),
         SizedBox(
-          height: 48,
+          height: 50,
           child: FilledButton(
             key: const Key('review_send_feedback_button'),
             onPressed: _handleSubmitFeedback,
             style: FilledButton.styleFrom(
               backgroundColor: OpennoteTokens.brandSeed,
               foregroundColor: Colors.white,
+              splashFactory: MonetizationAppleStyle.splashFactory(context),
               shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.all(
                   Radius.circular(OpennoteTokens.radiusMd),
@@ -409,14 +465,21 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
             ),
             child: const Text(
               'Send Private Feedback',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
             ),
           ),
         ),
         const SizedBox(height: OpennoteTokens.s1),
         TextButton(
-          onPressed: () =>
-              setState(() => _step = _ReviewPromptStep.sentimentCheck),
+          onPressed: () {
+            unawaited(AppleHaptics.light());
+            setState(() => _step = _ReviewPromptStep.sentimentCheck);
+          },
+          style: TextButton.styleFrom(
+            minimumSize: const Size(44, 44),
+            foregroundColor: scheme.onSurfaceVariant,
+            splashFactory: MonetizationAppleStyle.splashFactory(context),
+          ),
           child: const Text('Back'),
         ),
       ],
@@ -426,8 +489,7 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
   Widget _buildThankYouFeedbackStep(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = scheme.brightness == Brightness.dark;
-    final accent = isDark ? const Color(0xFF91A7FF) : OpennoteTokens.brandSeed;
+    final accent = MonetizationAppleStyle.accentColor(scheme.brightness);
 
     return Column(
       key: const ValueKey('review_step_submitted'),
@@ -441,8 +503,8 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
               shape: BoxShape.circle,
             ),
             child: SizedBox(
-              width: 56,
-              height: 56,
+              width: 58,
+              height: 58,
               child: Icon(
                 Icons.mark_email_read_rounded,
                 color: accent,
@@ -457,6 +519,7 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
           textAlign: TextAlign.center,
           style: theme.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w700,
+            letterSpacing: -0.35,
             color: scheme.onSurface,
           ),
         ),
@@ -466,18 +529,19 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: scheme.onSurfaceVariant,
-            height: 1.4,
+            height: 1.44,
           ),
         ),
         const SizedBox(height: OpennoteTokens.s5),
         SizedBox(
-          height: 48,
+          height: 50,
           child: FilledButton(
             key: const Key('review_feedback_done_button'),
             onPressed: _handleClose,
             style: FilledButton.styleFrom(
               backgroundColor: OpennoteTokens.brandSeed,
               foregroundColor: Colors.white,
+              splashFactory: MonetizationAppleStyle.splashFactory(context),
               shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.all(
                   Radius.circular(OpennoteTokens.radiusMd),
@@ -486,7 +550,7 @@ class _ReviewPromptSheetState extends State<ReviewPromptSheet> {
             ),
             child: const Text(
               'Done',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
             ),
           ),
         ),

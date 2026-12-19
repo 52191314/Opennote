@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus 4.5; Google Antigravity
 library;
 
 import 'package:flutter/services.dart';
@@ -176,6 +177,137 @@ void main() {
         expect(verified?.isInTrial, isTrue);
 
         expect(await bridge.openManageSubscriptions(), isTrue);
+      },
+    );
+
+    test(
+      'surfaces PlatformException errors on restorePurchases instead of swallowing',
+      () async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async {
+              if (call.method == 'restorePurchases') {
+                throw PlatformException(
+                  code: 'billing_unavailable',
+                  message: 'Google Play Billing unavailable.',
+                );
+              }
+              return null;
+            });
+
+        final bridge = StoreKitPlayBillingBridge(channel: channel);
+        final results = await bridge.restorePurchases();
+        expect(results, hasLength(1));
+        expect(results.first.status, PurchaseStatus.failed);
+        expect(results.first.isSuccess, isFalse);
+        expect(results.first.errorCode, 'billing_unavailable');
+        expect(results.first.errorMessage, 'Google Play Billing unavailable.');
+      },
+    );
+
+    test(
+      'parses Play Billing pending, cancelled, restored, and failed purchase states',
+      () async {
+        late Map<String, Object?> nextPurchasePayload;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async {
+              switch (call.method) {
+                case 'fetchCatalog':
+                  return [
+                    {
+                      'skuId': OpennoteSubscriptionCatalog.annualSkuId,
+                      'displayName': 'Opennote Pro',
+                      'localizedPrice': '€29,99',
+                      'currencyCode': 'EUR',
+                      'currencySymbol': '€',
+                      'price': 29.99,
+                      'trialDays': 0,
+                    },
+                  ];
+                case 'purchase':
+                  return nextPurchasePayload;
+                case 'restorePurchases':
+                  return [
+                    {
+                      'status': 'restored',
+                      'skuId': OpennoteSubscriptionCatalog.lifetimeSkuId,
+                      'tier': 'pro_lifetime',
+                      'transactionId': 'GPA.9999',
+                      'purchasedAt': '2026-06-01T12:00:00Z',
+                      'expiresAt': null,
+                      'isInTrial': false,
+                    },
+                  ];
+                default:
+                  return null;
+              }
+            });
+
+        final bridge = StoreKitPlayBillingBridge(channel: channel);
+
+        final catalog = await bridge.fetchCatalog();
+        final annual = catalog.firstWhere(
+          (p) => p.skuId == OpennoteSubscriptionCatalog.annualSkuId,
+        );
+        expect(annual.trialDays, 0);
+        expect(annual.hasFreeTrial, isFalse);
+        expect(annual.formattedPrice, '€29,99');
+
+        nextPurchasePayload = {
+          'status': 'pending',
+          'skuId': OpennoteSubscriptionCatalog.annualSkuId,
+          'tier': 'pro_annual',
+          'transactionId': 'GPA.1111',
+          'purchasedAt': '2026-06-01T12:00:00Z',
+          'errorMessage': 'Purchase is pending approval in Google Play.',
+        };
+        final pending = await bridge.purchase(
+          OpennoteSubscriptionCatalog.annualSkuId,
+        );
+        expect(pending.status, PurchaseStatus.pending);
+        expect(pending.isSuccess, isFalse);
+        expect(pending.tier, SubscriptionTier.proAnnual);
+
+        nextPurchasePayload = {
+          'status': 'cancelled',
+          'skuId': OpennoteSubscriptionCatalog.annualSkuId,
+        };
+        final cancelled = await bridge.purchase(
+          OpennoteSubscriptionCatalog.annualSkuId,
+        );
+        expect(cancelled.status, PurchaseStatus.cancelled);
+
+        nextPurchasePayload = {
+          'status': 'restored',
+          'skuId': OpennoteSubscriptionCatalog.monthlySkuId,
+          'tier': 'pro_monthly',
+          'transactionId': 'GPA.2222',
+          'purchasedAt': '2026-06-01T12:00:00Z',
+          'expiresAt': null,
+          'isInTrial': false,
+        };
+        final alreadyOwned = await bridge.purchase(
+          OpennoteSubscriptionCatalog.monthlySkuId,
+        );
+        expect(alreadyOwned.status, PurchaseStatus.restored);
+        expect(alreadyOwned.isSuccess, isTrue);
+        expect(alreadyOwned.tier, SubscriptionTier.proMonthly);
+
+        nextPurchasePayload = {
+          'status': 'failed',
+          'skuId': OpennoteSubscriptionCatalog.annualSkuId,
+          'errorCode': 'product_not_found',
+          'errorMessage': 'Product not configured.',
+        };
+        final failed = await bridge.purchase(
+          OpennoteSubscriptionCatalog.annualSkuId,
+        );
+        expect(failed.status, PurchaseStatus.failed);
+        expect(failed.errorCode, 'product_not_found');
+
+        final restored = await bridge.restorePurchases();
+        expect(restored, hasLength(1));
+        expect(restored.first.tier, SubscriptionTier.proLifetime);
+        expect(restored.first.isSuccess, isTrue);
       },
     );
   });

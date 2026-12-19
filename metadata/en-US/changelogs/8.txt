@@ -1,0 +1,4 @@
+• Overhauled left HUD rail & vertical docked toolbar with Android gesture-safe spacing and zero accidental ink leaks
+• Fixed all 7 quick controls: Zoom, 1-Finger & Axis-Aligned Pan locks, draw-through Protractor, and live Grid/Angle/ISO snapping
+• Redesigned Studio UI, 4-step onboarding & Opennote Pro with Google Play Billing
+• Faster infinite canvas, improved floating Layers panel, and fixes for SVG, Presentation Mode, PDF/PNG export & sync

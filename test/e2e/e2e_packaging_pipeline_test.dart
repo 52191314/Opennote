@@ -1,5 +1,6 @@
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Google Antigravity
 library;
 
 import 'dart:io';
@@ -95,10 +96,10 @@ void main() {
         expect(infoPlistContent, contains('<key>CFBundleName</key>'));
       });
 
-      test('T2.2: project.pbxproj defines IPHONEOS_DEPLOYMENT_TARGET 14.0', () {
+      test('T2.2: project.pbxproj defines IPHONEOS_DEPLOYMENT_TARGET 15.0', () {
         expect(
           projectPbxprojContent,
-          contains('IPHONEOS_DEPLOYMENT_TARGET = 14.0;'),
+          contains('IPHONEOS_DEPLOYMENT_TARGET = 15.0;'),
         );
       });
 

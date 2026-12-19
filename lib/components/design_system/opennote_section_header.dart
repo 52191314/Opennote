@@ -2,6 +2,8 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:saber/components/design_system/opennote_apple_tokens.dart';
+import 'package:saber/components/design_system/opennote_surfaces.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
 
 /// A crisp studio section header with an optional subtitle and trailing action.
@@ -46,6 +48,7 @@ class OpennoteSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
     final textTheme = TextTheme.of(context);
+    final isApple = OpennoteAppleTokens.isAppleStyle(context);
 
     Widget? resolvedTrailing = trailing;
     if (resolvedTrailing == null && actionLabel != null) {
@@ -56,11 +59,12 @@ class OpennoteSectionHeader extends StatelessWidget {
             horizontal: OpennoteTokens.s2 + 2,
             vertical: OpennoteTokens.s1,
           ),
-          minimumSize: const Size(0, 32),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          shape: const RoundedRectangleBorder(
-            borderRadius: OpennoteTokens.borderRadiusSm,
-          ),
+          minimumSize: Size(0, isApple ? OpennoteAppleTokens.minTapTarget : 32),
+          tapTargetSize: isApple
+              ? MaterialTapTargetSize.padded
+              : MaterialTapTargetSize.shrinkWrap,
+          splashFactory: OpennoteSurfaces.splashFactory(context),
+          shape: OpennoteSurfaces.shape(context, OpennoteTokens.radiusSm),
         ),
         child: Text(
           actionLabel!,
@@ -73,6 +77,11 @@ class OpennoteSectionHeader extends StatelessWidget {
         ),
       );
     }
+
+    final titleStyle = textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w600,
+      color: colorScheme.onSurface,
+    );
 
     return Padding(
       padding: padding,
@@ -92,11 +101,9 @@ class OpennoteSectionHeader extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.15,
-                    color: colorScheme.onSurface,
-                  ),
+                  style: isApple
+                      ? OpennoteAppleTokens.withOpticalTracking(titleStyle)
+                      : titleStyle?.copyWith(letterSpacing: -0.15),
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: OpennoteTokens.s0_5),
@@ -106,6 +113,7 @@ class OpennoteSectionHeader extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
+                      height: 1.4,
                     ),
                   ),
                 ],

@@ -1,0 +1,29 @@
+=== English (US) (en-US) [72/80] ===
+120Hz handwriting, PDF annotation, infinite canvas & precision drafting.
+
+=== Chinese (Simplified) (zh-Hans-CN) [34/80] ===
+120Hz流畅手写、PDF批注、无限画布与精密绘图，本地优先无广告。
+
+=== Spanish (es) [73/80] ===
+Escritura 120Hz, anotación PDF, lienzo infinito y dibujo técnico preciso.
+
+=== Portuguese (Brazil) (pt-BR) [72/80] ===
+Escrita 120Hz, anotação de PDF, tela infinita e desenho técnico preciso.
+
+=== Japanese (ja) [44/80] ===
+120Hz手書き、PDF注釈、無限キャンバス、精密製図を1つに。広告なし・ローカル保存。
+
+=== German (de) [69/80] ===
+120Hz Handschrift, PDF-Annotation, Endlos-Canvas & präzises Zeichnen.
+
+=== French (fr) [69/80] ===
+Écriture 120Hz, annotation PDF, toile infinie et dessin de précision.
+
+=== Italian (it) [72/80] ===
+Scrittura 120Hz, annotazione PDF, tela infinita e disegno di precisione.
+
+=== Vietnamese (vi) [67/80] ===
+Viết tay 120Hz, chú thích PDF, bảng vô cực & vẽ kỹ thuật chuẩn xác.
+
+=== Russian (ru) [66/80] ===
+Письмо 120 Гц, аннотации PDF, бесконечный холст и точное черчение.

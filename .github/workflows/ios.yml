@@ -43,19 +43,31 @@ jobs:
 
       - name: Setup Xcode
         run: |
-          echo "Selecting Xcode 26.3..."
-          echo /Applications/Xcode*.app
-          sudo xcode-select -s /Applications/Xcode_26.3.app
+          echo "Available Xcode installations:"
+          ls -d /Applications/Xcode*.app || true
+          if [ -d "/Applications/Xcode_26.3.app" ]; then
+            sudo xcode-select -s /Applications/Xcode_26.3.app
+          elif [ -d "/Applications/Xcode.app" ]; then
+            sudo xcode-select -s /Applications/Xcode.app
+          else
+            LATEST_XCODE=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1)
+            if [ -n "$LATEST_XCODE" ]; then
+              sudo xcode-select -s "$LATEST_XCODE"
+            fi
+          fi
           xcode-select -p
-          echo
+          xcodebuild -version
 
           echo "Running Xcode first launch..."
           xcodebuild -runFirstLaunch
-          echo
 
-          echo "Downloading iOS platform files..."
-          xcodebuild -downloadPlatform iOS -version 26.3
-          echo
+          if ! xcodebuild -showsdks | grep -q "iphoneos"; then
+            echo "Downloading iOS platform files..."
+            xcodebuild -downloadPlatform iOS
+          else
+            echo "iOS SDK already available:"
+            xcodebuild -showsdks | grep "iphoneos"
+          fi
 
       - name: Setup Flutter
         uses: adil192/setup-flutter-submodule@v3
@@ -66,6 +78,7 @@ jobs:
           no-save-caches: true
 
       - name: Install Codemagic CLI Tools
+        if: env.APP_STORE_CERTIFICATE_KEY != ''
         run: pipx install codemagic-cli-tools
 
       - name: Setup keychain
@@ -73,7 +86,7 @@ jobs:
         run: |
           keychain initialize
 
-          app-store-connect fetch-signing-files com.adilhanney.saber \
+          app-store-connect fetch-signing-files com.opennote.app \
             --platform IOS \
             --type IOS_APP_STORE \
             --certificate-key=@env:APP_STORE_CERTIFICATE_KEY \
@@ -89,6 +102,19 @@ jobs:
       - run: bash ./patches/pre/remove_dev_dependencies.sh
       - run: bash ./patches/pre/strip_unused_sentry_native.sh
       - run: flutter pub get
+      - run: flutter pub get --directory=packages/sbn
+      - run: flutter pub get --directory=packages/onyxsdk_pen
+
+      - name: Validate iOS bundle compliance & StoreKit assets
+        run: |
+          plutil -lint ios/Runner/Info.plist
+          test -f ios/Runner/PrivacyInfo.xcprivacy
+          plutil -lint ios/Runner/PrivacyInfo.xcprivacy
+          test -f ios/Runner/StoreKitManager.swift
+          test -f ios/Runner/OpennoteProducts.storekit
+          python3 -c "import json; json.load(open('ios/Runner/OpennoteProducts.storekit')); json.load(open('ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json'))"
+          grep -q "PrivacyInfo.xcprivacy" ios/Runner.xcodeproj/project.pbxproj
+          grep -q "StoreKitManager.swift" ios/Runner.xcodeproj/project.pbxproj
 
       - name: Build for iOS
         run: |
@@ -115,8 +141,7 @@ jobs:
       - name: Move IPA
         id: move
         run: |
-          brew install grep
-          buildName=$(ggrep -oP "(?<=buildName = ').*(?=')" lib/data/version.dart)
+          buildName=$(sed -n "s/.*buildName = ['\"]\([^'\"]*\)['\"].*/\1/p" lib/data/version.dart)
           export ipaPath="Opennote_v${buildName}.ipa"
           if [ -n "$(find $(pwd) -name "*.ipa")" ]; then
             mv $(find $(pwd) -name "*.ipa") $ipaPath

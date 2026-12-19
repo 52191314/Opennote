@@ -1,4 +1,7 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
+/// 🤖 Modified with Claude Opus 4.5; Google Antigravity
+/// 🤖 Modified with Google Antigravity (storekit-dart-bridge agent)
 library;
 
 import 'dart:async';
@@ -7,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:saber/data/monetization/conversion_analytics.dart';
 import 'package:saber/data/monetization/pro_feature.dart';
 import 'package:saber/data/monetization/purchase_gateway.dart';
+import 'package:saber/data/monetization/storekit_purchase_gateway.dart';
 import 'package:saber/data/monetization/subscription_plan.dart';
 
 /// Immutable snapshot of the user's current Opennote subscription entitlement.
@@ -16,6 +20,7 @@ class EntitlementState {
     required this.tier,
     this.isInTrial = false,
     this.expiresAt,
+    this.trialStartedAt,
     this.activeSkuId,
     this.lastVerifiedAt,
   });
@@ -25,6 +30,7 @@ class EntitlementState {
     : tier = SubscriptionTier.free,
       isInTrial = false,
       expiresAt = null,
+      trialStartedAt = null,
       activeSkuId = null,
       lastVerifiedAt = null;
 
@@ -34,6 +40,7 @@ class EntitlementState {
       tier: SubscriptionTier.fromStorageKey(json['tier'] as String?),
       isInTrial: json['isInTrial'] as bool? ?? false,
       expiresAt: _parseIsoDate(json['expiresAt']),
+      trialStartedAt: _parseIsoDate(json['trialStartedAt']),
       activeSkuId: json['activeSkuId'] as String?,
       lastVerifiedAt: _parseIsoDate(json['lastVerifiedAt']),
     );
@@ -48,6 +55,10 @@ class EntitlementState {
   /// UTC expiration timestamp for recurring/trial entitlements, or null for
   /// free and lifetime entitlements.
   final DateTime? expiresAt;
+
+  /// UTC timestamp when the current trial started (used when the store does
+  /// not report an explicit [expiresAt], e.g. Google Play Billing).
+  final DateTime? trialStartedAt;
 
   /// Store SKU backing the active entitlement, if any.
   final String? activeSkuId;
@@ -75,11 +86,23 @@ class EntitlementState {
   int get trialDaysRemaining => trialDaysRemainingAt(DateTime.now().toUtc());
 
   /// Whole days remaining in an active trial relative to [referenceTime].
-  int trialDaysRemainingAt(DateTime referenceTime) {
-    if (!isInTrial || expiresAt == null) return 0;
-    final remaining = expiresAt!.difference(referenceTime.toUtc());
-    if (remaining <= Duration.zero) return 0;
-    return (remaining.inSeconds / Duration.secondsPerDay).ceil();
+  int trialDaysRemainingAt(DateTime referenceTime, {int defaultTrialDays = 7}) {
+    if (!isInTrial) return 0;
+    final ref = referenceTime.toUtc();
+    if (expiresAt != null) {
+      final remaining = expiresAt!.difference(ref);
+      if (remaining <= Duration.zero) return 0;
+      return (remaining.inSeconds / Duration.secondsPerDay).ceil();
+    }
+    if (trialStartedAt != null && defaultTrialDays > 0) {
+      final inferredEnd = trialStartedAt!.toUtc().add(
+        Duration(days: defaultTrialDays),
+      );
+      final remaining = inferredEnd.difference(ref);
+      if (remaining <= Duration.zero) return 0;
+      return (remaining.inSeconds / Duration.secondsPerDay).ceil();
+    }
+    return defaultTrialDays > 0 ? defaultTrialDays : 0;
   }
 
   /// Serializes this entitlement snapshot for local storage (e.g. `stows`).
@@ -87,6 +110,7 @@ class EntitlementState {
     'tier': tier.storageKey,
     'isInTrial': isInTrial,
     'expiresAt': expiresAt?.toUtc().toIso8601String(),
+    'trialStartedAt': trialStartedAt?.toUtc().toIso8601String(),
     'activeSkuId': activeSkuId,
     'lastVerifiedAt': lastVerifiedAt?.toUtc().toIso8601String(),
   };
@@ -98,13 +122,20 @@ class EntitlementState {
         other.tier == tier &&
         other.isInTrial == isInTrial &&
         other.expiresAt == expiresAt &&
+        other.trialStartedAt == trialStartedAt &&
         other.activeSkuId == activeSkuId &&
         other.lastVerifiedAt == lastVerifiedAt;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(tier, isInTrial, expiresAt, activeSkuId, lastVerifiedAt);
+  int get hashCode => Object.hash(
+    tier,
+    isInTrial,
+    expiresAt,
+    trialStartedAt,
+    activeSkuId,
+    lastVerifiedAt,
+  );
 }
 
 /// Policy outcome for a [ProFeature] access check.
@@ -206,7 +237,7 @@ class EntitlementService extends ChangeNotifier {
     DateTime Function()? clock,
     this.freeNotebookLimit = defaultFreeNotebookLimit,
     this._softPromptOnly = true,
-  }) : _gateway = gateway ?? StoreKitPlayBillingBridge(),
+  }) : _gateway = gateway ?? createDefaultPurchaseGateway(),
        _persistence = persistence ?? InMemoryEntitlementPersistence(),
        _analytics = analytics ?? ConversionAnalytics(clock: clock),
        _clock = clock ?? _utcNow;
@@ -242,6 +273,8 @@ class EntitlementService extends ChangeNotifier {
   var _state = const EntitlementState.free();
   List<SubscriptionPlan> _catalog = OpennoteSubscriptionCatalog.defaultPlans;
   var _isBusy = false;
+  var _disposed = false;
+  var _storeVerified = false;
   bool _softPromptOnly;
 
   /// Current entitlement snapshot (automatically downgrades if expired).
@@ -259,8 +292,15 @@ class EntitlementService extends ChangeNotifier {
   bool get isInTrial => isPro && state.isInTrial;
 
   /// Whole days remaining in the active trial, or 0 if not in trial.
-  int get trialDaysRemaining =>
-      isInTrial ? state.trialDaysRemainingAt(_clock()) : 0;
+  int get trialDaysRemaining {
+    if (!isInTrial) return 0;
+    final sku = state.activeSkuId;
+    final planTrialDays = sku == null
+        ? 0
+        : (_findCatalogPlan(sku)?.trialDays ?? 0);
+    final defaultDays = planTrialDays > 0 ? planTrialDays : 7;
+    return state.trialDaysRemainingAt(_clock(), defaultTrialDays: defaultDays);
+  }
 
   /// Available subscription and IAP plans loaded from the gateway or fallback.
   List<SubscriptionPlan> get catalog => List.unmodifiable(_catalog);
@@ -275,10 +315,30 @@ class EntitlementService extends ChangeNotifier {
   /// Funnel analytics instance recording monetization lifecycle events.
   ConversionAnalytics get analytics => _analytics;
 
+  @override
+  void dispose() {
+    _disposed = true;
+    if (_gateway case final PurchaseUpdateSource source) {
+      source.setPurchaseUpdateListener(null);
+      source.setEntitlementsSnapshotListener(null);
+    }
+    super.dispose();
+  }
+
   /// Loads persisted entitlement state, refreshes the store catalog, and
   /// optionally verifies active store receipts.
   Future<void> initialize({bool verifyStore = true}) async {
+    if (_gateway case final PurchaseUpdateSource source) {
+      source.setPurchaseUpdateListener((result) {
+        unawaited(applyExternalPurchase(result));
+      });
+      source.setEntitlementsSnapshotListener((entitlements) {
+        unawaited(applyEntitlementSnapshot(entitlements));
+      });
+    }
+
     final stored = await _persistence.read();
+    if (_disposed) return;
     if (stored != null) {
       final restored = EntitlementState.fromJson(stored);
       _state = restored.isExpiredAt(_clock())
@@ -286,19 +346,99 @@ class EntitlementService extends ChangeNotifier {
           : restored;
     }
 
-    _catalog = await _gateway.fetchCatalog();
+    final fetchedCatalog = await _gateway.fetchCatalog();
+    if (_disposed) return;
+    if (fetchedCatalog.isNotEmpty) {
+      _catalog = fetchedCatalog;
+    }
 
     if (verifyStore) {
       await verifyWithStore(notifyOnUnchanged: false);
     }
 
-    notifyListeners();
+    _safeNotifyListeners();
+  }
+
+  /// Applies an out-of-band purchase update delivered by the native store
+  /// (e.g. a pending Google Play purchase completing in the background).
+  Future<void> applyExternalPurchase(PurchaseResult result) async {
+    if (_disposed || !result.isSuccess || !result.tier.isPro) return;
+    _storeVerified = true;
+    final now = _clock().toUtc();
+    _state = EntitlementState(
+      tier: result.tier,
+      isInTrial: result.isInTrial,
+      expiresAt: result.expiresAt,
+      trialStartedAt: _resolveTrialStartedAt(
+        isInTrial: result.isInTrial,
+        expiresAt: result.expiresAt,
+        fallbackStart: result.purchasedAt ?? now,
+      ),
+      activeSkuId: result.skuId,
+      lastVerifiedAt: now,
+    );
+    await _persistence.write(_state.toJson());
+    if (result.isInTrial) {
+      _analytics.log(
+        ConversionEventType.trialStarted,
+        properties: {
+          'skuId': result.skuId,
+          'tier': result.tier.storageKey,
+          'external': true,
+        },
+      );
+    }
+    _analytics.log(
+      result.status == PurchaseStatus.restored
+          ? ConversionEventType.restoreSucceeded
+          : ConversionEventType.purchaseSucceeded,
+      properties: {
+        'skuId': result.skuId,
+        'tier': result.tier.storageKey,
+        'isInTrial': result.isInTrial,
+        'external': true,
+      },
+    );
+    _safeNotifyListeners();
+  }
+
+  /// Applies a full StoreKit 2 `Transaction.updates` snapshot of active
+  /// entitlements. An empty snapshot downgrades store-backed Pro access
+  /// (refund/revocation/lapse) but never wipes a local, unverified trial.
+  Future<void> applyEntitlementSnapshot(
+    List<VerifiedEntitlement> entitlements,
+  ) async {
+    if (_disposed) return;
+    final best = StoreKitPurchaseGateway.bestEntitlement(
+      entitlements,
+      now: _clock(),
+    );
+    if (best != null) {
+      await _applyVerified(best, notify: false);
+      return;
+    }
+    if (!_state.tier.isPro) return;
+    if (_state.isInTrial && !_storeVerified) return;
+    await _downgradeToFree(notify: false);
+  }
+
+  /// Presents Apple's offer-code redemption sheet on iOS. Entitlements arrive
+  /// through the StoreKit update stream once the code is redeemed.
+  Future<bool> presentOfferCodeRedeemSheet() {
+    if (_gateway case final StoreKitActions actions) {
+      return actions.presentOfferCodeRedeemSheet();
+    }
+    return Future.value(false);
   }
 
   /// Refreshes the product catalog from the configured [PurchaseGateway].
   Future<List<SubscriptionPlan>> loadCatalog() async {
-    _catalog = await _gateway.fetchCatalog();
-    notifyListeners();
+    final fetchedCatalog = await _gateway.fetchCatalog();
+    if (_disposed) return catalog;
+    if (fetchedCatalog.isNotEmpty) {
+      _catalog = fetchedCatalog;
+    }
+    _safeNotifyListeners();
     return catalog;
   }
 
@@ -306,7 +446,7 @@ class EntitlementService extends ChangeNotifier {
   void setSoftPromptOnly(bool value) {
     if (_softPromptOnly == value) return;
     _softPromptOnly = value;
-    notifyListeners();
+    _safeNotifyListeners();
   }
 
   /// Returns whether [currentNotebookCount] has reached [freeNotebookLimit].
@@ -376,15 +516,28 @@ class EntitlementService extends ChangeNotifier {
 
   /// Purchases the plan identified by [skuId] through the [PurchaseGateway].
   Future<PurchaseResult> purchasePlan(String skuId) async {
+    if (_isBusy) {
+      return PurchaseResult.failed(
+        skuId: skuId,
+        errorCode: 'purchase_in_progress',
+        errorMessage: 'Another purchase is already in progress.',
+      );
+    }
     _setBusy(true);
     try {
       final result = await _gateway.purchase(skuId);
       if (result.isSuccess && result.tier.isPro) {
+        _storeVerified = true;
         final now = _clock().toUtc();
         _state = EntitlementState(
           tier: result.tier,
           isInTrial: result.isInTrial,
           expiresAt: result.expiresAt,
+          trialStartedAt: _resolveTrialStartedAt(
+            isInTrial: result.isInTrial,
+            expiresAt: result.expiresAt,
+            fallbackStart: result.purchasedAt ?? now,
+          ),
           activeSkuId: result.skuId,
           lastVerifiedAt: now,
         );
@@ -403,7 +556,7 @@ class EntitlementService extends ChangeNotifier {
             'isInTrial': result.isInTrial,
           },
         );
-        notifyListeners();
+        _safeNotifyListeners();
       } else if (result.status == PurchaseStatus.failed) {
         _analytics.log(
           ConversionEventType.purchaseFailed,
@@ -422,16 +575,23 @@ class EntitlementService extends ChangeNotifier {
   /// Restores prior purchases from the store and activates the highest-priority
   /// non-expired Pro entitlement found.
   Future<List<PurchaseResult>> restorePurchases() async {
+    if (_isBusy) return const [];
     _setBusy(true);
     try {
       final results = await _gateway.restorePurchases();
       final now = _clock().toUtc();
       final best = _selectBestRestoredPurchase(results, now);
       if (best != null) {
+        _storeVerified = true;
         _state = EntitlementState(
           tier: best.tier,
           isInTrial: best.isInTrial,
           expiresAt: best.expiresAt,
+          trialStartedAt: _resolveTrialStartedAt(
+            isInTrial: best.isInTrial,
+            expiresAt: best.expiresAt,
+            fallbackStart: best.purchasedAt ?? now,
+          ),
           activeSkuId: best.skuId,
           lastVerifiedAt: now,
         );
@@ -440,7 +600,7 @@ class EntitlementService extends ChangeNotifier {
           ConversionEventType.restoreSucceeded,
           properties: {'skuId': best.skuId, 'tier': best.tier.storageKey},
         );
-        notifyListeners();
+        _safeNotifyListeners();
       }
       return results;
     } finally {
@@ -466,6 +626,7 @@ class EntitlementService extends ChangeNotifier {
       tier: tier,
       isInTrial: true,
       expiresAt: now.add(Duration(days: days)),
+      trialStartedAt: now,
       activeSkuId: skuId,
       lastVerifiedAt: now,
     );
@@ -474,22 +635,45 @@ class EntitlementService extends ChangeNotifier {
       ConversionEventType.trialStarted,
       properties: {'skuId': skuId, 'trialDays': days},
     );
-    notifyListeners();
+    _safeNotifyListeners();
     return true;
   }
 
   /// Queries [PurchaseGateway.verifyEntitlement] and synchronizes local state.
   Future<void> verifyWithStore({bool notifyOnUnchanged = true}) async {
     final verified = await _gateway.verifyEntitlement();
+    if (_disposed) return;
     if (verified == null) {
       refreshExpiration(notify: notifyOnUnchanged);
       return;
     }
 
+    if (verified.tier == SubscriptionTier.free) {
+      await _downgradeToFree(notify: notifyOnUnchanged);
+      return;
+    }
+
+    await _applyVerified(verified, notify: notifyOnUnchanged);
+  }
+
+  Future<void> _applyVerified(
+    VerifiedEntitlement verified, {
+    required bool notify,
+  }) async {
+    _storeVerified = true;
+    final notifyOnUnchanged = notify;
+    final preservedTrialStart = _state.isInTrial
+        ? (_state.trialStartedAt ?? _state.lastVerifiedAt)
+        : null;
     final nextState = EntitlementState(
       tier: verified.tier,
       isInTrial: verified.isInTrial,
       expiresAt: verified.expiresAt,
+      trialStartedAt: _resolveTrialStartedAt(
+        isInTrial: verified.isInTrial,
+        expiresAt: verified.expiresAt,
+        fallbackStart: preservedTrialStart ?? verified.verifiedAt,
+      ),
       activeSkuId: verified.activeSkuId,
       lastVerifiedAt: verified.verifiedAt,
     );
@@ -503,7 +687,7 @@ class EntitlementService extends ChangeNotifier {
     _state = nextState;
     await _persistence.write(_state.toJson());
     if (changed || notifyOnUnchanged) {
-      notifyListeners();
+      _safeNotifyListeners();
     }
   }
 
@@ -515,27 +699,47 @@ class EntitlementService extends ChangeNotifier {
     if (!_state.isExpiredAt(_clock())) return;
     _state = const EntitlementState.free();
     unawaited(Future<void>.value(_persistence.write(_state.toJson())));
-    if (notify) notifyListeners();
+    if (notify) _safeNotifyListeners();
   }
 
   /// Resets the user's entitlement to [SubscriptionTier.free] and clears storage.
   Future<void> clearEntitlement() async {
     _state = const EntitlementState.free();
     await _persistence.clear();
-    notifyListeners();
+    _safeNotifyListeners();
   }
 
   Future<void> _downgradeToFree({required bool notify}) async {
     final changed = _state.tier != SubscriptionTier.free;
     _state = const EntitlementState.free();
     await _persistence.write(_state.toJson());
-    if (changed || notify) notifyListeners();
+    if (changed || notify) _safeNotifyListeners();
   }
 
   void _setBusy(bool value) {
     if (_isBusy == value) return;
     _isBusy = value;
-    notifyListeners();
+    _safeNotifyListeners();
+  }
+
+  void _safeNotifyListeners() {
+    if (!_disposed) notifyListeners();
+  }
+
+  SubscriptionPlan? _findCatalogPlan(String skuId) {
+    for (final plan in _catalog) {
+      if (plan.skuId == skuId) return plan;
+    }
+    return OpennoteSubscriptionCatalog.planForSku(skuId);
+  }
+
+  static DateTime? _resolveTrialStartedAt({
+    required bool isInTrial,
+    required DateTime? expiresAt,
+    required DateTime fallbackStart,
+  }) {
+    if (!isInTrial || expiresAt != null) return null;
+    return fallbackStart.toUtc();
   }
 
   static PurchaseResult? _selectBestRestoredPurchase(

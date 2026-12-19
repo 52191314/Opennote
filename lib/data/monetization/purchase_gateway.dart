@@ -1,4 +1,7 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
+/// 🤖 Modified with Claude Opus 4.5; Google Antigravity
+/// 🤖 Modified with Google Antigravity (storekit-dart-bridge agent)
 library;
 
 import 'package:flutter/services.dart';
@@ -48,12 +51,16 @@ class PurchaseResult {
 
   /// Parses a native channel payload into a [PurchaseResult].
   factory PurchaseResult.fromMap(Map<Object?, Object?> map) {
-    final statusName = map['status'] as String? ?? 'failed';
+    final rawStatus = map['status'] as String? ?? 'failed';
+    final statusName = switch (rawStatus) {
+      'userCancelled' || 'user_cancelled' => 'cancelled',
+      _ => rawStatus,
+    };
     final status = PurchaseStatus.values.firstWhere(
       (value) => value.name == statusName,
       orElse: () => PurchaseStatus.failed,
     );
-    final skuId = map['skuId'] as String? ?? '';
+    final skuId = (map['skuId'] ?? map['productId']) as String? ?? '';
     final plan = OpennoteSubscriptionCatalog.planForSku(skuId);
     final tierKey = map['tier'] as String?;
     final tier = tierKey != null
@@ -65,8 +72,8 @@ class PurchaseResult {
       skuId: skuId,
       tier: tier,
       transactionId: map['transactionId'] as String?,
-      purchasedAt: _parseIsoDate(map['purchasedAt']),
-      expiresAt: _parseIsoDate(map['expiresAt']),
+      purchasedAt: _parseIsoDate(map['purchasedAt'] ?? map['purchaseDate']),
+      expiresAt: _parseIsoDate(map['expiresAt'] ?? map['expirationDate']),
       isInTrial: map['isInTrial'] as bool? ?? false,
       errorCode: map['errorCode'] as String?,
       errorMessage: map['errorMessage'] as String?,
@@ -119,7 +126,9 @@ class VerifiedEntitlement {
 
   /// Parses a native channel payload into a [VerifiedEntitlement].
   factory VerifiedEntitlement.fromMap(Map<Object?, Object?> map) {
-    final skuId = map['activeSkuId'] as String? ?? '';
+    final skuId =
+        (map['activeSkuId'] ?? map['skuId'] ?? map['productId']) as String? ??
+        '';
     final plan = OpennoteSubscriptionCatalog.planForSku(skuId);
     final tierKey = map['tier'] as String?;
     final tier = tierKey != null
@@ -155,6 +164,89 @@ class VerifiedEntitlement {
   final String? originalTransactionId;
 }
 
+/// Result classification for a restore-purchases attempt.
+enum RestoreStatus { restored, noneFound, failed }
+
+/// Summary of a restore attempt with reassuring, ready-to-display copy.
+@immutable
+class RestoreOutcome {
+  const RestoreOutcome({
+    required this.status,
+    required this.message,
+    this.purchases = const [],
+  });
+
+  /// Classifies raw gateway [results] into a [RestoreOutcome].
+  factory RestoreOutcome.fromResults(
+    List<PurchaseResult> results, {
+    bool alreadyPro = false,
+  }) {
+    final restored = results.where((r) => r.isSuccess).toList(growable: false);
+    if (restored.isNotEmpty || alreadyPro) {
+      return RestoreOutcome(
+        status: RestoreStatus.restored,
+        message: 'Welcome back! Opennote Pro has been restored.',
+        purchases: restored,
+      );
+    }
+    final failure = results
+        .where((r) => r.status == PurchaseStatus.failed)
+        .firstOrNull;
+    if (failure != null) {
+      return RestoreOutcome(
+        status: RestoreStatus.failed,
+        message:
+            failure.errorMessage ??
+            "We couldn't reach the App Store just now. "
+                'Nothing was changed — please try again in a moment.',
+      );
+    }
+    return const RestoreOutcome(
+      status: RestoreStatus.noneFound,
+      message:
+          "We didn't find an earlier Pro purchase on this Apple Account. "
+          'If you bought with a different account, sign in with it and try again.',
+    );
+  }
+
+  /// Whether a restore completed with an active entitlement.
+  final RestoreStatus status;
+
+  /// Calm, user-facing explanation for the outcome.
+  final String message;
+
+  /// Successfully restored purchases (empty unless [status] is restored).
+  final List<PurchaseResult> purchases;
+
+  /// Convenience flag for `status == RestoreStatus.restored`.
+  bool get didRestore => status == RestoreStatus.restored;
+}
+
+/// Optional capability: gateways that receive out-of-band store pushes
+/// (StoreKit 2 `Transaction.updates`, Play pending purchases).
+abstract interface class PurchaseUpdateSource {
+  /// Registers a listener for single purchase/renewal updates.
+  void setPurchaseUpdateListener(
+    void Function(PurchaseResult result)? listener,
+  );
+
+  /// Registers a listener for full active-entitlement snapshots. An empty
+  /// list means every entitlement lapsed or was refunded/revoked.
+  void setEntitlementsSnapshotListener(
+    void Function(List<VerifiedEntitlement> entitlements)? listener,
+  );
+}
+
+/// Optional capability: iOS-only StoreKit conveniences.
+abstract interface class StoreKitActions {
+  /// Presents Apple's offer-code redemption sheet. Returns whether it showed.
+  Future<bool> presentOfferCodeRedeemSheet();
+
+  /// Asks StoreKit to show the native in-app review prompt (Apple may still
+  /// throttle it). Returns whether the request was dispatched.
+  Future<bool> requestAppReview();
+}
+
 /// Zero-dependency abstraction over native StoreKit 2 and Google Play Billing.
 abstract interface class PurchaseGateway {
   /// Fetches available subscription and IAP plans with localized store prices.
@@ -175,7 +267,8 @@ abstract interface class PurchaseGateway {
 
 /// Platform [MethodChannel] bridge ready for StoreKit 2 (iOS/macOS) and
 /// Google Play Billing (Android) native handlers.
-class StoreKitPlayBillingBridge implements PurchaseGateway {
+class StoreKitPlayBillingBridge
+    implements PurchaseGateway, PurchaseUpdateSource {
   StoreKitPlayBillingBridge({
     MethodChannel? channel,
     this._fallbackCatalog = OpennoteSubscriptionCatalog.defaultPlans,
@@ -186,6 +279,46 @@ class StoreKitPlayBillingBridge implements PurchaseGateway {
 
   final MethodChannel _channel;
   final List<SubscriptionPlan> _fallbackCatalog;
+
+  void Function(PurchaseResult result)? _purchaseListener;
+  void Function(List<VerifiedEntitlement> entitlements)? _snapshotListener;
+
+  /// Registers a callback invoked when the native billing layer pushes an
+  /// out-of-band purchase or renewal update (e.g. a pending Google Play payment
+  /// transitioning to purchased).
+  @override
+  void setPurchaseUpdateListener(
+    void Function(PurchaseResult result)? listener,
+  ) {
+    _purchaseListener = listener;
+    _syncHandler();
+  }
+
+  @override
+  void setEntitlementsSnapshotListener(
+    void Function(List<VerifiedEntitlement> entitlements)? listener,
+  ) {
+    _snapshotListener = listener;
+    _syncHandler();
+  }
+
+  void _syncHandler() {
+    if (_purchaseListener == null && _snapshotListener == null) {
+      _channel.setMethodCallHandler(null);
+      return;
+    }
+    _channel.setMethodCallHandler((call) async {
+      final args = call.arguments;
+      switch (call.method) {
+        case 'onEntitlementUpdated':
+          if (args is Map<Object?, Object?>) {
+            _purchaseListener?.call(PurchaseResult.fromMap(args));
+          }
+        case 'onEntitlementsChanged':
+          _snapshotListener?.call(parseEntitlementSnapshot(args));
+      }
+    });
+  }
 
   @override
   Future<List<SubscriptionPlan>> fetchCatalog() async {
@@ -274,8 +407,14 @@ class StoreKitPlayBillingBridge implements PurchaseGateway {
           .toList(growable: false);
     } on MissingPluginException {
       return const [];
-    } on PlatformException {
-      return const [];
+    } on PlatformException catch (error) {
+      return [
+        PurchaseResult.failed(
+          skuId: '',
+          errorCode: error.code,
+          errorMessage: error.message,
+        ),
+      ];
     }
   }
 
@@ -477,6 +616,17 @@ class LocalSimulationPurchaseGateway implements PurchaseGateway {
       await Future<void>.delayed(simulatedDelay);
     }
   }
+}
+
+/// Parses a native `onEntitlementsChanged` payload (a map with an
+/// `entitlements` list, or a bare list) into [VerifiedEntitlement]s.
+List<VerifiedEntitlement> parseEntitlementSnapshot(Object? payload) {
+  final raw = payload is Map ? payload['entitlements'] : payload;
+  if (raw is! List) return const [];
+  return raw
+      .whereType<Map<Object?, Object?>>()
+      .map(VerifiedEntitlement.fromMap)
+      .toList(growable: false);
 }
 
 DateTime _utcNow() => DateTime.now().toUtc();

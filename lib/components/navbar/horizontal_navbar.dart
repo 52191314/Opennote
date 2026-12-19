@@ -3,8 +3,8 @@ library;
 
 import 'dart:ui';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
 import 'package:saber/components/navbar/responsive_navbar.dart';
 import 'package:saber/components/theming/saber_theme.dart';
@@ -40,6 +40,7 @@ class HorizontalNavbar extends StatelessWidget {
     final platform = Theme.of(context).platform;
 
     return SafeArea(
+      top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
         child: Align(
@@ -63,7 +64,12 @@ class HorizontalNavbar extends StatelessWidget {
                           child: _ToolbarButton(
                             destination: destinations[i],
                             selected: i == selectedIndex,
-                            select: () => onDestinationSelected?.call(i),
+                            select: () {
+                              if (i != selectedIndex) {
+                                HapticFeedback.selectionClick();
+                              }
+                              onDestinationSelected?.call(i);
+                            },
                           ),
                         ),
                       ),
@@ -117,18 +123,18 @@ class GlassyContainer extends StatelessWidget {
           borderRadius: borderRadius,
           child: BackdropFilter(
             filter: ImageFilter.blur(
-              sigmaX: platform.isCupertino ? 14 : 10,
-              sigmaY: platform.isCupertino ? 14 : 10,
+              sigmaX: platform.isCupertino ? 20 : 10,
+              sigmaY: platform.isCupertino ? 20 : 10,
             ),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 border: (platform.isCupertino && isDark)
-                    ? _GlintBorder(width: 1)
+                    ? _GlintBorder(width: 0.5)
                     : Border.all(
                         color: colorScheme.outlineVariant.withValues(
                           alpha: isDark ? 0.35 : 0.45,
                         ),
-                        width: 1,
+                        width: platform.isCupertino ? 0.5 : 1,
                       ),
                 borderRadius: borderRadius,
               ),
@@ -185,8 +191,9 @@ class _ToolbarButton extends StatelessWidget {
           onTap: select,
           hoverColor: colorScheme.primary.withValues(alpha: 0.08),
           focusColor: colorScheme.primary.withValues(alpha: 0.12),
+          splashFactory: platform.isCupertino ? NoSplash.splashFactory : null,
           splashColor: platform.isCupertino
-              ? CupertinoColors.systemBlue.withValues(alpha: 0.25)
+              ? Colors.transparent
               : colorScheme.primary.withValues(alpha: 0.2),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

@@ -1,9 +1,14 @@
+/// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
+library;
+
 import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/components/theming/adaptive_switch.dart';
+import 'package:saber/components/theming/saber_theme.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/home/settings.dart';
@@ -67,41 +72,64 @@ class SettingsColor extends HookWidget {
       afterChange?.call(color);
     }, [color]);
 
+    final colorScheme = ColorScheme.of(context);
+    final cupertino = Theme.of(context).platform.isCupertino;
     final icon = this.icon ?? iconBuilder?.call(color) ?? Icons.settings;
+    final hasSubtitle = subtitle != null && subtitle!.isNotEmpty;
 
     return ListTile(
-      contentPadding: const .symmetric(vertical: 4, horizontal: 16),
+      minTileHeight: 48,
+      splashColor: cupertino ? Colors.transparent : null,
+      contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
       leading: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 100),
-        child: Icon(icon, key: ValueKey(icon)),
+        duration: const Duration(milliseconds: 120),
+        child: Icon(icon, key: ValueKey(icon), color: colorScheme.primary),
       ),
       title: Text(
         title,
         style: TextStyle(
-          fontSize: 18,
+          fontSize: 16,
+          fontWeight: FontWeight.w500,
+          color: colorScheme.onSurface,
           fontStyle: color != pref.defaultValue ? FontStyle.italic : null,
         ),
       ),
-      subtitle: Text(subtitle ?? '', style: const TextStyle(fontSize: 13)),
+      subtitle: hasSubtitle
+          ? Text(
+              subtitle!,
+              style: TextStyle(
+                fontSize: 13,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            )
+          : null,
       trailing: Row(
-        mainAxisSize: .min,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 32,
-            height: 32,
+            width: 28,
+            height: 28,
             decoration: BoxDecoration(
               color: color ?? _lastKnownColor,
-              shape: .circle,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                width: 0.5,
+              ),
             ),
           ),
           const SizedBox(width: 8),
           AdaptiveSwitch(
             value: color != null && color != Colors.transparent,
-            onChanged: (value) => pref.value = value ? _lastKnownColor : null,
+            onChanged: (value) {
+              AppleHaptics.selection();
+              pref.value = value ? _lastKnownColor : null;
+            },
           ),
         ],
       ),
       onTap: () async {
+        AppleHaptics.light();
         final previousColor = color;
         pref.value = _lastKnownColor; // enable accent color
 

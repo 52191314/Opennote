@@ -1,0 +1,69 @@
+LOCALE: en-US
+ASC_LOCALE: English (U.S.)
+=== NAME ===
+Opennote: Handwriting Notes
+=== SUBTITLE ===
+PDF, Pencil & Infinite Canvas
+=== PROMOTIONAL_TEXT ===
+Write naturally with Apple Pencil on a calm, infinite canvas. Private, offline-first, no account needed. Try Opennote Pro free for 7 days and cancel anytime.
+=== KEYWORDS ===
+annotator,notebook,stylus,study,tape,drafting,diagram,math,flashcard,cornell,sketch,offline,private
+=== DESCRIPTION ===
+Opennote is a calm, private notebook for the way you actually think: a pencil in your hand and plenty of room to spread out.
+
+WRITE NATURALLY WITH APPLE PENCIL
+• Smooth vector ink that stays razor sharp at any zoom level
+• Pens, highlighter and eraser, plus scribble-to-erase for quick corrections
+• Responsive 120Hz ProMotion drawing on supported iPad Pro and iPhone Pro models
+• Apple Pencil Pro Squeeze quick palette, Double-Tap tool switch, and Hover nib preview on supported iPads
+• Zoom window for tiny, precise handwriting without losing your flow
+
+AN INFINITE CANVAS, OR TIDY PAGES
+• Map big ideas on a boundless canvas, then switch to structured notebooks whenever you like
+• Ruled, grid, dot, isometric and millimeter paper for notes, math and diagrams
+• Organize everything in folders you can search and rearrange
+
+STUDY TAPE FOR ACTIVE RECALL
+• Cover answers with Study Tape and tap to reveal them one at a time
+• Turn lecture notes and handwritten sheets into quick self-quizzes
+
+ANNOTATE PDFs
+• Import textbooks, papers and slides, then mark them up with ink and highlights
+• Export crisp PDFs and images to share or print
+
+MADE FOR iPAD AND iPHONE
+• Designed for iPad Split View and Slide Over, so notes sit right beside your reading
+• A gentle Dark Mode that is easy on the eyes during late-night study
+• Light, fast and battery-friendly
+
+PRIVATE BY DESIGN
+• No account, no ads, no tracking
+• Offline-first: everything is stored on your device and works without internet
+• Private sync via your personal iCloud Drive across iPhone and iPad, or optional end-to-end encrypted Nextcloud/WebDAV sync
+• Open source under GPLv3
+
+OPENNOTE PRO (OPTIONAL)
+Opennote is free to start. Opennote Pro unlocks engineering templates, precision drafting tools, vector SVG and batch PDF export, and unlimited encrypted sync. You can always open and export your own notes, even without Pro.
+• Pro Annual: $9.99 per year, with a 7-day free trial for new subscribers
+• Pro Monthly: $1.69 per month
+• Pro Student Annual: $4.99 per year, with a 7-day free trial, for students and educators
+• Pro Lifetime: $23.99 one-time purchase, no subscription
+Prices are in USD and may vary by region and taxes.
+
+SUBSCRIPTION DETAILS
+Payment is charged to your Apple Account at confirmation of purchase, or when a free trial ends. Subscriptions renew automatically unless canceled at least 24 hours before the end of the current period. Your account is charged for renewal within 24 hours before the period ends. Manage or cancel anytime in Settings > your name > Subscriptions. Any unused portion of a free trial is forfeited when you purchase a subscription.
+
+Terms of Use: https://52191314.github.io/Opennote/terms.html
+Apple Standard EULA: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy Policy: https://52191314.github.io/Opennote/privacy-policy.html
+=== WHATS_NEW ===
+Welcome to Opennote on iPhone and iPad!
+• Smooth Apple Pencil handwriting with 120Hz ProMotion, plus Apple Pencil Pro Squeeze, Double-Tap & Hover preview
+• Private sync via your personal iCloud Drive across iPhone and iPad
+• Interactive Welcome notebook seeded at launch so you can try vector ink and Study Tape right away
+• Infinite canvas and paged notebooks, together in one app
+• Study Tape for active recall and a comfortable Dark Mode
+• Split View and Slide Over support on iPad
+• Optional Opennote Pro with a 7-day free trial, Restore Purchases and Manage Subscription right in Settings
+• Private by design: no account, no ads, no tracking
+Thank you for writing with us. Questions or ideas? We love hearing from you.

@@ -1,8 +1,16 @@
 /// 🤖 Generated wholely or partially with Google Antigravity
+/// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
 
+import 'dart:async';
+
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:saber/components/design_system/opennote_tokens.dart';
+import 'package:saber/components/home/home_studio_ergonomics.dart';
+import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 
 class PathComponents extends StatelessWidget {
   PathComponents(
@@ -20,7 +28,15 @@ class PathComponents extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.of(context);
+    if (components.isEmpty) return const SizedBox.shrink();
+
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final platform = theme.platform;
+    final isCupertino = platform.isCupertino;
+    final horizontalPadding = HomeStudioErgonomics.horizontalPaddingForWidth(
+      MediaQuery.sizeOf(context).width,
+    );
 
     Widget buildBreadcrumbTarget({
       required String targetPath,
@@ -84,22 +100,30 @@ class PathComponents extends StatelessWidget {
       data: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           elevation: 0,
-          backgroundColor: colorScheme.surfaceContainerLow,
+          splashFactory: HomeStudioErgonomics.splashFactoryFor(platform),
+          backgroundColor: OpennoteTokens.cardSurface(colorScheme.brightness),
           foregroundColor: colorScheme.onSurface,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           minimumSize: const Size(28, 30),
           padding: const .symmetric(horizontal: 12, vertical: 6),
           shape: RoundedRectangleBorder(
             borderRadius: const .all(.circular(20)),
-            side: BorderSide(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.45),
-            ),
+            side: HomeStudioErgonomics.cardHairlineBorder(colorScheme),
           ),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.1,
+          ),
         ),
       ),
       child: Padding(
-        padding: const .fromLTRB(16, 10, 16, 4),
+        padding: EdgeInsets.fromLTRB(
+          horizontalPadding,
+          10,
+          horizontalPadding,
+          4,
+        ),
         child: Wrap(
           spacing: 4,
           runSpacing: 6,
@@ -109,19 +133,25 @@ class PathComponents extends StatelessWidget {
               buildBreadcrumbTarget(
                 targetPath: '/',
                 label: '/',
-                onTap: () => onPathComponentTap(null),
+                onTap: () {
+                  unawaited(AppleHaptics.selection());
+                  onPathComponentTap(null);
+                },
               ),
             for (var i = 0; i < components.length; i++) ...[
               Icon(
-                Icons.chevron_right,
-                size: 16,
-                color: colorScheme.onSurfaceVariant,
+                isCupertino
+                    ? CupertinoIcons.chevron_right
+                    : Icons.chevron_right_rounded,
+                size: 14,
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
               ),
               if (i < components.length - 1)
                 buildBreadcrumbTarget(
                   targetPath: '/${components.sublist(0, i + 1).join('/')}',
                   label: components[i],
                   onTap: () {
+                    unawaited(AppleHaptics.selection());
                     final path = '/${components.sublist(0, i + 1).join('/')}';
                     onPathComponentTap(path);
                   },
@@ -129,6 +159,7 @@ class PathComponents extends StatelessWidget {
               else
                 ElevatedButton(
                   onPressed: () {
+                    unawaited(AppleHaptics.selection());
                     final path = '/${components.sublist(0, i + 1).join('/')}';
                     onPathComponentTap(path);
                   },

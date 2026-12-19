@@ -2,6 +2,8 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
+import 'dart:io';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +12,7 @@ import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/is_this_a_test.dart';
+import 'package:saber/data/monetization/monetization.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/home/settings/pro_membership_card.dart';
@@ -18,18 +21,21 @@ import 'package:saber/pages/home/settings/settings_layouts.dart';
 import 'package:saber/pages/home/settings/settings_sections.dart';
 import 'package:stow/stow.dart';
 
-/// Opennote's Bento Settings page with a top Opennote Pro Membership card and
-/// responsive mobile/tablet layouts.
+/// Opennote's Apple Inset Grouped Settings page with a top Opennote Pro
+/// Membership card, Subscription Hub, and responsive mobile/tablet layouts.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
     super.key,
     this.isPro = false,
     this.planSummary,
     this.onUpgradeTap,
+    this.onManageSubscriptionTap,
     this.onRestorePurchasesTap,
     this.onRateAppTap,
     this.onShareAppTap,
     this.onRevisitWelcomeTourTap,
+    this.onPrivacyPolicyTap,
+    this.onTermsOfUseTap,
   });
 
   /// Whether the user currently has an active Opennote Pro entitlement.
@@ -40,6 +46,9 @@ class SettingsPage extends StatefulWidget {
 
   /// Called when the user taps the upgrade CTA or manage subscription button.
   final VoidCallback? onUpgradeTap;
+
+  /// Optional explicit handler for the "Manage Subscription" settings row.
+  final VoidCallback? onManageSubscriptionTap;
 
   /// Called when the user taps "Restore Purchases".
   final VoidCallback? onRestorePurchasesTap;
@@ -52,6 +61,12 @@ class SettingsPage extends StatefulWidget {
 
   /// Optional override for the "Revisit Welcome Tour" row action.
   final VoidCallback? onRevisitWelcomeTourTap;
+
+  /// Optional override for the "Privacy Policy" row action.
+  final VoidCallback? onPrivacyPolicyTap;
+
+  /// Optional override for the "Terms of Use" row action.
+  final VoidCallback? onTermsOfUseTap;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -140,21 +155,30 @@ class _SettingsPageState extends State<SettingsPage> {
     platform = Theme.of(context).platform;
     final cupertino = platform.isCupertino;
     final isWide = MediaQuery.sizeOf(context).width >= 760;
-    final requiresManualUpdates = FlavorConfig.appStore.isEmpty;
+    final requiresManualUpdates =
+        !cupertino &&
+        (kIsWeb || !Platform.isIOS) &&
+        FlavorConfig.appStore.isEmpty;
     final cardMargin = isWide
         ? EdgeInsets.zero
         : const EdgeInsets.symmetric(horizontal: 16, vertical: 8);
 
     final showMembershipHero = _matches(SettingsCategory.membershipSync);
     final membershipHero = showMembershipHero
-        ? ProMembershipCard(
-            isPro: widget.isPro,
-            planSummary: widget.planSummary,
-            onUpgradeTap: widget.onUpgradeTap,
-            onRestorePurchasesTap: widget.onRestorePurchasesTap,
-            margin: isWide
-                ? const EdgeInsets.fromLTRB(16, 16, 16, 8)
-                : const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        ? ListenableBuilder(
+            listenable: MonetizationCoordinator.instance.entitlementService,
+            builder: (context, _) => ProMembershipCard(
+              isPro: widget.isPro,
+              planSummary: widget.planSummary,
+              isRestoring:
+                  MonetizationCoordinator.instance.entitlementService.isBusy,
+              onUpgradeTap: widget.onUpgradeTap,
+              onManageSubscriptionTap: widget.onManageSubscriptionTap,
+              onRestorePurchasesTap: widget.onRestorePurchasesTap,
+              margin: isWide
+                  ? const EdgeInsets.fromLTRB(16, 16, 16, 8)
+                  : const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            ),
           )
         : null;
 
@@ -162,6 +186,12 @@ class _SettingsPageState extends State<SettingsPage> {
       if (_matches(SettingsCategory.membershipSync))
         buildMembershipSyncSettingsCard(
           isPro: widget.isPro,
+          context: context,
+          cupertino: cupertino,
+          planSummary: widget.planSummary,
+          onUpgradeTap: widget.onUpgradeTap,
+          onManageSubscriptionTap: widget.onManageSubscriptionTap,
+          onRestorePurchasesTap: widget.onRestorePurchasesTap,
           margin: cardMargin,
         ),
       if (_matches(SettingsCategory.stylusCanvas))
@@ -190,6 +220,8 @@ class _SettingsPageState extends State<SettingsPage> {
           onShareAppTap: widget.onShareAppTap,
           onRestorePurchasesTap: widget.onRestorePurchasesTap,
           onRevisitWelcomeTourTap: widget.onRevisitWelcomeTourTap,
+          onPrivacyPolicyTap: widget.onPrivacyPolicyTap,
+          onTermsOfUseTap: widget.onTermsOfUseTap,
           margin: cardMargin,
         ),
     ];

@@ -15,18 +15,47 @@ import 'package:saber/i18n/strings.g.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 import 'package:sbn/tool_id.dart';
 
-/// Extension on [EditorPage] providing background pattern and line height
-/// access for grid snapping.
+/// Extension on [EditorPage] providing live background pattern and line height
+/// access for grid and angle snapping.
 extension EditorPageSnapExtension on EditorPage {
   static final _patternExpando = Expando<CanvasBackgroundPattern>();
   static final _lineHeightExpando = Expando<int>();
 
-  CanvasBackgroundPattern? get backgroundPattern => _patternExpando[this];
+  /// Effective background pattern for snapping: `none` when a full-page
+  /// background image obscures paper patterns, otherwise the page's
+  /// [paperPattern] override or the notebook pattern synced from [InnerCanvas].
+  CanvasBackgroundPattern? get backgroundPattern => backgroundImage != null
+      ? CanvasBackgroundPattern.none
+      : (paperPattern ?? _patternExpando[this]);
+
   set backgroundPattern(CanvasBackgroundPattern? pattern) =>
       _patternExpando[this] = pattern;
 
-  int? get lineHeight => _lineHeightExpando[this];
+  /// Effective line spacing for snapping: positive [paperLineHeight] override
+  /// first, otherwise the positive notebook line height synced from
+  /// [InnerCanvas].
+  int? get lineHeight {
+    final override = paperLineHeight;
+    if (override != null && override > 0) return override;
+    final synced = _lineHeightExpando[this];
+    if (synced != null && synced > 0) return synced;
+    return override ?? synced;
+  }
+
   set lineHeight(int? height) => _lineHeightExpando[this] = height;
+
+  /// Whether this page currently displays an isometric triangular grid.
+  bool get isIsometricPattern =>
+      backgroundPattern == CanvasBackgroundPattern.isometric;
+
+  /// Effective grid spacing in logical pixels for snapping, falling back to
+  /// [stows.gridSize] only when neither the page nor notebook specifies a
+  /// positive line height.
+  double get effectiveSnapGridSize {
+    final lh = lineHeight;
+    if (lh != null && lh > 0) return lh.toDouble();
+    return stows.gridSize.value;
+  }
 }
 
 class Pen extends Tool {
@@ -139,20 +168,45 @@ class Pen extends Tool {
     onDragUpdate(position, pressure);
   }
 
+  /// Snaps [position] to the active Cartesian or isometric grid for [page]
+  /// when [stows.snapToGrid] is enabled.
+  static Offset snapPointForPage(Offset position, EditorPage? page) {
+    if (!stows.snapToGrid.value) return position;
+    final gridSize = page?.effectiveSnapGridSize ?? stows.gridSize.value;
+    if (gridSize <= 0) return position;
+    if (page?.isIsometricPattern ?? false) {
+      return Stroke.snapPointToIsometricGrid(position, gridSize);
+    }
+    return Stroke.snapPointToGrid(position, gridSize);
+  }
+
+  /// Whether angle snapping should use 3-axis isometric directions (`±30°`,
+  /// `±90°`, `±150°`) for [page] and the active [stows.snapAngleStep].
+  static bool isIsometricAngleSnap(EditorPage? page) =>
+      (page?.isIsometricPattern ?? false) ||
+      stows.snapAngleStep.value == Stows.snapAngleStepIso30;
+
+  /// Snaps the segment endpoint [end] around [start] using the active
+  /// [stows.snapToAngle], [stows.snapAngleStep], and [page] pattern.
+  static Offset snapLineEndForPage(Offset start, Offset end, EditorPage? page) {
+    final isIso = isIsometricAngleSnap(page);
+    final step = stows.snapAngleStep.value;
+    if (!stows.snapToAngle.value || (step <= 0 && !isIso)) {
+      return end;
+    }
+    final (_, snappedLast) = Stroke.snapLineToAngle(
+      PointVector.fromOffset(offset: start),
+      PointVector.fromOffset(offset: end),
+      step.toDouble(),
+      isIsometric: isIso,
+    );
+    return Offset(snappedLast.dx, snappedLast.dy);
+  }
+
   void onDragUpdate(Offset position, double? pressure) {
     Offset snappedPosition = position;
-    if (toolId == ToolId.shapePen && stows.snapToGrid.value) {
-      final lh = (_activePage?.lineHeight ?? 0) > 0
-          ? _activePage!.lineHeight!.toDouble()
-          : stows.gridSize.value;
-      if (lh > 0) {
-        if (_activePage?.backgroundPattern ==
-            CanvasBackgroundPattern.isometric) {
-          snappedPosition = Stroke.snapPointToIsometricGrid(position, lh);
-        } else {
-          snappedPosition = Stroke.snapPointToGrid(position, lh);
-        }
-      }
+    if (toolId == ToolId.shapePen) {
+      snappedPosition = snapPointForPage(position, _activePage);
     }
     if (pressure != null && stows.penPressureCurve.value != 1.0) {
       pressure = pow(pressure, stows.penPressureCurve.value).toDouble();

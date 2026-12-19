@@ -1,9 +1,31 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
+import 'dart:async';
 import 'dart:collection';
 
+import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:meta/meta.dart';
+
+/// Callback that dispatches a sanitized event to an external analytics sink.
+typedef AnalyticsEventDispatcher =
+    void Function(String name, Map<String, Object> parameters);
+
+/// Sanitized Firebase Analytics / BigQuery payload derived from [ConversionEvent].
+@immutable
+class FirebaseAnalyticsPayload {
+  const FirebaseAnalyticsPayload({
+    required this.name,
+    required this.parameters,
+  });
+
+  /// BigQuery-friendly snake_case event name (`<= 40` chars).
+  final String name;
+
+  /// Sanitized parameter map (`<= 40` char keys, `String` `<= 95` chars or `num`).
+  final Map<String, Object> parameters;
+}
 
 /// Privacy-first conversion funnel event types tracked locally in Opennote.
 enum ConversionEventType {
@@ -76,16 +98,27 @@ class ConversionEvent {
     'password',
     'receipt',
     'userId',
-    'ip',
     'ipAddress',
   };
+
+  static final _ipKeyPattern = RegExp(r'(^|[A-Z_])ip($|[A-Z_])');
+
+  static bool _isBlockedKey(String rawKey) {
+    final lowerKey = rawKey.toLowerCase();
+    if (_blockedKeys.any((blocked) => lowerKey.contains(blocked))) {
+      return true;
+    }
+    return lowerKey == 'ip' ||
+        lowerKey.endsWith('_ip') ||
+        _ipKeyPattern.hasMatch(rawKey) ||
+        rawKey.endsWith('Ip');
+  }
 
   static Map<String, Object?> _sanitizeProperties(Map<String, Object?> raw) {
     if (raw.isEmpty) return const {};
     final sanitized = <String, Object?>{};
     for (final entry in raw.entries) {
-      final lowerKey = entry.key.toLowerCase();
-      if (_blockedKeys.any((blocked) => lowerKey.contains(blocked))) {
+      if (_isBlockedKey(entry.key)) {
         continue;
       }
       final value = entry.value;
@@ -153,15 +186,29 @@ class FunnelSummaryMetrics {
 }
 
 /// Privacy-first in-memory conversion funnel logger backed by a bounded ring buffer.
+///
+/// Optionally forwards sanitized, PII-free events to Firebase Analytics for
+/// BigQuery export when Firebase is initialized.
 class ConversionAnalytics {
-  ConversionAnalytics({this.maxEvents = 250, DateTime Function()? clock})
-    : assert(maxEvents > 0, 'maxEvents must be positive'),
-      _clock = clock ?? _utcNow;
+  ConversionAnalytics({
+    this.maxEvents = 250,
+    DateTime Function()? clock,
+    AnalyticsEventDispatcher? onEvent,
+  }) : assert(maxEvents > 0, 'maxEvents must be positive'),
+       _clock = clock ?? _utcNow,
+       _onEvent = onEvent ?? _defaultFirebaseDispatcher;
 
   /// Maximum number of events retained in the ring buffer.
   final int maxEvents;
 
+  /// Maximum length of Firebase Analytics event and parameter names.
+  static const maxNameLength = 40;
+
+  /// Maximum length of Firebase Analytics string parameter values.
+  static const maxValueLength = 95;
+
   final DateTime Function() _clock;
+  final AnalyticsEventDispatcher _onEvent;
   final _buffer = Queue<ConversionEvent>();
 
   /// Snapshot of buffered events ordered oldest to newest.
@@ -181,7 +228,115 @@ class ConversionAnalytics {
       _buffer.removeFirst();
     }
     _buffer.addLast(event);
+
+    final payload = toFirebasePayload(event);
+    try {
+      _onEvent(payload.name, payload.parameters);
+    } catch (_) {}
+
     return event;
+  }
+
+  /// Maps a [ConversionEvent] to a sanitized [FirebaseAnalyticsPayload].
+  static FirebaseAnalyticsPayload toFirebasePayload(ConversionEvent event) {
+    final eventName = _sanitizeIdentifier(_firebaseEventName(event.type));
+    final sanitized = <String, Object>{};
+    for (final entry in event.properties.entries) {
+      final rawValue = entry.value;
+      if (rawValue == null) continue;
+      final key = _sanitizeParamKey(entry.key, event.type);
+      if (key.isEmpty) continue;
+      final value = _sanitizeParamValue(rawValue);
+      if (value != null) {
+        sanitized[key] = value;
+      }
+    }
+    return FirebaseAnalyticsPayload(
+      name: eventName,
+      parameters: Map.unmodifiable(sanitized),
+    );
+  }
+
+  static String _firebaseEventName(ConversionEventType type) => switch (type) {
+    ConversionEventType.onboardingStarted => 'onboarding_started',
+    ConversionEventType.onboardingCompleted => 'onboarding_completed',
+    ConversionEventType.personaSelected => 'persona_selected',
+    ConversionEventType.paywallViewed => 'pro_upsell_viewed',
+    ConversionEventType.paywallDismissed => 'paywall_dismissed',
+    ConversionEventType.planSelected => 'plan_selected',
+    ConversionEventType.trialStarted => 'trial_started',
+    ConversionEventType.purchaseSucceeded => 'purchase_completed',
+    ConversionEventType.purchaseFailed => 'purchase_failed',
+    ConversionEventType.restoreSucceeded => 'restore_succeeded',
+    ConversionEventType.proGateTriggered => 'pro_gate_triggered',
+    ConversionEventType.reviewPromptShown => 'review_prompt_shown',
+    ConversionEventType.reviewPromptAccepted => 'review_prompt_accepted',
+  };
+
+  static String _sanitizeParamKey(String rawKey, ConversionEventType type) {
+    final mapped = switch (rawKey) {
+      'skuId' => 'product_id',
+      'errorCode' => 'error_reason',
+      'tier' when type == ConversionEventType.purchaseSucceeded =>
+        'granted_tier',
+      _ => _toSnakeCase(rawKey),
+    };
+    return _sanitizeIdentifier(mapped);
+  }
+
+  static String _toSnakeCase(String input) {
+    final withUnderscores = input.trim().replaceAllMapped(
+      RegExp('([a-z0-9])([A-Z])'),
+      (match) => '${match.group(1)}_${match.group(2)}',
+    );
+    return withUnderscores
+        .toLowerCase()
+        .replaceAll(RegExp('[^a-z0-9_]+'), '_')
+        .replaceAll(RegExp('_+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+  }
+
+  static String _sanitizeIdentifier(String input) {
+    var clean = input
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp('[^a-z0-9_]+'), '_')
+        .replaceAll(RegExp('^[^a-z]+'), '');
+    if (clean.startsWith('firebase_') ||
+        clean.startsWith('google_') ||
+        clean.startsWith('ga_')) {
+      clean = 'opennote_$clean';
+    }
+    if (clean.length <= maxNameLength) return clean;
+    return clean.substring(0, maxNameLength);
+  }
+
+  static Object? _sanitizeParamValue(Object rawValue) {
+    if (rawValue is bool) return rawValue ? 1 : 0;
+    if (rawValue is num) {
+      if (rawValue is double && (!rawValue.isFinite)) return null;
+      return rawValue;
+    }
+    final clean = rawValue.toString().trim();
+    if (clean.length <= maxValueLength) return clean;
+    return clean.substring(0, maxValueLength);
+  }
+
+  static void _defaultFirebaseDispatcher(
+    String name,
+    Map<String, Object> parameters,
+  ) {
+    try {
+      if (Firebase.apps.isEmpty) return;
+      unawaited(
+        FirebaseAnalytics.instance
+            .logEvent(
+              name: name,
+              parameters: parameters.isNotEmpty ? parameters : null,
+            )
+            .catchError((Object _) {}),
+      );
+    } catch (_) {}
   }
 
   /// Computes funnel conversion summary metrics across the current buffer.

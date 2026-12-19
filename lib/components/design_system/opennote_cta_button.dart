@@ -1,7 +1,10 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:saber/components/design_system/opennote_apple_tokens.dart';
+import 'package:saber/components/design_system/opennote_surfaces.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
 
 /// Visual hierarchy variants for [OpennoteCtaButton].
@@ -33,6 +36,9 @@ enum OpennoteCtaSize {
 
 /// A tactile studio call-to-action button supporting primary, secondary,
 /// Opennote Pro, and ghost variants with built-in loading state.
+///
+/// On iOS/macOS it uses continuous (squircle) corners, a `0.5px` hairline,
+/// a calm press-down scale with iOS-style dimming, and no Material ripple.
 class OpennoteCtaButton extends StatefulWidget {
   /// Creates an [OpennoteCtaButton].
   const OpennoteCtaButton({
@@ -108,23 +114,47 @@ class _OpennoteCtaButtonState extends State<OpennoteCtaButton> {
     ),
   };
 
+  double _radius(bool isApple) {
+    if (widget.size == OpennoteCtaSize.large) return OpennoteTokens.radiusMd;
+    return isApple
+        ? OpennoteAppleTokens.radiusControl
+        : OpennoteTokens.radiusSm;
+  }
+
+  double get _fontSize => switch (widget.size) {
+    OpennoteCtaSize.compact => 13,
+    OpennoteCtaSize.medium => 14,
+    OpennoteCtaSize.large => 15,
+  };
+
+  void _onHighlightChanged(bool pressed) {
+    if (_isEnabled || !pressed) {
+      setState(() => _pressed = pressed);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
     final brightness = colorScheme.brightness;
     final textTheme = TextTheme.of(context);
+    final isApple = OpennoteAppleTokens.isAppleStyle(context);
 
     final (bgColor, fgColor, borderSide) = _resolveColors(
       colorScheme,
       brightness,
+      isApple,
     );
 
     final effectiveBg = _isEnabled ? bgColor : bgColor.withValues(alpha: 0.48);
     final effectiveFg = _isEnabled ? fgColor : fgColor.withValues(alpha: 0.52);
+    final isPressed = _pressed && _isEnabled;
 
-    final radius = widget.size == OpennoteCtaSize.large
-        ? OpennoteTokens.borderRadiusMd
-        : OpennoteTokens.borderRadiusSm;
+    final shape = OpennoteSurfaces.shape(
+      context,
+      _radius(isApple),
+      side: borderSide ?? BorderSide.none,
+    );
 
     final content = Row(
       mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
@@ -135,10 +165,15 @@ class _OpennoteCtaButtonState extends State<OpennoteCtaButton> {
           SizedBox(
             width: _iconSize,
             height: _iconSize,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              valueColor: AlwaysStoppedAnimation<Color>(fgColor),
-            ),
+            child: isApple
+                ? CupertinoActivityIndicator(
+                    radius: _iconSize / 2,
+                    color: fgColor,
+                  )
+                : CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(fgColor),
+                  ),
           )
         else if (widget.icon != null)
           Icon(widget.icon, size: _iconSize, color: effectiveFg),
@@ -148,13 +183,12 @@ class _OpennoteCtaButtonState extends State<OpennoteCtaButton> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: textTheme.labelLarge?.copyWith(
-              fontSize: switch (widget.size) {
-                OpennoteCtaSize.compact => 13,
-                OpennoteCtaSize.medium => 14,
-                OpennoteCtaSize.large => 15,
-              },
+              fontSize: _fontSize,
               fontWeight: FontWeight.w600,
-              letterSpacing: -0.1,
+              letterSpacing: isApple
+                  ? OpennoteAppleTokens.opticalTracking(_fontSize)
+                  : -0.1,
+              fontFeatures: OpennoteAppleTokens.tabularFigures,
               color: effectiveFg,
             ),
           ),
@@ -169,38 +203,41 @@ class _OpennoteCtaButtonState extends State<OpennoteCtaButton> {
       enabled: _isEnabled,
       label: widget.label,
       child: AnimatedScale(
-        scale: _pressed && _isEnabled ? 0.98 : 1.0,
-        duration: OpennoteTokens.durationInstant,
-        curve: OpennoteTokens.curveStandard,
-        child: AnimatedContainer(
-          duration: OpennoteTokens.durationFast,
-          curve: OpennoteTokens.curveStandard,
-          constraints: BoxConstraints(
-            minHeight: _minHeight,
-            minWidth: widget.expand ? double.infinity : 0,
-          ),
-          decoration: BoxDecoration(
-            color: effectiveBg,
-            borderRadius: radius,
-            border: borderSide != null
-                ? Border.fromBorderSide(borderSide)
-                : null,
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            borderRadius: radius,
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              borderRadius: radius,
-              onTap: _isEnabled ? widget.onPressed : null,
-              onHighlightChanged: (pressed) {
-                if (_isEnabled || !pressed) {
-                  setState(() => _pressed = pressed);
-                }
-              },
-              hoverColor: fgColor.withValues(alpha: 0.08),
-              splashColor: fgColor.withValues(alpha: 0.12),
-              child: Padding(padding: _padding, child: content),
+        scale: isPressed ? OpennoteSurfaces.pressScale(context) : 1.0,
+        duration: isApple
+            ? OpennoteAppleTokens.durationPress
+            : OpennoteTokens.durationInstant,
+        curve: isApple
+            ? OpennoteAppleTokens.curveSettle
+            : OpennoteTokens.curveStandard,
+        child: AnimatedOpacity(
+          opacity: isApple && isPressed ? 0.78 : 1.0,
+          duration: OpennoteAppleTokens.durationPress,
+          curve: OpennoteAppleTokens.curveSettle,
+          child: AnimatedContainer(
+            duration: OpennoteTokens.durationFast,
+            curve: OpennoteTokens.curveStandard,
+            constraints: BoxConstraints(
+              minHeight: _minHeight,
+              minWidth: widget.expand ? double.infinity : 0,
+            ),
+            decoration: ShapeDecoration(color: effectiveBg, shape: shape),
+            child: Material(
+              type: MaterialType.transparency,
+              shape: shape,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                customBorder: shape,
+                onTap: _isEnabled ? widget.onPressed : null,
+                onHighlightChanged: _onHighlightChanged,
+                splashFactory: OpennoteSurfaces.splashFactory(context),
+                highlightColor: isApple ? Colors.transparent : null,
+                hoverColor: fgColor.withValues(alpha: isApple ? 0.05 : 0.08),
+                splashColor: isApple
+                    ? Colors.transparent
+                    : fgColor.withValues(alpha: 0.12),
+                child: Padding(padding: _padding, child: content),
+              ),
             ),
           ),
         ),
@@ -217,9 +254,15 @@ class _OpennoteCtaButtonState extends State<OpennoteCtaButton> {
   (Color, Color, BorderSide?) _resolveColors(
     ColorScheme scheme,
     Brightness brightness,
+    bool isApple,
   ) {
     return switch (widget.variant) {
       OpennoteCtaVariant.primary => (scheme.primary, scheme.onPrimary, null),
+      OpennoteCtaVariant.secondary when isApple => (
+        OpennoteAppleTokens.card(brightness),
+        scheme.onSurface,
+        OpennoteAppleTokens.hairlineSide(brightness),
+      ),
       OpennoteCtaVariant.secondary => (
         OpennoteTokens.cardSurface(brightness),
         scheme.onSurface,
@@ -232,7 +275,9 @@ class _OpennoteCtaButtonState extends State<OpennoteCtaButton> {
           color: OpennoteTokens.proAccentFor(
             brightness,
           ).withValues(alpha: 0.28),
-          width: OpennoteTokens.hairlineWidth,
+          width: isApple
+              ? OpennoteAppleTokens.hairlineWidth
+              : OpennoteTokens.hairlineWidth,
         ),
       ),
       OpennoteCtaVariant.ghost => (Colors.transparent, scheme.primary, null),

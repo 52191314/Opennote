@@ -92,5 +92,116 @@ void main() {
       expect((exported['events'] as List<dynamic>), hasLength(12));
       expect((exported['summary'] as Map<String, dynamic>)['totalEvents'], 12);
     });
+
+    test('maps funnel events to BigQuery names and sanitized parameters', () {
+      final dispatched = <({String name, Map<String, Object> params})>[];
+      final analytics = ConversionAnalytics(
+        clock: () => DateTime.utc(2026, 6, 1),
+        onEvent: (name, params) => dispatched.add((name: name, params: params)),
+      );
+
+      analytics.log(ConversionEventType.onboardingStarted);
+      analytics.log(
+        ConversionEventType.onboardingCompleted,
+        properties: {
+          'persona': 'engineer',
+          'startedTrial': true,
+          'skipped': false,
+        },
+      );
+      analytics.log(
+        ConversionEventType.paywallViewed,
+        properties: {'trigger': 'infiniteCanvas'},
+      );
+      analytics.log(
+        ConversionEventType.purchaseSucceeded,
+        properties: {
+          'skuId': OpennoteSubscriptionCatalog.annualSkuId,
+          'tier': 'pro_annual',
+          'isInTrial': true,
+        },
+      );
+      analytics.log(
+        ConversionEventType.purchaseFailed,
+        properties: {
+          'skuId': OpennoteSubscriptionCatalog.monthlySkuId,
+          'errorCode': 'billing_unavailable',
+        },
+      );
+
+      expect(dispatched.map((e) => e.name).toList(), [
+        'onboarding_started',
+        'onboarding_completed',
+        'pro_upsell_viewed',
+        'purchase_completed',
+        'purchase_failed',
+      ]);
+
+      expect(dispatched[1].params, {
+        'persona': 'engineer',
+        'started_trial': 1,
+        'skipped': 0,
+      });
+      expect(dispatched[2].params, {'trigger': 'infiniteCanvas'});
+      expect(dispatched[3].params, {
+        'product_id': OpennoteSubscriptionCatalog.annualSkuId,
+        'granted_tier': 'pro_annual',
+        'is_in_trial': 1,
+      });
+      expect(dispatched[4].params, {
+        'product_id': OpennoteSubscriptionCatalog.monthlySkuId,
+        'error_reason': 'billing_unavailable',
+      });
+    });
+
+    test('enforces Firebase parameter limits and fail-open dispatch', () {
+      final dispatched = <({String name, Map<String, Object> params})>[];
+      final analytics = ConversionAnalytics(
+        clock: () => DateTime.utc(2026, 6, 1),
+        onEvent: (name, params) => dispatched.add((name: name, params: params)),
+      );
+
+      const longKey = 'veryLongCustomPropertyKeyExceedingFortyCharactersLimit';
+      final longValue = 'x' * 120;
+      analytics.log(
+        ConversionEventType.proGateTriggered,
+        properties: {
+          longKey: '  $longValue  ',
+          'firebase_custom': 'ok',
+          'ignoredNull': null,
+          'ignoredNaN': double.nan,
+          'ip': '1.2.3.4',
+          'userIp': '5.6.7.8',
+          'ipAddress': '9.10.11.12',
+        },
+      );
+
+      final params = dispatched.single.params;
+      expect(params.keys.every((k) => k.length <= 40), isTrue);
+      expect(params.containsKey('opennote_firebase_custom'), isTrue);
+      expect(params.containsKey('ignored_null'), isFalse);
+      expect(params.containsKey('ignored_na_n'), isFalse);
+      expect(params.containsKey('ip'), isFalse);
+      expect(params.containsKey('user_ip'), isFalse);
+      expect(params.containsKey('ip_address'), isFalse);
+      final longEntry = params.entries.firstWhere(
+        (e) => e.key.startsWith('very_long_'),
+      );
+      expect((longEntry.value as String).length, 95);
+
+      // Failing or default Firebase dispatcher never throws when uninitialized.
+      final failing = ConversionAnalytics(
+        onEvent: (_, _) => throw StateError('sink down'),
+      );
+      expect(
+        () => failing.log(ConversionEventType.reviewPromptAccepted),
+        returnsNormally,
+      );
+      final defaultSink = ConversionAnalytics();
+      expect(
+        () => defaultSink.log(ConversionEventType.trialStarted),
+        returnsNormally,
+      );
+    });
   });
 }

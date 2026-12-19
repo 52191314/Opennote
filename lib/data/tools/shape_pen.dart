@@ -81,9 +81,6 @@ class ShapePen extends Pen {
       case DefaultUnistrokeNames.line:
         log.info('Detected line');
         rawStroke.convertToLine();
-        if (stows.snapToAngle.value && stows.snapAngleStep.value > 0) {
-          rawStroke.snapToAngle(stows.snapAngleStep.value.toDouble());
-        }
         return rawStroke;
       case DefaultUnistrokeNames.rectangle:
         final rect = detectedShape.convertToRect();

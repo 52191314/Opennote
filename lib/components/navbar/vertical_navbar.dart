@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
@@ -10,6 +11,7 @@ import 'package:saber/components/files/file_tree.dart';
 import 'package:saber/components/home/search_dialog.dart';
 import 'package:saber/components/home/syncing_button.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
+import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
 
@@ -53,7 +55,7 @@ class VerticalNavbar extends HookWidget {
         border: BorderDirectional(
           end: BorderSide(
             color: colorScheme.outlineVariant.withValues(alpha: 0.32),
-            width: 1,
+            width: theme.platform.isCupertino ? 0.5 : 1,
           ),
         ),
       ),
@@ -282,7 +284,10 @@ class VerticalNavbar extends HookWidget {
                   fontWeight: FontWeight.w500,
                   color: colorScheme.onSurfaceVariant,
                 ),
-                onDestinationSelected: onDestinationSelected,
+                onDestinationSelected: (i) {
+                  if (i != selectedIndex) HapticFeedback.selectionClick();
+                  onDestinationSelected?.call(i);
+                },
               ),
             ),
             if (expanded) ...[

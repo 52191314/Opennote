@@ -2,6 +2,7 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:collapsible/collapsible.dart';
@@ -12,6 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'package:saber/components/navbar/responsive_navbar.dart';
 import 'package:saber/components/onboarding/welcome_onboarding_dialog.dart';
 import 'package:saber/components/settings/app_info.dart';
+import 'package:saber/components/settings/icloud_sync_card.dart';
 import 'package:saber/components/settings/nextcloud_profile.dart';
 import 'package:saber/components/settings/settings_button.dart';
 import 'package:saber/components/settings/settings_color.dart';
@@ -23,7 +25,10 @@ import 'package:saber/components/settings/settings_switch.dart';
 import 'package:saber/components/settings/writing_posture_selector.dart';
 import 'package:saber/components/theming/adaptive_toggle_buttons.dart';
 import 'package:saber/components/theming/saber_theme.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
+import 'package:saber/data/input/apple_pencil_service.dart';
 import 'package:saber/data/locales.dart';
+import 'package:saber/data/monetization/monetization.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/data/sentry/sentry_init.dart';
@@ -49,9 +54,15 @@ const _materialDirectionIcons = [
   Icons.west,
 ];
 
-/// Builds the (1) Membership & Sync Bento card.
+/// Builds the (1) Opennote Pro & Cloud Sync Inset Grouped card.
 Widget buildMembershipSyncSettingsCard({
   required bool isPro,
+  BuildContext? context,
+  bool cupertino = false,
+  String? planSummary,
+  VoidCallback? onUpgradeTap,
+  VoidCallback? onManageSubscriptionTap,
+  VoidCallback? onRestorePurchasesTap,
   EdgeInsetsGeometry margin = const EdgeInsets.symmetric(
     horizontal: 16,
     vertical: 8,
@@ -62,13 +73,54 @@ Widget buildMembershipSyncSettingsCard({
       ? 'Connected'
       : (isPro ? 'Pro Ready' : 'Local Only');
 
+  final coordinator = MonetizationCoordinator.instance;
+  final showOfferCodeRow =
+      cupertino || (!kIsWeb && (Platform.isIOS || Platform.isMacOS));
+
   return BentoSectionCard(
-    icon: Icons.cloud_sync_outlined,
+    icon: cupertino ? CupertinoIcons.cloud : Icons.cloud_sync_outlined,
     title: 'Membership & Sync',
     subtitle: 'Cloud Sync (Nextcloud / WebDAV)',
     badge: badge,
     margin: margin,
     children: [
+      Builder(
+        builder: (rowContext) => SettingsButton(
+          key: const ValueKey('settings-manage-subscription'),
+          title: 'Manage Subscription',
+          subtitle: isPro
+              ? (cupertino
+                    ? 'Active Pro · View or cancel in Apple Account Settings'
+                    : 'Active Pro · Manage in store settings')
+              : (cupertino
+                    ? 'View or manage subscriptions in Apple Settings'
+                    : 'View or manage store subscriptions'),
+          icon: cupertino
+              ? CupertinoIcons.creditcard
+              : Icons.credit_card_rounded,
+          onPressed:
+              onManageSubscriptionTap ??
+              (isPro ? onUpgradeTap : null) ??
+              () => unawaited(
+                coordinator.openManageSubscriptionsWithFeedback(rowContext),
+              ),
+        ),
+      ),
+      _RestorePurchasesSettingsTile(
+        tileKey: const ValueKey('settings-subscription-restore'),
+        cupertino: cupertino,
+        onRestorePurchasesTap: onRestorePurchasesTap,
+      ),
+      if (showOfferCodeRow)
+        SettingsButton(
+          key: const ValueKey('settings-redeem-offer-code'),
+          title: 'Redeem Offer Code',
+          subtitle: 'Enter an App Store promo or gift code',
+          icon: CupertinoIcons.gift,
+          onPressed: () => unawaited(coordinator.presentOfferCodeRedeemSheet()),
+        ),
+      if (cupertino || (!kIsWeb && (Platform.isIOS || Platform.isMacOS)))
+        const ICloudSyncCard(embedded: true),
       const NextcloudProfile(),
       SettingsSwitch(
         title: t.settings.prefLabels.allowInsecureConnections,
@@ -158,6 +210,37 @@ Widget buildStylusCanvasSettingsCard({
         icon: Icons.cleaning_services_outlined,
         pref: stows.disableEraserAfterUse,
       ),
+      SettingsSwitch(
+        key: const ValueKey('settings-finger-drawing'),
+        title: cupertino
+            ? 'Finger Drawing (Off = Apple Pencil Only)'
+            : 'Finger Drawing (Off = Stylus Only)',
+        subtitle: cupertino
+            ? 'Turn off to draw only with Apple Pencil and pan with your finger'
+            : 'Turn off to draw only with your stylus and pan with touch',
+        icon: cupertino
+            ? CupertinoIcons.pencil_outline
+            : Icons.touch_app_rounded,
+        pref: stows.editorFingerDrawing,
+      ),
+      SettingsSwitch(
+        key: const ValueKey('settings-apple-pencil-hover'),
+        title: 'Apple Pencil Hover Preview',
+        subtitle:
+            'Show a whisper-quiet nib preview ring while hovering above the page',
+        icon: cupertino ? CupertinoIcons.scope : Icons.center_focus_weak,
+        pref: ApplePencilService.hoverEnabledStow,
+      ),
+      SettingsSwitch(
+        key: const ValueKey('settings-apple-pencil-auto-mode'),
+        title: 'Auto Apple Pencil Mode',
+        subtitle:
+            'Automatically pan with fingers once Apple Pencil or stylus is detected',
+        icon: cupertino ? CupertinoIcons.pencil_circle : Icons.gesture_rounded,
+        pref: ApplePencilService.autoPencilModeStow,
+      ),
+      if (cupertino || (!kIsWeb && (Platform.isIOS || Platform.isMacOS)))
+        const _ApplePencilCapabilitiesTile(),
       ValueListenableBuilder(
         valueListenable: stows.hideFingerDrawingToggle,
         builder: (context, _, _) {
@@ -331,14 +414,18 @@ Widget buildAppearanceSettingsCard({
         optionsWidth: 60,
         options: [
           ToggleButtonsOption(() {
-            if (usesMaterialByDefault) return defaultTargetPlatform.index;
+            if (usesMaterialByDefault && !defaultTargetPlatform.isCupertino) {
+              return defaultTargetPlatform.index;
+            }
             return TargetPlatform.android.index;
           }(), const Icon(materialIcon, semanticLabel: 'Material')),
           ToggleButtonsOption(() {
             if (kDebugMode && stows.platform.value.isCupertino) {
               return stows.platform.value.index;
             }
-            if (usesCupertinoByDefault) return defaultTargetPlatform.index;
+            if (usesCupertinoByDefault && defaultTargetPlatform.isCupertino) {
+              return defaultTargetPlatform.index;
+            }
             return TargetPlatform.iOS.index;
           }(), const Icon(Icons.apple, semanticLabel: 'Cupertino')),
         ],
@@ -462,7 +549,7 @@ Widget buildExportBackupSettingsCard({
   );
 }
 
-/// Builds the (5) Support & Community Bento card.
+/// Builds the (5) Support & Community and About & Legal Inset Grouped cards.
 Widget buildSupportCommunitySettingsCard({
   required BuildContext context,
   required bool cupertino,
@@ -472,6 +559,8 @@ Widget buildSupportCommunitySettingsCard({
   VoidCallback? onShareAppTap,
   VoidCallback? onRestorePurchasesTap,
   VoidCallback? onRevisitWelcomeTourTap,
+  VoidCallback? onPrivacyPolicyTap,
+  VoidCallback? onTermsOfUseTap,
   EdgeInsetsGeometry margin = const EdgeInsets.symmetric(
     horizontal: 16,
     vertical: 8,
@@ -480,88 +569,259 @@ Widget buildSupportCommunitySettingsCard({
   final rateTitle = cupertino
       ? 'Rate Opennote on App Store'
       : 'Rate Opennote on Play Store';
+  final allowExternalUpdates =
+      !cupertino && (kIsWeb || !Platform.isIOS) && requiresManualUpdates;
 
-  return BentoSectionCard(
-    icon: Icons.favorite_outline_rounded,
-    title: 'Support & Community',
-    subtitle: 'Reviews, sharing, onboarding & diagnostics',
-    margin: margin,
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      SettingsButton(
-        key: const ValueKey('settings-rate-opennote'),
-        title: rateTitle,
-        subtitle:
-            'Enjoying Opennote? A quick rating helps independent builders',
-        icon: Icons.star_outline_rounded,
-        onPressed:
-            onRateAppTap ??
-            () => launchUrl(
-              cupertino ? AppInfo.appStoreUrl : AppInfo.playStoreUrl,
-            ),
-      ),
-      SettingsButton(
-        key: const ValueKey('settings-share-opennote'),
-        title: 'Share Opennote',
-        subtitle: 'Invite friends, classmates, or teammates to try Opennote',
-        icon: cupertino ? CupertinoIcons.share : Icons.share_outlined,
-        onPressed:
-            onShareAppTap ??
-            () =>
-                SharePlus.instance.share(ShareParams(text: AppInfo.shareText)),
-      ),
-      SettingsButton(
-        key: const ValueKey('settings-restore-purchases'),
-        title: 'Restore Purchases',
-        subtitle: 'Sync your Opennote Pro entitlement on this device',
-        icon: Icons.restore_rounded,
-        onPressed:
-            onRestorePurchasesTap ??
-            () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Checking store receipts for Opennote Pro…'),
-                ),
-              );
-            },
-      ),
-      SettingsButton(
-        key: const ValueKey('settings-revisit-welcome-tour'),
-        title: 'Revisit Welcome Tour',
-        subtitle: 'Replay the Opennote studio quick-start walkthrough',
-        icon: Icons.school_outlined,
-        onPressed:
-            onRevisitWelcomeTourTap ??
-            () => WelcomeOnboardingDialog.show(context),
-      ),
-      const Divider(height: 16),
-      const AppInfo(),
-      if (isSentryAvailable) const SettingsSentryConsent(),
-      if (requiresManualUpdates ||
-          stows.shouldCheckForUpdates.value !=
-              stows.shouldCheckForUpdates.defaultValue) ...[
-        SettingsSwitch(
-          title: t.settings.prefLabels.shouldCheckForUpdates,
-          icon: Icons.system_update,
-          pref: stows.shouldCheckForUpdates,
-          afterChange: (_) => onStateChanged(),
-        ),
-        Collapsible(
-          collapsed: !stows.shouldCheckForUpdates.value,
-          axis: CollapsibleAxis.vertical,
-          child: SettingsSwitch(
-            title: t.settings.prefLabels.shouldAlwaysAlertForUpdates,
-            subtitle: t.settings.prefDescriptions.shouldAlwaysAlertForUpdates,
-            icon: Icons.system_security_update_warning,
-            pref: stows.shouldAlwaysAlertForUpdates,
+      BentoSectionCard(
+        icon: cupertino ? CupertinoIcons.heart : Icons.favorite_outline_rounded,
+        title: 'Support & Community',
+        subtitle: 'Reviews, sharing, restoration & walkthrough',
+        margin: margin,
+        children: [
+          SettingsButton(
+            key: const ValueKey('settings-rate-opennote'),
+            title: rateTitle,
+            subtitle:
+                'Enjoying Opennote? A quick rating helps independent builders',
+            icon: cupertino ? CupertinoIcons.star : Icons.star_outline_rounded,
+            onPressed:
+                onRateAppTap ??
+                () {
+                  if (cupertino) {
+                    final appStoreUri = AppInfo.appStoreUrlOrNull;
+                    if (appStoreUri != null) {
+                      unawaited(
+                        launchUrl(
+                          appStoreUri.replace(
+                            queryParameters: {'action': 'write-review'},
+                          ),
+                          mode: LaunchMode.externalApplication,
+                        ),
+                      );
+                    } else {
+                      unawaited(
+                        MonetizationCoordinator.instance.reviewPromptService
+                            .requestNativeReviewIfEligible(),
+                      );
+                    }
+                    return;
+                  }
+                  unawaited(
+                    launchUrl(
+                      AppInfo.playStoreUrl,
+                      mode: LaunchMode.externalApplication,
+                    ),
+                  );
+                },
           ),
-        ),
-      ],
-      SettingsButton(
-        title: t.logs.viewLogs,
-        subtitle: t.logs.debuggingInfo,
-        icon: Icons.receipt_long,
-        onPressed: () => context.push(RoutePaths.logs),
+          SettingsButton(
+            key: const ValueKey('settings-share-opennote'),
+            title: 'Share Opennote',
+            subtitle:
+                'Invite friends, classmates, or teammates to try Opennote',
+            icon: cupertino ? CupertinoIcons.share : Icons.share_outlined,
+            onPressed:
+                onShareAppTap ??
+                () => SharePlus.instance.share(
+                  ShareParams(text: AppInfo.shareText),
+                ),
+          ),
+          _RestorePurchasesSettingsTile(
+            tileKey: const ValueKey('settings-restore-purchases'),
+            cupertino: cupertino,
+            onRestorePurchasesTap: onRestorePurchasesTap,
+          ),
+          SettingsButton(
+            key: const ValueKey('settings-revisit-welcome-tour'),
+            title: 'Revisit Welcome Tour',
+            subtitle: 'Replay the Opennote studio quick-start walkthrough',
+            icon: cupertino ? CupertinoIcons.compass : Icons.school_outlined,
+            onPressed:
+                onRevisitWelcomeTourTap ??
+                () => WelcomeOnboardingDialog.show(context),
+          ),
+        ],
+      ),
+      const SizedBox(height: 6),
+      BentoSectionCard(
+        icon: cupertino ? CupertinoIcons.doc_text : Icons.shield_outlined,
+        title: 'About & Legal',
+        subtitle: 'Privacy policy, terms of use & diagnostics',
+        margin: margin,
+        children: [
+          const AppInfo(),
+          SettingsButton(
+            key: const ValueKey('settings-privacy-policy'),
+            title: 'Privacy Policy',
+            subtitle: AppInfo.privacyReassurance,
+            icon: cupertino
+                ? CupertinoIcons.hand_raised
+                : Icons.privacy_tip_outlined,
+            onPressed:
+                onPrivacyPolicyTap ??
+                () => launchUrl(
+                  AppInfo.privacyPolicyUrl,
+                  mode: LaunchMode.externalApplication,
+                ),
+          ),
+          SettingsButton(
+            key: const ValueKey('settings-terms-of-use'),
+            title: 'Terms of Use',
+            subtitle: 'Subscription terms & end-user license',
+            icon: cupertino
+                ? CupertinoIcons.doc_plaintext
+                : Icons.description_outlined,
+            onPressed:
+                onTermsOfUseTap ??
+                () => launchUrl(
+                  AppInfo.termsOfUseUrl,
+                  mode: LaunchMode.externalApplication,
+                ),
+          ),
+          if (isSentryAvailable) const SettingsSentryConsent(),
+          if (allowExternalUpdates ||
+              (!cupertino &&
+                  (kIsWeb || !Platform.isIOS) &&
+                  stows.shouldCheckForUpdates.value !=
+                      stows.shouldCheckForUpdates.defaultValue)) ...[
+            SettingsSwitch(
+              title: t.settings.prefLabels.shouldCheckForUpdates,
+              icon: Icons.system_update,
+              pref: stows.shouldCheckForUpdates,
+              afterChange: (_) => onStateChanged(),
+            ),
+            Collapsible(
+              collapsed: !stows.shouldCheckForUpdates.value,
+              axis: CollapsibleAxis.vertical,
+              child: SettingsSwitch(
+                title: t.settings.prefLabels.shouldAlwaysAlertForUpdates,
+                subtitle:
+                    t.settings.prefDescriptions.shouldAlwaysAlertForUpdates,
+                icon: Icons.system_security_update_warning,
+                pref: stows.shouldAlwaysAlertForUpdates,
+              ),
+            ),
+          ],
+          SettingsButton(
+            title: t.logs.viewLogs,
+            subtitle: t.logs.debuggingInfo,
+            icon: cupertino
+                ? CupertinoIcons.doc_text_search
+                : Icons.receipt_long,
+            onPressed: () => context.push(RoutePaths.logs),
+          ),
+        ],
       ),
     ],
   );
+}
+
+/// Stateful Restore Purchases row showing a calm loading indicator while
+/// checking App Store / Play Store entitlements.
+class _RestorePurchasesSettingsTile extends StatefulWidget {
+  const _RestorePurchasesSettingsTile({
+    required this.tileKey,
+    required this.cupertino,
+    this.onRestorePurchasesTap,
+  });
+
+  final Key tileKey;
+  final bool cupertino;
+  final VoidCallback? onRestorePurchasesTap;
+
+  @override
+  State<_RestorePurchasesSettingsTile> createState() =>
+      _RestorePurchasesSettingsTileState();
+}
+
+class _RestorePurchasesSettingsTileState
+    extends State<_RestorePurchasesSettingsTile> {
+  var _localRestoring = false;
+
+  Future<void> _handleTap() async {
+    if (_localRestoring) return;
+    if (widget.onRestorePurchasesTap != null) {
+      widget.onRestorePurchasesTap!();
+      return;
+    }
+
+    setState(() => _localRestoring = true);
+    try {
+      final restored = await MonetizationCoordinator.instance
+          .restorePurchasesWithFeedback(context);
+      if (restored) {
+        unawaited(AppleHaptics.success());
+      } else {
+        unawaited(AppleHaptics.softWarning());
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _localRestoring = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final entitlementService =
+        MonetizationCoordinator.instance.entitlementService;
+
+    return ListenableBuilder(
+      listenable: entitlementService,
+      builder: (context, _) {
+        final isBusy = _localRestoring || entitlementService.isBusy;
+        return SettingsButton(
+          key: widget.tileKey,
+          title: 'Restore Purchases',
+          subtitle: isBusy
+              ? 'Checking your store receipts…'
+              : 'Sync your Opennote Pro entitlement on this device',
+          icon: widget.cupertino
+              ? CupertinoIcons.arrow_clockwise
+              : Icons.restore_rounded,
+          isLoading: isBusy,
+          onPressed: _handleTap,
+        );
+      },
+    );
+  }
+}
+
+/// Displays the active system Apple Pencil Double-Tap & Squeeze configuration.
+class _ApplePencilCapabilitiesTile extends StatelessWidget {
+  const _ApplePencilCapabilitiesTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final pencilService = ApplePencilService.instance;
+    return ValueListenableBuilder<ApplePencilCapabilities>(
+      valueListenable: pencilService.capabilities,
+      builder: (context, caps, _) {
+        final squeezeNote = caps.supportsSqueeze
+            ? ' · Squeeze palette active'
+            : '';
+        return SettingsButton(
+          key: const ValueKey('settings-apple-pencil-double-tap'),
+          title: 'Apple Pencil Double-Tap',
+          subtitle:
+              'System action: ${caps.preferredTapAction.displayLabel}$squeezeNote',
+          icon: CupertinoIcons.wand_stars,
+          trailing: Icon(
+            CupertinoIcons.refresh,
+            size: 17,
+            color: ColorScheme.of(
+              context,
+            ).onSurfaceVariant.withValues(alpha: 0.7),
+          ),
+          onPressed: () {
+            AppleHaptics.selection();
+            unawaited(pencilService.refreshCapabilities());
+          },
+        );
+      },
+    );
+  }
 }

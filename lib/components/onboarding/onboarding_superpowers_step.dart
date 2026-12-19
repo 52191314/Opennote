@@ -1,108 +1,76 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus 5.5; Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
 
 import 'package:flutter/material.dart';
 import 'package:saber/components/onboarding/onboarding_models.dart';
+import 'package:saber/components/onboarding/onboarding_motion.dart';
 
-/// Step 3 tailored superpower preview matched to the chosen [OnboardingPersona].
+/// Step 3: an uncluttered, feeling-first tour of the studio superpowers.
 class OnboardingSuperpowersStep extends StatelessWidget {
-  /// Creates the tailored superpowers preview step.
+  /// Creates the superpowers step.
   const OnboardingSuperpowersStep({super.key, required this.persona});
 
-  /// Selected persona driving the displayed superpowers and template preview.
+  /// Step headline shown above the superpowers list.
+  static const headline = 'Feel the superpowers';
+
+  /// Selected persona; its most relevant superpower is listed first.
   final OnboardingPersona persona;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isCompact = constraints.maxWidth < 400;
-
-        return SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: isCompact ? 20 : 28,
-            vertical: 12,
+    final superpowers = persona.superpowers;
+    return OnboardingPageBody(
+      children: [
+        const SizedBox(height: 8),
+        OnboardingEntrance(
+          child: OnboardingHeadline(
+            title: headline,
+            subtitle: persona.family.accentPitch,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          persona.icon,
-                          size: 16,
-                          color: colorScheme.onPrimaryContainer,
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            persona.title,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: colorScheme.onPrimaryContainer,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'Your Workspace Superpowers',
-                textAlign: TextAlign.center,
-                style:
-                    (isCompact
-                            ? theme.textTheme.headlineSmall
-                            : theme.textTheme.headlineMedium)
-                        ?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.4,
-                        ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                persona.accentPitch,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 18),
-              for (var i = 0; i < persona.superpowers.length; i++) ...[
-                if (i > 0) const SizedBox(height: 12),
-                _SuperpowerCard(superpower: persona.superpowers[i]),
-              ],
-              const SizedBox(height: 16),
-              _TemplateSummaryStrip(persona: persona),
-            ],
-          ),
-        );
-      },
+        ),
+        const SizedBox(height: 28),
+        OnboardingEntrance(
+          order: 1,
+          child: _SuperpowerGroup(superpowers: superpowers),
+        ),
+      ],
     );
   }
 }
 
-class _SuperpowerCard extends StatelessWidget {
-  const _SuperpowerCard({required this.superpower});
+class _SuperpowerGroup extends StatelessWidget {
+  const _SuperpowerGroup({required this.superpowers});
+
+  final List<OnboardingSuperpower> superpowers;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final hairline = colorScheme.outlineVariant.withValues(alpha: 0.5);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: hairline, width: 0.5),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < superpowers.length; i++) ...[
+            if (i > 0)
+              Divider(height: 0.5, thickness: 0.5, indent: 72, color: hairline),
+            _SuperpowerRow(superpower: superpowers[i]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SuperpowerRow extends StatelessWidget {
+  const _SuperpowerRow({required this.superpower});
 
   final OnboardingSuperpower superpower;
 
@@ -111,130 +79,55 @@ class _SuperpowerCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-        ),
-      ),
+    return Semantics(
+      container: true,
+      label: '${superpower.title}. ${superpower.subtitle}',
+      excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             DecoratedBox(
               decoration: BoxDecoration(
-                color: colorScheme.primaryContainer,
+                color: colorScheme.primary.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(10),
+              child: SizedBox(
+                width: 40,
+                height: 40,
                 child: Icon(
                   superpower.icon,
-                  size: 22,
-                  color: colorScheme.onPrimaryContainer,
+                  size: 20,
+                  color: colorScheme.primary,
                 ),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        superpower.title,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colorScheme.secondaryContainer,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          child: Text(
-                            superpower.badge,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: colorScheme.onSecondaryContainer,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    superpower.title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    superpower.subtitle,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      height: 1.35,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    superpower.subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TemplateSummaryStrip extends StatelessWidget {
-  const _TemplateSummaryStrip({required this.persona});
-
-  final OnboardingPersona persona;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            Icon(
-              Icons.description_outlined,
-              size: 18,
-              color: colorScheme.primary,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Pre-configured Starter Template',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    '${persona.recommendedPaperTemplate} • '
-                    '${persona.starterNotebookTitle}',
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    superpower.badge,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colorScheme.primary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

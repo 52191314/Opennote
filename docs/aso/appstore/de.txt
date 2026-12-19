@@ -1,0 +1,69 @@
+LOCALE: de
+ASC_LOCALE: German
+=== NAME ===
+Opennote: Handschrift-Notizen
+=== SUBTITLE ===
+PDF, Pencil & Endlos-Canvas
+=== PROMOTIONAL_TEXT ===
+Schreibe natürlich mit dem Apple Pencil auf einem ruhigen, endlosen Canvas. Privat, offline-first, ohne Konto. Teste Opennote Pro 7 Tage kostenlos, jederzeit kündbar.
+=== KEYWORDS ===
+Notizbuch,Stylus,lernen,Karteikarten,Zeichnen,Diagramm,Mathe,Cornell,Skizze,offline,privat,Vorlesung
+=== DESCRIPTION ===
+Opennote ist ein ruhiges, privates Notizbuch für die Art, wie du wirklich denkst: mit dem Stift in der Hand und viel Platz zum Ausbreiten.
+
+NATÜRLICH SCHREIBEN MIT APPLE PENCIL
+• Gestochen scharfe Vektortinte bei jeder Zoomstufe
+• Stifte, Textmarker und Radierer, dazu Kritzeln zum Löschen für schnelle Korrekturen
+• Flüssiges Zeichnen mit 120Hz ProMotion auf unterstützten iPad-Pro- und iPhone-Pro-Modellen
+• Apple Pencil Pro: Drücken für die Schnellpalette, Doppeltippen zum Werkzeugwechsel und Schweben-Vorschau auf unterstützten iPads
+• Zoomfenster für winzige, präzise Handschrift, ohne den Faden zu verlieren
+
+ENDLOSER CANVAS ODER AUFGERÄUMTE SEITEN
+• Große Ideen auf grenzenloser Fläche entwickeln, bei Bedarf zu strukturierten Notizbüchern wechseln
+• Liniertes, kariertes, gepunktetes, isometrisches und Millimeterpapier für Notizen, Mathe und Diagramme
+• Alles in Ordnern organisieren, durchsuchen und neu anordnen
+
+STUDY TAPE FÜR AKTIVES ABRUFEN
+• Antworten mit dem Study Tape abdecken und einzeln per Tipp aufdecken
+• Vorlesungsnotizen und handgeschriebene Blätter in schnelle Selbsttests verwandeln
+
+PDFs ANNOTIEREN
+• Lehrbücher, Paper und Folien importieren und mit Tinte und Markierungen versehen
+• Gestochen scharfe PDFs und Bilder zum Teilen oder Drucken exportieren
+
+FÜR iPAD UND iPHONE GEMACHT
+• Entwickelt für Split View und Slide Over auf dem iPad, damit Notizen direkt neben dem Lesestoff stehen
+• Ein sanfter Dark Mode, der beim Lernen spät am Abend die Augen schont
+• Leicht, schnell und akkufreundlich
+
+PRIVAT AUS PRINZIP
+• Kein Konto, keine Werbung, kein Tracking
+• Offline-first: Alles liegt auf deinem Gerät und funktioniert ohne Internet
+• Private Synchronisierung über dein persönliches iCloud Drive zwischen iPhone und iPad – oder Ende-zu-Ende-verschlüsselt mit deinem eigenen Nextcloud-/WebDAV-Server
+• Open Source unter GPLv3
+
+OPENNOTE PRO (OPTIONAL)
+Opennote ist kostenlos nutzbar. Opennote Pro schaltet Engineering-Vorlagen, präzise Zeichenwerkzeuge, Vektor-SVG- und Stapel-PDF-Export sowie unbegrenzte verschlüsselte Synchronisierung frei. Deine eigenen Notizen kannst du auch ohne Pro jederzeit öffnen und exportieren.
+• Pro Jahresabo: 9,99 $ pro Jahr, mit 7 Tagen kostenloser Testphase für neue Abonnenten
+• Pro Monatsabo: 1,69 $ pro Monat
+• Pro Studenten-Jahresabo: 4,99 $ pro Jahr, mit 7 Tagen kostenloser Testphase, für Studierende und Lehrende
+• Pro Lifetime: 23,99 $ einmalig, ohne Abonnement
+Preise in US-Dollar, je nach Region und Steuern abweichend.
+
+ABONNEMENT-DETAILS
+Die Zahlung wird bei Kaufbestätigung bzw. nach Ende einer kostenlosen Testphase deinem Apple Account belastet. Abonnements verlängern sich automatisch, sofern du nicht mindestens 24 Stunden vor Ablauf des aktuellen Zeitraums kündigst. Die Verlängerung wird innerhalb von 24 Stunden vor Ablauf des Zeitraums berechnet. Verwalten oder kündigen kannst du jederzeit unter Einstellungen > dein Name > Abonnements. Ein nicht genutzter Teil der kostenlosen Testphase verfällt, sobald du ein Abonnement abschließt.
+
+Nutzungsbedingungen: https://52191314.github.io/Opennote/terms.html
+Apple-Standard-EULA: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Datenschutzerklärung: https://52191314.github.io/Opennote/privacy-policy.html
+=== WHATS_NEW ===
+Willkommen bei Opennote auf iPhone und iPad!
+• Flüssige Handschrift mit 120Hz ProMotion sowie Apple Pencil Pro Drücken, Doppeltippen & Schweben-Vorschau
+• Private Synchronisierung über dein persönliches iCloud Drive für iPhone und iPad
+• Interaktives Willkommens-Notizbuch zum direkten Ausprobieren von Vektortinte und Study Tape
+• Endloser Canvas und Seiten-Notizbücher in einer App
+• Study Tape zum aktiven Abrufen und ein angenehmer Dark Mode
+• Split View und Slide Over auf dem iPad
+• Optionales Opennote Pro mit 7 Tagen kostenloser Testphase; Käufe wiederherstellen und Abo verwalten direkt in den Einstellungen
+• Privat aus Prinzip: kein Konto, keine Werbung, kein Tracking
+Danke, dass du mit uns schreibst. Fragen oder Ideen? Wir freuen uns auf dein Feedback.

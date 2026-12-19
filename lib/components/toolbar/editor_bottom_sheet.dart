@@ -3,6 +3,7 @@
 /// 🤖 Modified with Claude Code (Claude Sonnet 5.5)
 /// 🤖 Modified with Grok 4.7
 /// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Google Antigravity (editor-apple-calm)
 library;
 
 import 'package:flutter/gestures.dart';
@@ -105,6 +106,8 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
         coreInfo: widget.coreInfo,
         currentPageIndex: widget.currentPageIndex,
         invert: widget.invert,
+        isPro: widget.isPro,
+        onProFeatureRequested: widget.onProFeatureRequested,
         onTemplateSelected: (PageTemplate template) {
           final page = widget.coreInfo.pages.getOrNull(
             widget.currentPageIndex ?? -1,
@@ -123,28 +126,32 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
     final page = widget.coreInfo.pages.getOrNull(widget.currentPageIndex ?? -1);
     final pageSize = page?.size ?? EditorPage.defaultSize;
     final hasBackgroundImage = page?.backgroundImage != null;
+    final safePadding = MediaQuery.paddingOf(context);
 
     return ScrollConfiguration(
       behavior: ScrollConfiguration.of(
         context,
       ).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: EdgeInsets.only(
+          left: 16 + safePadding.left,
+          right: 16 + safePadding.right,
+        ),
         child: ListView(
           shrinkWrap: true,
           children: [
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Center(
               child: Container(
                 width: 36,
-                height: 4,
+                height: 5,
                 decoration: BoxDecoration(
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(2),
+                  color: colorScheme.onSurface.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(2.5),
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             QuickActionsBentoSection(
               coreInfo: widget.coreInfo,
               currentPageIndex: widget.currentPageIndex,
@@ -156,6 +163,8 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
               onOpenFlashcards: widget.onOpenFlashcards,
               onFitContent: widget.onFitContent,
               onExport: widget.onExport,
+              isPro: widget.isPro,
+              onProFeatureRequested: widget.onProFeatureRequested,
             ),
             const SizedBox(height: 14),
             if (hasBackgroundImage) ...[
@@ -210,7 +219,7 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
               onOpenPageGrid: widget.onOpenPageGrid,
               onToggleDarkModePreview: widget.onToggleDarkModePreview,
             ),
-            const SizedBox(height: 18),
+            SizedBox(height: 18 + safePadding.bottom),
           ],
         ),
       ),

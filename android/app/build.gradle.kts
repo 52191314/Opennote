@@ -9,13 +9,17 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 val fallbackKeystorePropertiesFile = rootProject.file("fallback-key.properties")
 if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
 } else if (fallbackKeystorePropertiesFile.exists()) {
-    keystoreProperties.load(FileInputStream(fallbackKeystorePropertiesFile))
+    FileInputStream(fallbackKeystorePropertiesFile).use { keystoreProperties.load(it) }
 }
 
 android {
@@ -37,9 +41,23 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
-        ndk {
-            abiFilters.clear()
-            abiFilters += listOf("arm64-v8a")
+        val targetPlatformAbiMap = mapOf(
+            "android-arm" to "armeabi-v7a",
+            "android-arm64" to "arm64-v8a",
+            "android-x64" to "x86_64",
+        )
+        val requestedAbis = (project.findProperty("target-platform") as? String)
+            ?.split(",")
+            ?.mapNotNull { targetPlatformAbiMap[it.trim()] }
+            ?.distinct()
+            ?.takeIf { it.isNotEmpty() }
+            ?: listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+
+        if (project.findProperty("split-per-abi")?.toString()?.toBoolean() != true) {
+            ndk {
+                abiFilters.clear()
+                abiFilters += requestedAbis
+            }
         }
     }
 
@@ -75,10 +93,10 @@ android {
 
     signingConfigs {
         create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String
-            keyPassword = keystoreProperties["keyPassword"] as String
-            storeFile = keystoreProperties["storeFile"]?.let { file(it) }
-            storePassword = keystoreProperties["storePassword"] as String
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+            storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
+            storePassword = keystoreProperties.getProperty("storePassword")
         }
     }
     buildTypes {
@@ -91,7 +109,7 @@ android {
                 "proguard-rules.pro",
             )
             ndk {
-                debugSymbolLevel = "NONE"
+                debugSymbolLevel = "SYMBOL_TABLE"
             }
         }
         debug {
@@ -131,13 +149,14 @@ flutter {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("com.android.billingclient:billing-ktx:8.0.0")
 }
 
 base {
     archivesName.set("Opennote")
 }
 
-val abiCodes = mapOf("arm64-v8a" to 2)
+val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86_64" to 3)
 android.applicationVariants.configureEach {
     val variant = this
     variant.outputs.forEach { output ->

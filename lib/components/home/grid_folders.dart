@@ -1,17 +1,24 @@
 /// 🤖 Generated wholely or partially with Google Antigravity
+/// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
+
+import 'dart:async';
 
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:path/path.dart' as p;
+import 'package:saber/components/design_system/opennote_tokens.dart';
 import 'package:saber/components/home/delete_folder_button.dart';
+import 'package:saber/components/home/home_studio_ergonomics.dart';
 import 'package:saber/components/home/new_folder_dialog.dart';
 import 'package:saber/components/home/rename_folder_button.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
+import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/extensions/list_extensions.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/file_manager/item_drag_state.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/i18n/strings.g.dart';
 
 class GridFolders extends StatelessWidget {
@@ -52,13 +59,19 @@ class GridFolders extends StatelessWidget {
       .newFolder,
     ];
 
+    final width = MediaQuery.sizeOf(context).width;
+    final horizontalPadding = HomeStudioErgonomics.horizontalPaddingForWidth(
+      width,
+    );
+    final spacing = HomeStudioErgonomics.gridSpacingForWidth(width);
+
     return SliverPadding(
-      padding: const .symmetric(horizontal: 12, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 8),
       sliver: SliverAlignedGrid.count(
         itemCount: folders.length + extraCards.length,
         crossAxisCount: crossAxisCount,
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
+        mainAxisSpacing: spacing,
+        crossAxisSpacing: spacing,
         itemBuilder: (context, index) {
           final cardType = extraCards.getOrNull(index) ?? .realFolder;
           final folderName = cardType == .realFolder
@@ -138,158 +151,181 @@ class _GridFolderState extends State<_GridFolder> {
               : (p.dirname(currentDir).isEmpty ? '/' : p.dirname(currentDir)));
 
     Widget buildFolderCard(bool isTargeted) {
-      return Card(
-        elevation: isTargeted ? 2 : 0,
-        color: isTargeted
-            ? colorScheme.primaryContainer.withValues(alpha: 0.35)
-            : colorScheme.surfaceContainerLow,
-        shape: RoundedRectangleBorder(
-          borderRadius: const .all(.circular(14)),
-          side: BorderSide(
-            color: isTargeted
-                ? colorScheme.primary
-                : colorScheme.outlineVariant.withValues(alpha: 0.45),
-            width: isTargeted ? 2.0 : 1.0,
-          ),
+      final isCupertino = Theme.of(context).platform.isCupertino;
+      final isNewFolder = widget.cardType == _FolderCardType.newFolder;
+      final iconColor = isNewFolder
+          ? colorScheme.primary.withValues(alpha: 0.78)
+          : colorScheme.primary;
+
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: const BorderRadius.all(Radius.circular(14)),
+          boxShadow: isTargeted
+              ? null
+              : HomeStudioErgonomics.paperCardShadow(colorScheme.brightness),
         ),
-        child: Padding(
-          padding: const .symmetric(horizontal: 10, vertical: 12),
-          child: Column(
-            mainAxisSize: .min,
-            children: [
-              SizedBox(
-                width: double.infinity,
-                child: Stack(
-                  children: [
-                    Center(
-                      child: Tooltip(
-                        message: switch (widget.cardType) {
-                          .backFolder => t.home.backFolder,
-                          .newFolder => t.home.newFolder.newFolder,
-                          .realFolder => '',
-                        },
-                        child: AdaptiveIcon(
-                          icon: switch (widget.cardType) {
-                            .backFolder => Icons.folder_open,
-                            .newFolder => Icons.create_new_folder,
-                            .realFolder => Icons.folder,
+        child: Card(
+          margin: EdgeInsets.zero,
+          elevation: 0,
+          color: isTargeted
+              ? colorScheme.primaryContainer.withValues(alpha: 0.35)
+              : OpennoteTokens.cardSurface(colorScheme.brightness),
+          shape: RoundedRectangleBorder(
+            borderRadius: const .all(.circular(14)),
+            side: isTargeted
+                ? BorderSide(color: colorScheme.primary, width: 2.0)
+                : HomeStudioErgonomics.cardHairlineBorder(colorScheme),
+          ),
+          child: Padding(
+            padding: const .symmetric(horizontal: 10, vertical: 13),
+            child: Column(
+              mainAxisSize: .min,
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: Stack(
+                    children: [
+                      Center(
+                        child: Tooltip(
+                          message: switch (widget.cardType) {
+                            .backFolder => t.home.backFolder,
+                            .newFolder => t.home.newFolder.newFolder,
+                            .realFolder => '',
                           },
-                          cupertinoIcon: switch (widget.cardType) {
-                            .backFolder => CupertinoIcons.folder_open,
-                            .newFolder => CupertinoIcons.folder_fill_badge_plus,
-                            .realFolder => CupertinoIcons.folder_fill,
-                          },
-                          size: 46,
-                        ),
-                      ),
-                    ),
-                    if (widget.cardType == .realFolder)
-                      Positioned(
-                        top: -4,
-                        right: -4,
-                        child: ValueListenableBuilder<bool>(
-                          valueListenable: expanded,
-                          builder: (context, isExpanded, _) => IconButton(
-                            iconSize: 18,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                            tooltip: isExpanded
-                                ? t.common.cancel
-                                : t.home.tabs.settings,
-                            icon: Icon(
-                              isExpanded
-                                  ? Icons.close_rounded
-                                  : Icons.more_vert_rounded,
-                              size: 18,
-                              color: colorScheme.onSurfaceVariant,
+                          child: IconTheme(
+                            data: IconThemeData(color: iconColor),
+                            child: AdaptiveIcon(
+                              icon: switch (widget.cardType) {
+                                .backFolder => Icons.folder_open_rounded,
+                                .newFolder => Icons.create_new_folder_rounded,
+                                .realFolder => Icons.folder_rounded,
+                              },
+                              cupertinoIcon: switch (widget.cardType) {
+                                .backFolder => CupertinoIcons.folder_open,
+                                .newFolder =>
+                                  CupertinoIcons.folder_fill_badge_plus,
+                                .realFolder => CupertinoIcons.folder_fill,
+                              },
+                              size: 44,
                             ),
-                            onPressed: () => expanded.value = !expanded.value,
                           ),
                         ),
                       ),
-                    if (widget.cardType == .realFolder)
-                      Positioned.fill(
-                        child: ValueListenableBuilder(
-                          valueListenable: expanded,
-                          builder: (context, expanded, child) =>
-                              AnimatedOpacity(
-                                opacity: expanded ? 1 : 0,
-                                duration: const Duration(milliseconds: 200),
-                                child: IgnorePointer(
-                                  ignoring: !expanded,
-                                  child: child!,
-                                ),
+                      if (widget.cardType == .realFolder)
+                        Positioned(
+                          top: -4,
+                          right: -4,
+                          child: ValueListenableBuilder<bool>(
+                            valueListenable: expanded,
+                            builder: (context, isExpanded, _) => IconButton(
+                              iconSize: 18,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              tooltip: isExpanded
+                                  ? t.common.cancel
+                                  : t.home.tabs.settings,
+                              icon: Icon(
+                                isExpanded
+                                    ? (isCupertino
+                                          ? CupertinoIcons.xmark
+                                          : Icons.close_rounded)
+                                    : (isCupertino
+                                          ? CupertinoIcons.ellipsis
+                                          : Icons.more_vert_rounded),
+                                size: 18,
+                                color: colorScheme.onSurfaceVariant,
                               ),
-                          child: GestureDetector(
-                            onTap: () => expanded.value = !expanded.value,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                borderRadius: const .all(.circular(10)),
-                                gradient: LinearGradient(
-                                  begin: .topCenter,
-                                  end: .bottomCenter,
-                                  colors: [
-                                    cardElevatedColor.withValues(alpha: 0.3),
-                                    cardElevatedColor.withValues(alpha: 0.9),
-                                    cardElevatedColor.withValues(alpha: 1),
+                              onPressed: () {
+                                unawaited(AppleHaptics.selection());
+                                expanded.value = !expanded.value;
+                              },
+                            ),
+                          ),
+                        ),
+                      if (widget.cardType == .realFolder)
+                        Positioned.fill(
+                          child: ValueListenableBuilder(
+                            valueListenable: expanded,
+                            builder: (context, expanded, child) =>
+                                AnimatedOpacity(
+                                  opacity: expanded ? 1 : 0,
+                                  duration: const Duration(milliseconds: 200),
+                                  child: IgnorePointer(
+                                    ignoring: !expanded,
+                                    child: child!,
+                                  ),
+                                ),
+                            child: GestureDetector(
+                              onTap: () => expanded.value = !expanded.value,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  borderRadius: const .all(.circular(10)),
+                                  gradient: LinearGradient(
+                                    begin: .topCenter,
+                                    end: .bottomCenter,
+                                    colors: [
+                                      cardElevatedColor.withValues(alpha: 0.3),
+                                      cardElevatedColor.withValues(alpha: 0.9),
+                                      cardElevatedColor.withValues(alpha: 1),
+                                    ],
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: .center,
+                                  crossAxisAlignment: .end,
+                                  children: [
+                                    RenameFolderButton(
+                                      folderName: widget.folderName!,
+                                      doesFolderExist: widget.doesFolderExist,
+                                      renameFolder: (String folderName) async {
+                                        await widget.renameFolder(
+                                          widget.folderName!,
+                                          folderName,
+                                        );
+                                        expanded.value = false;
+                                      },
+                                    ),
+                                    DeleteFolderButton(
+                                      folderName: widget.folderName!,
+                                      deleteFolder: (String folderName) async {
+                                        await widget.deleteFolder(folderName);
+                                        expanded.value = false;
+                                      },
+                                      isFolderEmpty: widget.isFolderEmpty,
+                                    ),
                                   ],
                                 ),
                               ),
-                              child: Row(
-                                mainAxisAlignment: .center,
-                                crossAxisAlignment: .end,
-                                children: [
-                                  RenameFolderButton(
-                                    folderName: widget.folderName!,
-                                    doesFolderExist: widget.doesFolderExist,
-                                    renameFolder: (String folderName) async {
-                                      await widget.renameFolder(
-                                        widget.folderName!,
-                                        folderName,
-                                      );
-                                      expanded.value = false;
-                                    },
-                                  ),
-                                  DeleteFolderButton(
-                                    folderName: widget.folderName!,
-                                    deleteFolder: (String folderName) async {
-                                      await widget.deleteFolder(folderName);
-                                      expanded.value = false;
-                                    },
-                                    isFolderEmpty: widget.isFolderEmpty,
-                                  ),
-                                ],
-                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              switch (widget.cardType) {
-                .backFolder => const Icon(Icons.arrow_back, size: 20),
-                .newFolder => Text(
-                  t.home.newFolder.newFolder,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    ],
                   ),
                 ),
-                .realFolder => Text(
-                  widget.folderName!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                const SizedBox(height: 8),
+                switch (widget.cardType) {
+                  .backFolder => const Icon(Icons.arrow_back, size: 20),
+                  .newFolder => Text(
+                    t.home.newFolder.newFolder,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-              },
-            ],
+                  .realFolder => Text(
+                    widget.folderName!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                },
+              ],
+            ),
           ),
         ),
       );
@@ -331,9 +367,12 @@ class _GridFolderState extends State<_GridFolder> {
       if (expanded.value) return cardContent;
 
       return LongPressDraggable<String>(
-        delay: const Duration(milliseconds: 200),
+        delay: const Duration(milliseconds: 220),
         data: targetFolderPath,
-        onDragStarted: () => ItemDragState.startDrag(targetFolderPath),
+        onDragStarted: () {
+          unawaited(AppleHaptics.medium());
+          ItemDragState.startDrag(targetFolderPath);
+        },
         onDragEnd: (_) => ItemDragState.endDrag(),
         onDraggableCanceled: (_, _) => ItemDragState.endDrag(),
         onDragCompleted: () => ItemDragState.endDrag(),
@@ -347,33 +386,40 @@ class _GridFolderState extends State<_GridFolder> {
       final cardWidget = buildFolderCard(isTargeted);
       final draggable = wrapWithDraggable(cardWidget);
 
-      return MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: () {
-            if (expanded.value) return;
-            switch (widget.cardType) {
-              case .newFolder:
-                showDialog(
-                  context: context,
-                  builder: (context) => NewFolderDialog(
-                    createFolder: widget.createFolder,
-                    doesFolderExist: widget.doesFolderExist,
-                  ),
-                );
-              case .backFolder:
-                widget.onTap('..');
-              case .realFolder:
-                widget.onTap(widget.folderName!);
-            }
-          },
-          onLongPress: widget.cardType == .realFolder
-              ? () => expanded.value = !expanded.value
-              : null,
-          onSecondaryTap: widget.cardType == .realFolder
-              ? () => expanded.value = !expanded.value
-              : null,
-          child: draggable,
+      return TactilePressScale(
+        pressedScale: 0.97,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () {
+              if (expanded.value) return;
+              unawaited(AppleHaptics.light());
+              switch (widget.cardType) {
+                case .newFolder:
+                  showDialog(
+                    context: context,
+                    builder: (context) => NewFolderDialog(
+                      createFolder: widget.createFolder,
+                      doesFolderExist: widget.doesFolderExist,
+                    ),
+                  );
+                case .backFolder:
+                  widget.onTap('..');
+                case .realFolder:
+                  widget.onTap(widget.folderName!);
+              }
+            },
+            onLongPress: widget.cardType == .realFolder
+                ? () {
+                    unawaited(AppleHaptics.selection());
+                    expanded.value = !expanded.value;
+                  }
+                : null,
+            onSecondaryTap: widget.cardType == .realFolder
+                ? () => expanded.value = !expanded.value
+                : null,
+            child: draggable,
+          ),
         ),
       );
     }
@@ -399,6 +445,7 @@ class _GridFolderState extends State<_GridFolder> {
           return true;
         },
         onAcceptWithDetails: (details) async {
+          unawaited(AppleHaptics.success());
           final sourcePath = details.data;
           final itemName = sourcePath.substring(
             sourcePath.lastIndexOf('/') + 1,

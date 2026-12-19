@@ -121,61 +121,71 @@ void main() {
     });
   });
 
-  group('3. Android ARM64 & Size Optimization Configuration', () {
-    test(
-      'android/app/build.gradle.kts enforces arm64-v8a, R8 shrinking, '
-      'legacy JNI packaging, localeFilters, and no Material Components bloat',
-      () {
-        final rawGradle = _readNormalized('android/app/build.gradle.kts');
-        final activeGradle = _stripSlashComments(rawGradle);
+  group('3. Android Multi-ABI Play Store & Size Optimization Configuration', () {
+    test('android/app/build.gradle.kts configures multi-ABI Play Store support '
+        '(armeabi-v7a, arm64-v8a, x86_64), R8 shrinking, legacy JNI packaging, '
+        'localeFilters, and no Material Components bloat', () {
+      final rawGradle = _readNormalized('android/app/build.gradle.kts');
+      final activeGradle = _stripSlashComments(rawGradle);
 
-        expect(
-          activeGradle,
-          contains('abiFilters'),
-          reason: 'build.gradle.kts must configure ndk abiFilters',
-        );
-        expect(
-          activeGradle,
-          contains('arm64-v8a'),
-          reason: 'build.gradle.kts must target arm64-v8a',
-        );
-        expect(
-          activeGradle,
-          isNot(contains('armeabi-v7a')),
-          reason: 'build.gradle.kts must exclude 32-bit armeabi-v7a',
-        );
-        expect(
-          activeGradle,
-          isNot(contains('x86_64')),
-          reason: 'build.gradle.kts must exclude emulator x86_64 ABI',
-        );
-        expect(
-          activeGradle,
-          matches(RegExp(r'isMinifyEnabled\s*=\s*true')),
-          reason: 'Release build must enable R8 code minification',
-        );
-        expect(
-          activeGradle,
-          matches(RegExp(r'isShrinkResources\s*=\s*true')),
-          reason: 'Release build must enable resource shrinking',
-        );
-        expect(
-          activeGradle,
-          matches(RegExp(r'useLegacyPackaging\s*=\s*true')),
-          reason: 'JNI libs must use compressed legacy APK packaging',
-        );
-        expect(
-          activeGradle,
-          contains('localeFilters'),
-          reason: 'androidResources must restrict packaged locales',
-        );
-        expect(
-          activeGradle,
-          isNot(contains('com.google.android.material:material')),
-          reason: 'Unused Android Material Components library must be removed',
-        );
-      },
-    );
+      expect(
+        activeGradle,
+        contains('abiFilters'),
+        reason: 'build.gradle.kts must configure ndk abiFilters',
+      );
+      expect(
+        activeGradle,
+        contains('armeabi-v7a'),
+        reason:
+            'build.gradle.kts must include 32-bit armeabi-v7a for Play Store AAB',
+      );
+      expect(
+        activeGradle,
+        contains('arm64-v8a'),
+        reason: 'build.gradle.kts must include 64-bit arm64-v8a',
+      );
+      expect(
+        activeGradle,
+        contains('x86_64'),
+        reason: 'build.gradle.kts must include x86_64 for Play Store AAB',
+      );
+      expect(
+        activeGradle,
+        contains('target-platform'),
+        reason:
+            'build.gradle.kts must respect Flutter target-platform property',
+      );
+      expect(
+        activeGradle,
+        isNot(matches(RegExp(r'"x86"'))),
+        reason: 'build.gradle.kts must exclude unsupported 32-bit x86 ABI',
+      );
+      expect(
+        activeGradle,
+        matches(RegExp(r'isMinifyEnabled\s*=\s*true')),
+        reason: 'Release build must enable R8 code minification',
+      );
+      expect(
+        activeGradle,
+        matches(RegExp(r'isShrinkResources\s*=\s*true')),
+        reason: 'Release build must enable resource shrinking',
+      );
+      expect(
+        activeGradle,
+        matches(RegExp(r'useLegacyPackaging\s*=\s*true')),
+        reason: 'JNI libs must use compressed legacy APK packaging',
+      );
+      expect(
+        activeGradle,
+        contains('localeFilters'),
+        reason: 'androidResources must restrict packaged locales',
+      );
+      expect(
+        activeGradle,
+        isNot(contains('com.google.android.material:material')),
+        reason: 'Unused Android Material Components library must be removed',
+      );
+    });
 
     test(
       'AndroidManifest.xml enables Impeller and removes SuperClipboard provider',
@@ -312,41 +322,49 @@ void main() {
     );
   });
 
-  group('5. CI Workflows & Native Scripts ARM64-Only Enforcement', () {
-    test(
-      '.github/workflows/android.yml targets android-arm64 without 32-bit/x86_64 '
-      'or Rust targets',
-      () {
-        final rawWorkflow = _readNormalized('.github/workflows/android.yml');
-        final activeWorkflow = _stripHashComments(rawWorkflow);
+  group('5. CI Workflows & Native Scripts Architecture Enforcement', () {
+    test('.github/workflows/android.yml builds multi-ABI Play Store AAB '
+        '(android-arm, android-arm64, android-x64) without Rust targets', () {
+      final rawWorkflow = _readNormalized('.github/workflows/android.yml');
+      final activeWorkflow = _stripHashComments(rawWorkflow);
 
-        expect(
-          activeWorkflow,
-          contains('android-arm64'),
-          reason: 'Android workflow must target android-arm64 explicitly',
-        );
-        expect(
-          activeWorkflow,
-          isNot(contains('armv7-linux-androideabi')),
-          reason: 'Android workflow must not build 32-bit Rust target',
-        );
-        expect(
-          activeWorkflow,
-          isNot(contains('x86_64-linux-android')),
-          reason: 'Android workflow must not build x86_64 Rust target',
-        );
-        expect(
-          activeWorkflow,
-          isNot(contains('patch_rust_versions.sh')),
-          reason: 'Android workflow must not invoke removed Rust patch script',
-        );
-        expect(
-          activeWorkflow,
-          isNot(contains('remove_linux_dependencies.sh')),
-          reason: 'Android workflow must not invoke removed Linux patch script',
-        );
-      },
-    );
+      expect(
+        activeWorkflow,
+        contains('android-arm64'),
+        reason: 'Android workflow must target android-arm64',
+      );
+      expect(
+        activeWorkflow,
+        matches(
+          RegExp(
+            r'flutter build appbundle[\s\S]*--target-platform\s+android-arm,android-arm64,android-x64',
+          ),
+        ),
+        reason:
+            'Play Store AAB build must target all 3 ABIs '
+            '(android-arm,android-arm64,android-x64)',
+      );
+      expect(
+        activeWorkflow,
+        isNot(contains('armv7-linux-androideabi')),
+        reason: 'Android workflow must not build 32-bit Rust target',
+      );
+      expect(
+        activeWorkflow,
+        isNot(contains('x86_64-linux-android')),
+        reason: 'Android workflow must not build x86_64 Rust target',
+      );
+      expect(
+        activeWorkflow,
+        isNot(contains('patch_rust_versions.sh')),
+        reason: 'Android workflow must not invoke removed Rust patch script',
+      );
+      expect(
+        activeWorkflow,
+        isNot(contains('remove_linux_dependencies.sh')),
+        reason: 'Android workflow must not invoke removed Linux patch script',
+      );
+    });
 
     test('scripts/build_pdfium.sh targets arm64 only', () {
       final rawScript = _readNormalized('scripts/build_pdfium.sh');

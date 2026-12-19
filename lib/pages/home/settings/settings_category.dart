@@ -10,12 +10,12 @@ enum SettingsCategory {
   membershipSync(
     'Membership & Sync',
     Icons.cloud_sync_outlined,
-    'pro membership subscription trial restore purchases cloud sync nextcloud webdav account login insecure connections',
+    'pro membership subscription manage restore purchases billing trial cloud sync nextcloud webdav account login insecure connections',
   ),
   stylusCanvas(
     'Stylus & Canvas',
     Icons.draw_rounded,
-    'stylus canvas editor pen studio ui toolbar fullscreen invert infinite canvas recent colors writing gestures greyscale whiteboard eraser scribble finger drawing pressure curve posture palm straighten shapes',
+    'stylus apple pencil canvas editor pen studio ui toolbar fullscreen invert infinite canvas recent colors writing gestures greyscale whiteboard eraser scribble finger drawing pressure curve posture palm straighten shapes',
   ),
   appearance(
     'Appearance & Theme',
@@ -30,7 +30,7 @@ enum SettingsCategory {
   supportCommunity(
     'Support & Community',
     Icons.favorite_outline_rounded,
-    'support community rate review app store play store share opennote restore purchases welcome tour guide about version updates logs debug diagnostics sentry license',
+    'support community rate review app store play store share opennote restore purchases welcome tour guide about legal privacy policy terms of use version logs debug diagnostics sentry license',
   );
 
   const SettingsCategory(this.label, this.icon, this.searchKeywords);

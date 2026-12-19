@@ -1,7 +1,10 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:saber/components/theming/saber_theme.dart';
 
 /// Translucent selection overlay with a crisp top-right check badge displayed
 /// when a notebook preview card is selected.
@@ -17,7 +20,9 @@ class PreviewSelectionOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.of(context);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isCupertino = theme.platform.isCupertino;
 
     return Positioned.fill(
       left: -1,
@@ -30,45 +35,60 @@ class PreviewSelectionOverlay extends StatelessWidget {
           opacity: isSelected ? 1 : 0,
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
-          child: IgnorePointer(ignoring: !isSelected, child: child!),
-        ),
-        child: GestureDetector(
-          onTap: onTap,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  colorScheme.primary.withValues(alpha: 0.18),
-                  colorScheme.surface.withValues(alpha: 0.65),
-                  colorScheme.surface.withValues(alpha: 0.92),
-                ],
-              ),
-            ),
-            child: Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: colorScheme.primary.withValues(alpha: 0.35),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
+          child: IgnorePointer(
+            ignoring: !isSelected,
+            child: GestureDetector(
+              onTap: onTap,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      colorScheme.primary.withValues(alpha: 0.14),
+                      colorScheme.primary.withValues(alpha: 0.06),
+                      colorScheme.surface.withValues(alpha: 0.42),
                     ],
                   ),
-                  child: SizedBox(
-                    width: 26,
-                    height: 26,
-                    child: Icon(
-                      Icons.check_rounded,
-                      size: 16,
-                      color: colorScheme.onPrimary,
+                ),
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: AnimatedScale(
+                      scale: isSelected ? 1.0 : 0.72,
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutBack,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colorScheme.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            width: 1.5,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: colorScheme.primary.withValues(
+                                alpha: 0.34,
+                              ),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: SizedBox(
+                          width: 26,
+                          height: 26,
+                          child: Icon(
+                            isCupertino
+                                ? CupertinoIcons.checkmark
+                                : Icons.check_rounded,
+                            size: 15,
+                            color: colorScheme.onPrimary,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),

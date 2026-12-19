@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
+/// 🤖 Modified with Google Antigravity
 library;
 
 import 'dart:io';
@@ -600,7 +601,7 @@ void main() {
         final pbxprojFile = File('ios/Runner.xcodeproj/project.pbxproj');
         expect(pbxprojFile.existsSync(), isTrue);
         final pbxproj = pbxprojFile.readAsStringSync();
-        expect(pbxproj, contains('IPHONEOS_DEPLOYMENT_TARGET = 14.0;'));
+        expect(pbxproj, contains('IPHONEOS_DEPLOYMENT_TARGET = 15.0;'));
       },
     );
   });

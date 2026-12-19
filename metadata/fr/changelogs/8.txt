@@ -1,0 +1,4 @@
+• Rail HUD gauche et barre verticale repensés : marges sûres pour gestes Android et zéro trait accidentel
+• 7 commandes corrigées : verrous Zoom, pan 1 doigt et axes, rapporteur traçable et magnétisme grille/angle/ISO
+• Nouvelle interface Studio, accueil en 4 étapes et Opennote Pro via Google Play Billing
+• Toile infinie plus rapide, panneau Calques amélioré et correctifs SVG, Présentation, PDF/PNG et synchro

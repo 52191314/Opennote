@@ -3,24 +3,60 @@ part of '../interactive_canvas.dart';
 
 // ignore_for_file: omit_obvious_property_types
 
+/// Minimum pinch-scale deviation from `1.0` required before a 2-finger gesture
+/// is treated as a zoom instead of a pan, preventing natural Android finger
+/// spacing jitter from hijacking 2-finger panning.
+const double _kScaleDeadzone = 0.025;
+
+class _AxisPanTracker {
+  Offset? startLocalFocalPoint;
+}
+
+final _axisPanTrackers = Expando<_AxisPanTracker>('axisPanTracker');
+
 extension _InteractiveCanvasViewerGestures on _InteractiveCanvasViewerState {
+  _AxisPanTracker get _axisTracker =>
+      _axisPanTrackers[this] ??= _AxisPanTracker();
+
+  Offset _alignFocalPointToPanAxis(Offset localFocalPoint, Offset startLocal) =>
+      switch (widget.panAxis) {
+        PanAxis.aligned when _currentAxis == Axis.horizontal => Offset(
+          localFocalPoint.dx,
+          startLocal.dy,
+        ),
+        PanAxis.aligned when _currentAxis == Axis.vertical => Offset(
+          startLocal.dx,
+          localFocalPoint.dy,
+        ),
+        PanAxis.aligned => startLocal,
+        PanAxis.horizontal => Offset(localFocalPoint.dx, startLocal.dy),
+        PanAxis.vertical => Offset(startLocal.dx, localFocalPoint.dy),
+        PanAxis.free => localFocalPoint,
+      };
+
   Matrix4 _constrain(Matrix4 matrix) =>
       widget.constrainMatrix?.call(matrix) ?? matrix;
 
   // Return a new matrix representing the given matrix after applying the given
   // translation.
-  Matrix4 _matrixTranslate(Matrix4 matrix, Offset translation) {
+  Matrix4 _matrixTranslate(
+    Matrix4 matrix,
+    Offset translation, {
+    bool alignToPanAxis = true,
+  }) {
     if (translation == .zero) {
       return matrix.clone();
     }
 
     final Offset alignedTranslation;
-
-    if (_currentAxis != null) {
+    if (alignToPanAxis) {
       alignedTranslation = switch (widget.panAxis) {
         PanAxis.horizontal => canvasAlignAxis(translation, Axis.horizontal),
         PanAxis.vertical => canvasAlignAxis(translation, Axis.vertical),
-        PanAxis.aligned => canvasAlignAxis(translation, _currentAxis!),
+        PanAxis.aligned =>
+          _currentAxis != null
+              ? canvasAlignAxis(translation, _currentAxis!)
+              : translation,
         PanAxis.free => translation,
       };
     } else {
@@ -115,7 +151,10 @@ extension _InteractiveCanvasViewerGestures on _InteractiveCanvasViewerState {
   // Return a new matrix representing the given matrix after applying the given
   // scale.
   Matrix4 _matrixScale(Matrix4 matrix, double scale) {
-    if (!scale.isFinite || scale <= 0.0 || scale == 1.0) {
+    if (!widget.scaleEnabled ||
+        !scale.isFinite ||
+        scale <= 0.0 ||
+        scale == 1.0) {
       return matrix.clone();
     }
 
@@ -169,12 +208,14 @@ extension _InteractiveCanvasViewerGestures on _InteractiveCanvasViewerState {
 
   // Decide which type of gesture this is by comparing the amount of scale
   // and rotation in the gesture, if any. Scale starts at 1 and rotation
-  // starts at 0. Pan will have no scale and no rotation because it uses only one
-  // finger.
+  // starts at 0. Small scale drift within [_kScaleDeadzone] stays a pan so
+  // natural 2-finger spacing jitter does not break axis-aligned 2-finger pan.
   _GestureType _getGestureType(ScaleUpdateDetails details) {
-    final double scale = !widget.scaleEnabled ? 1.0 : details.scale;
-    final double rotation = !_rotateEnabled ? 0.0 : details.rotation;
-    if ((scale - 1).abs() > rotation.abs()) {
+    final double scaleDelta = !widget.scaleEnabled
+        ? 0.0
+        : (details.scale - 1.0).abs();
+    final double rotation = !_rotateEnabled ? 0.0 : details.rotation.abs();
+    if (scaleDelta > _kScaleDeadzone && scaleDelta > rotation) {
       return _GestureType.scale;
     } else if (rotation != 0.0) {
       return _GestureType.rotate;
@@ -195,6 +236,7 @@ extension _InteractiveCanvasViewerGestures on _InteractiveCanvasViewerState {
     _currentAxis = null;
     _scaleStart = _transformer.value.maxScale2D;
     _referenceFocalPoint = _toScene(details.localFocalPoint);
+    _axisTracker.startLocalFocalPoint = details.localFocalPoint;
     _rotationStart = _currentRotation;
 
     if (widget.isDrawGesture?.call(details) ?? false) {
@@ -214,9 +256,11 @@ extension _InteractiveCanvasViewerGestures on _InteractiveCanvasViewerState {
       widget.onDrawEnd?.call(
         ScaleEndDetails(pointerCount: details.pointerCount),
       );
+      _currentAxis = null;
       _gestureType = _getGestureType(details);
       _scaleStart = details.scale >= 0.05 ? (scale / details.scale) : scale;
       _referenceFocalPoint = focalPointScene;
+      _axisTracker.startLocalFocalPoint = details.localFocalPoint;
     } else if (isCurrentGestureADrawGesture) {
       _gestureType = _GestureType.pan;
     } else if (_gestureType == _GestureType.pan) {
@@ -257,35 +301,42 @@ extension _InteractiveCanvasViewerGestures on _InteractiveCanvasViewerState {
           _scaleStart = actualScale / safeDetailScale;
         }
 
-        // While scaling, translate such that the user's two fingers stay on
-        // the same places in the scene. That means that the focal point of
-        // the scale should be on the same place in the scene before and after
-        // the scale.
+        // Project the focal point onto the locked axis line when [panAxis]
+        // constrains panning so zoom stays centered while pan stays aligned.
         final double det = scaledMatrix.determinant();
         if (!det.isFinite || det.abs() < 1e-12) {
           return;
         }
+        final Offset startLocal =
+            _axisTracker.startLocalFocalPoint ?? details.localFocalPoint;
+        if (widget.panAxis == PanAxis.aligned) {
+          _currentAxis ??= canvasGetPanAxis(
+            startLocal,
+            details.localFocalPoint,
+          );
+        }
+        final Offset effectiveLocal = _alignFocalPointToPanAxis(
+          details.localFocalPoint,
+          startLocal,
+        );
+
         final Matrix4 scaledInverse = scaledMatrix.clone()..invert();
         final Vector3 focalVec = scaledInverse.transform3(
-          Vector3(details.localFocalPoint.dx, details.localFocalPoint.dy, 0),
+          Vector3(effectiveLocal.dx, effectiveLocal.dy, 0),
         );
         final Offset focalPointSceneScaled = Offset(focalVec.x, focalVec.y);
         final Matrix4 constrained = _constrain(
           _matrixTranslate(
             scaledMatrix,
             focalPointSceneScaled - _referenceFocalPoint!,
+            alignToPanAxis: false,
           ),
         );
         if (constrained != _transformer.value) {
           _transformer.value = constrained;
         }
 
-        // details.localFocalPoint should now be at the same location as the
-        // original _referenceFocalPoint point. If it's not, that's because
-        // the translate came in contact with a boundary. In that case, update
-        // _referenceFocalPoint so subsequent updates happen in relation to
-        // the new effective focal point.
-        final Offset focalPointSceneCheck = _toScene(details.localFocalPoint);
+        final Offset focalPointSceneCheck = _toScene(effectiveLocal);
         if (canvasRoundOffset(_referenceFocalPoint!) !=
             canvasRoundOffset(focalPointSceneCheck)) {
           _referenceFocalPoint = focalPointSceneCheck;
@@ -315,17 +366,14 @@ extension _InteractiveCanvasViewerGestures on _InteractiveCanvasViewerState {
           return;
         }
 
-        // details may have a change in scale here when scaleEnabled is false.
-        // In an effort to keep the behavior similar whether or not scaleEnabled
-        // is true, these gestures are thrown away.
-        if (!widget.scaleEnabled && details.scale != 1.0) {
-          return;
+        final Offset startLocal =
+            _axisTracker.startLocalFocalPoint ?? details.localFocalPoint;
+        if (widget.panAxis == PanAxis.aligned && _currentAxis == null) {
+          _currentAxis = canvasGetPanAxis(startLocal, details.localFocalPoint);
+          if (_currentAxis == null) {
+            return;
+          }
         }
-
-        _currentAxis ??= canvasGetPanAxis(
-          _referenceFocalPoint!,
-          focalPointScene,
-        );
         // Translate so that the same point in the scene is underneath the
         // focal point before and after the movement.
         final Offset translationChange =
@@ -336,7 +384,9 @@ extension _InteractiveCanvasViewerGestures on _InteractiveCanvasViewerState {
         if (constrained != _transformer.value) {
           _transformer.value = constrained;
         }
-        _referenceFocalPoint = _toScene(details.localFocalPoint);
+        _referenceFocalPoint = _toScene(
+          _alignFocalPointToPanAxis(details.localFocalPoint, startLocal),
+        );
     }
   }
 
@@ -350,6 +400,7 @@ extension _InteractiveCanvasViewerGestures on _InteractiveCanvasViewerState {
     _scaleStart = null;
     _rotationStart = null;
     _referenceFocalPoint = null;
+    _axisTracker.startLocalFocalPoint = null;
 
     if (endedGestureType == _GestureType.scale || details.pointerCount >= 2) {
       _lastMultiTouchEndTime = DateTime.now();
@@ -418,9 +469,8 @@ extension _InteractiveCanvasViewerGestures on _InteractiveCanvasViewerState {
     if (event is PointerScrollEvent) {
       if (!HardwareKeyboard.instance.isControlPressed &&
           !HardwareKeyboard.instance.isMetaPressed) {
-        // Scroll without Ctrl pressed, so treat it as a pan.
-        if (!_gestureIsSupported(_GestureType.pan)) return;
-
+        // Mouse-wheel and trackpad scrolling are never blocked by single-finger
+        // touch pan lock, but still respect axis-aligned panning.
         final Offset localDelta = PointerEvent.transformDeltaViaPositions(
           untransformedEndPosition: global + event.scrollDelta,
           untransformedDelta: event.scrollDelta,
@@ -428,14 +478,17 @@ extension _InteractiveCanvasViewerGestures on _InteractiveCanvasViewerState {
         );
 
         final Offset focalPointScene = _toScene(local);
-
         final Offset newFocalPointScene = _toScene(local - localDelta);
+        Offset translation = newFocalPointScene - focalPointScene;
+        if (widget.panAxis == PanAxis.aligned && translation != Offset.zero) {
+          final Axis dominantAxis = translation.dx.abs() > translation.dy.abs()
+              ? Axis.horizontal
+              : Axis.vertical;
+          translation = canvasAlignAxis(translation, dominantAxis);
+        }
 
         final Matrix4 constrained = _constrain(
-          _matrixTranslate(
-            _transformer.value,
-            newFocalPointScene - focalPointScene,
-          ),
+          _matrixTranslate(_transformer.value, translation),
         );
         if (constrained != _transformer.value) {
           _transformer.value = constrained;
@@ -471,7 +524,11 @@ extension _InteractiveCanvasViewerGestures on _InteractiveCanvasViewerState {
     );
     final Offset focalPointSceneScaled = Offset(focalVec.x, focalVec.y);
     final Matrix4 constrained = _constrain(
-      _matrixTranslate(scaledMatrix, focalPointSceneScaled - focalPointScene),
+      _matrixTranslate(
+        scaledMatrix,
+        focalPointSceneScaled - focalPointScene,
+        alignToPanAxis: false,
+      ),
     );
     if (constrained != _transformer.value) {
       _transformer.value = constrained;

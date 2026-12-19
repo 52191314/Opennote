@@ -1,11 +1,18 @@
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
+/// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
 
+import 'dart:async';
+import 'dart:ui';
+
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:saber/components/home/delete_folder_button.dart';
 import 'package:saber/components/home/delete_note_button.dart';
+import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/file_manager/item_drag_state.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/i18n/strings.g.dart';
 
 /// Floating drag-and-drop target for deleting notebooks and folders.
@@ -39,6 +46,7 @@ class TrashDropZone extends StatelessWidget {
               child: DragTarget<String>(
                 onWillAcceptWithDetails: (details) => true,
                 onAcceptWithDetails: (details) async {
+                  unawaited(AppleHaptics.medium());
                   final itemPath = details.data;
                   ItemDragState.endDrag();
 
@@ -71,69 +79,81 @@ class TrashDropZone extends StatelessWidget {
                 },
                 builder: (context, candidateData, rejectedData) {
                   final isHovered = candidateData.isNotEmpty;
+                  final isCupertino = Theme.of(context).platform.isCupertino;
 
-                  return Material(
-                    elevation: isHovered ? 12 : 6,
+                  return ClipRRect(
                     borderRadius: BorderRadius.circular(30),
-                    color: isHovered
-                        ? colorScheme.errorContainer
-                        : colorScheme.surfaceContainerHighest.withValues(
-                            alpha: 0.95,
-                          ),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 22,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      child: Material(
+                        elevation: isHovered ? 10 : 4,
                         borderRadius: BorderRadius.circular(30),
-                        border: Border.all(
-                          color: isHovered
-                              ? colorScheme.error
-                              : colorScheme.error.withValues(alpha: 0.4),
-                          width: isHovered ? 2.2 : 1.2,
-                        ),
-                        boxShadow: isHovered
-                            ? [
-                                BoxShadow(
-                                  color: colorScheme.error.withValues(
-                                    alpha: 0.35,
-                                  ),
-                                  blurRadius: 18,
-                                  spreadRadius: 2,
-                                  offset: const Offset(0, 4),
+                        color: isHovered
+                            ? colorScheme.errorContainer.withValues(alpha: 0.94)
+                            : colorScheme.surfaceContainerHighest.withValues(
+                                alpha: 0.88,
+                              ),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 22,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(30),
+                            border: Border.all(
+                              color: isHovered
+                                  ? colorScheme.error
+                                  : colorScheme.error.withValues(alpha: 0.38),
+                              width: isHovered ? 1.8 : 0.8,
+                            ),
+                            boxShadow: isHovered
+                                ? [
+                                    BoxShadow(
+                                      color: colorScheme.error.withValues(
+                                        alpha: 0.30,
+                                      ),
+                                      blurRadius: 18,
+                                      spreadRadius: 1,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AnimatedScale(
+                                duration: const Duration(milliseconds: 180),
+                                scale: isHovered ? 1.16 : 1.0,
+                                child: Icon(
+                                  isCupertino
+                                      ? (isHovered
+                                            ? CupertinoIcons.trash_fill
+                                            : CupertinoIcons.trash)
+                                      : (isHovered
+                                            ? Icons.delete_forever_rounded
+                                            : Icons.delete_outline_rounded),
+                                  color: colorScheme.error,
+                                  size: 22,
                                 ),
-                              ]
-                            : null,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AnimatedScale(
-                            duration: const Duration(milliseconds: 180),
-                            scale: isHovered ? 1.2 : 1.0,
-                            child: Icon(
-                              isHovered
-                                  ? Icons.delete_forever_rounded
-                                  : Icons.delete_outline_rounded,
-                              color: colorScheme.error,
-                              size: 24,
-                            ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                isHovered
+                                    ? t.home.deleteNoteDialog.delete
+                                          .toUpperCase()
+                                    : t.home.deleteNote,
+                                style: TextStyle(
+                                  color: colorScheme.error,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 10),
-                          Text(
-                            isHovered
-                                ? t.home.deleteNoteDialog.delete.toUpperCase()
-                                : t.home.deleteNote,
-                            style: TextStyle(
-                              color: colorScheme.error,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   );

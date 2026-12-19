@@ -1,0 +1,6 @@
+• Neues Studio-Design für Start, Bibliothek, Editor-Leiste, Bottom-Sheet und Bento-Einstellungen
+• Neues 4-Schritte-Onboarding & Opennote Pro mit Google Play Billing
+• Schnellerer unendlicher Canvas mit optimierten Hintergründen & flüssigeren Strichen
+• Fehlerbehebungen bei Formen, SVG, Winkelmesser, Kreis-Auswahl, gesperrten Ebenen & Bildern
+• Fixes für Präsentationsmodus, Karteikarten und PDF/PNG-Export
+• Verbesserte Synchronisierung, Galerie & Stabilität

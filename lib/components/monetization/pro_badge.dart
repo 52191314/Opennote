@@ -1,8 +1,13 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Antigravity; Google DeepMind
 library;
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
+import 'package:saber/components/monetization/monetization_apple_style.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 
 /// Visual size preset for [ProBadge].
 enum ProBadgeSize {
@@ -13,7 +18,7 @@ enum ProBadgeSize {
   standard,
 }
 
-/// Tasteful `PRO` micro-pill badge aligned with Opennote's studio aesthetic.
+/// Tasteful `PRO` micro-pill badge harmonized with Apple light & dark surfaces.
 class ProBadge extends StatelessWidget {
   /// Creates a [ProBadge].
   const ProBadge({
@@ -29,23 +34,20 @@ class ProBadge extends StatelessWidget {
   /// Sizing preset for compact vs standard surfaces.
   final ProBadgeSize size;
 
-  /// Whether to show a subtle leading sparkle/star icon.
+  /// Whether to show a subtle leading sparkle icon.
   final bool showIcon;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = scheme.brightness == Brightness.dark;
+    final brightness = Theme.of(context).brightness;
+    final isDark = brightness == Brightness.dark;
     final isCompact = size == ProBadgeSize.compact;
 
-    final backgroundColor = isDark
-        ? OpennoteTokens.brandSeed.withValues(alpha: 0.24)
-        : OpennoteTokens.brandSeed.withValues(alpha: 0.12);
-    final borderColor = isDark
-        ? const Color(0xFF748FFC).withValues(alpha: 0.45)
-        : OpennoteTokens.brandSeed.withValues(alpha: 0.30);
+    final accent = MonetizationAppleStyle.accentColor(brightness);
+    final backgroundColor = accent.withValues(alpha: isDark ? 0.20 : 0.10);
+    final borderColor = accent.withValues(alpha: isDark ? 0.38 : 0.24);
     final foregroundColor = isDark
-        ? const Color(0xFFBAC8FF)
+        ? const Color(0xFFC5D2FF)
         : OpennoteTokens.brandSeed;
 
     return Semantics(
@@ -56,12 +58,15 @@ class ProBadge extends StatelessWidget {
           borderRadius: const BorderRadius.all(
             Radius.circular(OpennoteTokens.radiusPill),
           ),
-          border: Border.all(color: borderColor, width: 1),
+          border: Border.all(
+            color: borderColor,
+            width: MonetizationAppleStyle.hairlineWidth(context),
+          ),
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: isCompact ? 6 : 8,
-            vertical: isCompact ? 2 : 3,
+            horizontal: isCompact ? 6 : 9,
+            vertical: isCompact ? 2.5 : 3.5,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -70,9 +75,9 @@ class ProBadge extends StatelessWidget {
                 Icon(
                   Icons.auto_awesome_rounded,
                   size: isCompact ? 10 : 12,
-                  color: foregroundColor,
+                  color: MonetizationAppleStyle.warmGold(brightness),
                 ),
-                const SizedBox(width: 3),
+                const SizedBox(width: 4),
               ],
               Text(
                 label,
@@ -80,7 +85,7 @@ class ProBadge extends StatelessWidget {
                   color: foregroundColor,
                   fontSize: isCompact ? 10 : 11,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
+                  letterSpacing: 0.7,
                   height: 1.1,
                 ),
               ),
@@ -103,7 +108,7 @@ class TrialCountdownPill extends StatelessWidget {
 
   /// Number of days remaining in the free trial.
   ///
-  /// Values `<= 0` render an ending-today urgency message.
+  /// Values `<= 0` render a calm ending-today notice.
   final int daysRemaining;
 
   /// Optional tap callback (e.g. to open subscription management or paywall).
@@ -111,15 +116,16 @@ class TrialCountdownPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = scheme.brightness == Brightness.dark;
-    final isUrgent = daysRemaining <= 2;
+    final brightness = Theme.of(context).brightness;
+    final isDark = brightness == Brightness.dark;
+    final isApple = MonetizationAppleStyle.isApplePlatform(context);
+    final isEndingSoon = daysRemaining <= 2;
 
-    final accentColor = isUrgent
-        ? (isDark ? const Color(0xFFFFB74D) : const Color(0xFFD97706))
-        : (isDark ? const Color(0xFF8CE99A) : const Color(0xFF15803D));
-    final backgroundColor = accentColor.withValues(alpha: isDark ? 0.18 : 0.11);
-    final borderColor = accentColor.withValues(alpha: isDark ? 0.42 : 0.28);
+    final accentColor = isEndingSoon
+        ? MonetizationAppleStyle.warmGold(brightness)
+        : MonetizationAppleStyle.successColor(brightness);
+    final backgroundColor = accentColor.withValues(alpha: isDark ? 0.16 : 0.10);
+    final borderColor = accentColor.withValues(alpha: isDark ? 0.36 : 0.24);
 
     final label = switch (daysRemaining) {
       <= 0 => 'Trial ends today',
@@ -133,7 +139,10 @@ class TrialCountdownPill extends StatelessWidget {
         borderRadius: const BorderRadius.all(
           Radius.circular(OpennoteTokens.radiusPill),
         ),
-        border: Border.all(color: borderColor, width: 1),
+        border: Border.all(
+          color: borderColor,
+          width: MonetizationAppleStyle.hairlineWidth(context),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -161,6 +170,7 @@ class TrialCountdownPill extends StatelessWidget {
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   height: 1.2,
+                  fontFeatures: MonetizationAppleStyle.tabularFigures,
                 ),
               ),
             ),
@@ -174,7 +184,12 @@ class TrialCountdownPill extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: onTap,
+        onTap: () {
+          unawaited(AppleHaptics.light());
+          onTap!();
+        },
+        splashFactory: MonetizationAppleStyle.splashFactory(context),
+        splashColor: isApple ? Colors.transparent : null,
         borderRadius: const BorderRadius.all(
           Radius.circular(OpennoteTokens.radiusPill),
         ),

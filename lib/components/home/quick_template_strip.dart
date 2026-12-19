@@ -1,18 +1,30 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
+/// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
 
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
+import 'package:saber/components/home/home_studio_ergonomics.dart';
+import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
+import 'package:saber/data/monetization/monetization_coordinator.dart';
+import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
+import 'package:sbn/canvas_background_pattern.dart';
 
 /// Supported one-tap quick-start notebook templates in [QuickTemplateStrip].
 enum QuickTemplateKind {
   blankPage,
+  ruledPaper,
   engineeringGrid,
   dotMatrix,
   cornellStudy,
@@ -46,6 +58,13 @@ class QuickTemplateItem {
       subtitle: 'Clean studio sheet',
       accentColor: OpennoteTokens.brandSeed,
       icon: Icons.note_add_outlined,
+    ),
+    QuickTemplateItem(
+      kind: QuickTemplateKind.ruledPaper,
+      title: 'Ruled Paper',
+      subtitle: 'Classic lined notes',
+      accentColor: Color(0xFF4A6FA5),
+      icon: Icons.subject_rounded,
     ),
     QuickTemplateItem(
       kind: QuickTemplateKind.engineeringGrid,
@@ -118,19 +137,26 @@ class QuickTemplateStrip extends StatelessWidget {
   /// Whether to render the "Quick Start" section header above the strip.
   final bool showHeader;
 
-  Future<void> _handleTap(BuildContext context, QuickTemplateItem item) async {
+  Future<void> _handleTap(
+    BuildContext context,
+    QuickTemplateItem item, {
+    required bool hasProAccess,
+  }) async {
     if (item.isPro) {
-      if (onProTemplateTap != null) {
+      if (!hasProAccess && onProTemplateTap != null) {
+        unawaited(AppleHaptics.selection());
         onProTemplateTap!(item.kind);
         return;
       }
       if (item.kind == QuickTemplateKind.infiniteCanvas) {
+        unawaited(AppleHaptics.medium());
         context.go(HomeRoutes.getRoute(2));
         return;
       }
     }
 
     if (item.kind == QuickTemplateKind.importPdf) {
+      unawaited(AppleHaptics.light());
       if (onImportPdf != null) {
         onImportPdf!();
         return;
@@ -143,15 +169,35 @@ class QuickTemplateStrip extends StatelessWidget {
       return;
     }
 
+    unawaited(AppleHaptics.medium());
     if (onCreateTemplate != null) {
       onCreateTemplate!(item.kind);
       return;
     }
 
-    await _defaultCreateNote(context);
+    await _defaultCreateNote(context, item.kind);
   }
 
-  Future<void> _defaultCreateNote(BuildContext context) async {
+  static CanvasBackgroundPattern? _patternForKind(QuickTemplateKind kind) {
+    return switch (kind) {
+      QuickTemplateKind.blankPage => CanvasBackgroundPattern.none,
+      QuickTemplateKind.ruledPaper => CanvasBackgroundPattern.collegeLtr,
+      QuickTemplateKind.engineeringGrid =>
+        CanvasBackgroundPattern.engineeringGrid,
+      QuickTemplateKind.dotMatrix => CanvasBackgroundPattern.dots,
+      QuickTemplateKind.cornellStudy => CanvasBackgroundPattern.cornell,
+      QuickTemplateKind.infiniteCanvas || QuickTemplateKind.importPdf => null,
+    };
+  }
+
+  Future<void> _defaultCreateNote(
+    BuildContext context,
+    QuickTemplateKind kind,
+  ) async {
+    final pattern = _patternForKind(kind);
+    if (pattern != null) {
+      stows.lastBackgroundPattern.value = pattern;
+    }
     if (createPath == null || createPath!.isEmpty) {
       context.push(RoutePaths.edit);
       return;
@@ -186,9 +232,15 @@ class QuickTemplateStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.of(context);
-    final cardHeight = compact ? 104.0 : 122.0;
-    final cardWidth = compact ? 124.0 : 138.0;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final platform = theme.platform;
+    final width = MediaQuery.sizeOf(context).width;
+    final horizontalPadding = compact
+        ? 4.0
+        : HomeStudioErgonomics.horizontalPaddingForWidth(width);
+    final cardHeight = compact ? 108.0 : 128.0;
+    final cardWidth = compact ? 110.0 : 118.0;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -196,49 +248,80 @@ class QuickTemplateStrip extends StatelessWidget {
       children: [
         if (showHeader)
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+            padding: EdgeInsets.fromLTRB(
+              horizontalPadding + 2,
+              14,
+              horizontalPadding + 2,
+              10,
+            ),
             child: Row(
               children: [
                 Text(
                   'Quick Start',
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.1,
                     color: colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const Spacer(),
-                Text(
-                  t.home.create.newNote,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: colorScheme.primary,
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      platform.isCupertino
+                          ? CupertinoIcons.sparkles
+                          : Icons.auto_awesome_rounded,
+                      size: 13,
+                      color: colorScheme.primary.withValues(alpha: 0.85),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      t.home.create.newNote,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.1,
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-        SizedBox(
-          height: cardHeight,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: QuickTemplateItem.defaults.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              final item = QuickTemplateItem.defaults[index];
-              return SizedBox(
-                width: cardWidth,
-                child: _QuickTemplateCard(
-                  item: item,
-                  compact: compact,
-                  onTap: () => _handleTap(context, item),
+        ListenableBuilder(
+          listenable: MonetizationCoordinator.instance.entitlementService,
+          builder: (context, _) {
+            final hasProAccess = MonetizationCoordinator.instance.isPro;
+            return SizedBox(
+              height: cardHeight,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                physics: HomeStudioErgonomics.horizontalPhysicsFor(platform),
+                padding: EdgeInsets.symmetric(
+                  horizontal: horizontalPadding,
+                  vertical: 2,
                 ),
-              );
-            },
-          ),
+                itemCount: QuickTemplateItem.defaults.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final item = QuickTemplateItem.defaults[index];
+                  return SizedBox(
+                    width: cardWidth,
+                    child: _QuickTemplateCard(
+                      item: item,
+                      compact: compact,
+                      showProBadge: item.isPro && !hasProAccess,
+                      onTap: () =>
+                          _handleTap(context, item, hasProAccess: hasProAccess),
+                    ),
+                  );
+                },
+              ),
+            );
+          },
         ),
       ],
     );
@@ -249,150 +332,158 @@ class _QuickTemplateCard extends StatelessWidget {
   const _QuickTemplateCard({
     required this.item,
     required this.compact,
+    required this.showProBadge,
     required this.onTap,
   });
 
   final QuickTemplateItem item;
   final bool compact;
+  final bool showProBadge;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.of(context);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final platform = theme.platform;
     final isDark = colorScheme.brightness == Brightness.dark;
     final surface = isDark
         ? OpennoteTokens.cardDarkSurface
         : OpennoteTokens.cardLightSurface;
+    final proAccent = OpennoteTokens.proAccentFor(colorScheme.brightness);
 
-    return Material(
-      color: surface,
-      borderRadius: BorderRadius.circular(OpennoteTokens.radiusMd),
-      child: InkWell(
-        key: ValueKey('QuickTemplate_${item.kind.name}'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(OpennoteTokens.radiusMd),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(OpennoteTokens.radiusMd),
-            border: Border.all(
-              color: item.isPro
-                  ? item.accentColor.withValues(alpha: isDark ? 0.55 : 0.35)
-                  : colorScheme.outlineVariant.withValues(alpha: 0.36),
-              width: 1,
-            ),
-            boxShadow: OpennoteTokens.cardShadow(colorScheme.brightness),
+    return TactilePressScale(
+      pressedScale: 0.962,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(OpennoteTokens.radiusMd),
+          boxShadow: HomeStudioErgonomics.paperCardShadow(
+            colorScheme.brightness,
           ),
-          child: ClipRRect(
+        ),
+        child: Material(
+          color: surface,
+          borderRadius: BorderRadius.circular(OpennoteTokens.radiusMd),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: ValueKey('QuickTemplate_${item.kind.name}'),
+            onTap: onTap,
+            splashFactory: HomeStudioErgonomics.splashFactoryFor(platform),
             borderRadius: BorderRadius.circular(OpennoteTokens.radiusMd),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      CustomPaint(
-                        painter: _TemplateMiniaturePainter(
-                          kind: item.kind,
-                          accentColor: item.accentColor,
-                          isDark: isDark,
-                        ),
-                      ),
-                      Center(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: item.accentColor.withValues(
-                              alpha: isDark ? 0.24 : 0.12,
-                            ),
-                            borderRadius: BorderRadius.circular(
-                              OpennoteTokens.radiusSm,
-                            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(OpennoteTokens.radiusMd),
+                border: Border.fromBorderSide(
+                  showProBadge
+                      ? BorderSide(
+                          color: proAccent.withValues(
+                            alpha: isDark ? 0.55 : 0.42,
                           ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(6),
-                            child: Icon(
-                              item.icon,
-                              size: compact ? 18 : 20,
-                              color: item.accentColor,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (item.isPro)
-                        Positioned(
-                          top: 6,
-                          right: 6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: item.accentColor,
-                              borderRadius: BorderRadius.circular(
-                                OpennoteTokens.radiusPill,
-                              ),
-                            ),
-                            child: const Text(
-                              'PRO',
-                              style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.5,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+                          width: HomeStudioErgonomics.cupertinoHairlineWidth,
+                        )
+                      : HomeStudioErgonomics.cardHairlineBorder(colorScheme),
                 ),
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: compact ? 6 : 8,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(
-                        color: colorScheme.outlineVariant.withValues(
-                          alpha: 0.24,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        CustomPaint(
+                          painter: _TemplateMiniaturePainter(
+                            kind: item.kind,
+                            accentColor: item.accentColor,
+                            isDark: isDark,
+                          ),
                         ),
-                        width: 0.8,
-                      ),
+                        if (showProBadge)
+                          Positioned(
+                            top: 6,
+                            right: 6,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: proAccent,
+                                borderRadius: BorderRadius.circular(
+                                  OpennoteTokens.radiusPill,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: proAccent.withValues(alpha: 0.28),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ],
+                              ),
+                              child: Text(
+                                'PRO',
+                                style: TextStyle(
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.5,
+                                  color: OpennoteTokens.onProAccentFor(
+                                    colorScheme.brightness,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
-                          color: colorScheme.onSurface,
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: compact ? 6 : 8,
+                    ),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        top: HomeStudioErgonomics.cardHairlineBorder(
+                          colorScheme,
+                          alpha: 0.34,
                         ),
                       ),
-                      if (!compact) ...[
-                        const SizedBox(height: 1),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          item.subtitle,
+                          item.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 10,
-                            color: colorScheme.onSurfaceVariant,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.2,
+                            color: colorScheme.onSurface,
                           ),
                         ),
+                        if (!compact) ...[
+                          const SizedBox(height: 1),
+                          Text(
+                            item.subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              letterSpacing: -0.05,
+                              color: colorScheme.onSurfaceVariant.withValues(
+                                alpha: 0.82,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -414,70 +505,274 @@ class _TemplateMiniaturePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final bgPaint = Paint()
-      ..color = isDark ? const Color(0xFF212329) : const Color(0xFFFAF9F6);
-    canvas.drawRect(Offset.zero & size, bgPaint);
+    // Soft studio mat backdrop behind the miniature stationery sheet.
+    final trayPaint = Paint()
+      ..color = isDark ? const Color(0xFF14161B) : const Color(0xFFF3F1EB);
+    canvas.drawRect(Offset.zero & size, trayPaint);
 
-    final linePaint = Paint()
-      ..color = accentColor.withValues(alpha: isDark ? 0.22 : 0.16)
-      ..strokeWidth = 0.8;
+    // Infinite Canvas fills the full preview window as a boundless studio field.
+    if (kind == QuickTemplateKind.infiniteCanvas) {
+      _paintInfiniteCanvas(canvas, size);
+      return;
+    }
+
+    // Miniature warm-alabaster paper sheet resting on the studio tray.
+    final sheetRect = Rect.fromLTRB(
+      size.width * 0.14,
+      8,
+      size.width * 0.86,
+      size.height + 6,
+    );
+    final sheetRRect = RRect.fromRectAndCorners(
+      sheetRect,
+      topLeft: const Radius.circular(6),
+      topRight: const Radius.circular(6),
+    );
+
+    final shadowPaint = Paint()
+      ..color = Colors.black.withValues(alpha: isDark ? 0.36 : 0.08)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+    canvas.drawRRect(sheetRRect.shift(const Offset(0, 1.5)), shadowPaint);
+
+    final paperColor = isDark
+        ? const Color(0xFF23262E)
+        : const Color(0xFFFFFEFA);
+    canvas.drawRRect(sheetRRect, Paint()..color = paperColor);
+
+    final borderPaint = Paint()
+      ..color = (isDark ? Colors.white : Colors.black).withValues(
+        alpha: isDark ? 0.10 : 0.08,
+      )
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.6;
+    canvas.drawRRect(sheetRRect, borderPaint);
+
+    canvas.save();
+    canvas.clipRRect(sheetRRect);
 
     switch (kind) {
       case QuickTemplateKind.blankPage:
-        return;
+        _paintBlankSheet(canvas, sheetRect);
+      case QuickTemplateKind.ruledPaper:
+        _paintRuledSheet(canvas, sheetRect);
       case QuickTemplateKind.engineeringGrid:
-        const step = 12.0;
-        for (double x = step; x < size.width; x += step) {
-          canvas.drawLine(Offset(x, 0), Offset(x, size.height), linePaint);
-        }
-        for (double y = step; y < size.height; y += step) {
-          canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
-        }
+        _paintEngineeringGrid(canvas, sheetRect);
       case QuickTemplateKind.dotMatrix:
-        const step = 12.0;
-        final dotPaint = Paint()
-          ..color = accentColor.withValues(alpha: isDark ? 0.34 : 0.28);
-        for (double x = step; x < size.width; x += step) {
-          for (double y = step; y < size.height; y += step) {
-            canvas.drawCircle(Offset(x, y), 1.1, dotPaint);
-          }
-        }
+        _paintDotMatrix(canvas, sheetRect);
       case QuickTemplateKind.cornellStudy:
-        final cueX = size.width * 0.28;
-        final summaryY = size.height * 0.74;
-        canvas.drawLine(Offset(cueX, 0), Offset(cueX, summaryY), linePaint);
-        canvas.drawLine(
-          Offset(0, summaryY),
-          Offset(size.width, summaryY),
-          linePaint,
-        );
-        for (double y = 14; y < summaryY; y += 11) {
-          canvas.drawLine(
-            Offset(cueX + 6, y),
-            Offset(size.width - 8, y),
-            linePaint,
-          );
-        }
-      case QuickTemplateKind.infiniteCanvas:
-        const step = 16.0;
-        final dotPaint = Paint()
-          ..color = accentColor.withValues(alpha: isDark ? 0.30 : 0.22);
-        for (double x = step / 2; x < size.width; x += step) {
-          for (double y = step / 2; y < size.height; y += step) {
-            canvas.drawCircle(Offset(x, y), 1.0, dotPaint);
-          }
-        }
+        _paintCornellSheet(canvas, sheetRect);
       case QuickTemplateKind.importPdf:
-        final docRect = RRect.fromRectAndRadius(
-          Rect.fromCenter(
-            center: size.center(Offset.zero),
-            width: size.width * 0.44,
-            height: size.height * 0.72,
-          ),
-          const Radius.circular(4),
-        );
-        canvas.drawRRect(docRect, linePaint..style = PaintingStyle.stroke);
+        _paintPdfSheet(canvas, sheetRect);
+      case QuickTemplateKind.infiniteCanvas:
+        break;
     }
+
+    canvas.restore();
+  }
+
+  void _paintBlankSheet(Canvas canvas, Rect rect) {
+    // Subtle calligraphic ink flourish to evoke a fresh inviting sheet.
+    final strokePaint = Paint()
+      ..color = accentColor.withValues(alpha: isDark ? 0.55 : 0.38)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+
+    final cy = rect.top + rect.height * 0.44;
+    final path = Path()
+      ..moveTo(rect.left + 12, cy + 4)
+      ..cubicTo(
+        rect.left + rect.width * 0.35,
+        cy - 10,
+        rect.left + rect.width * 0.62,
+        cy + 10,
+        rect.right - 14,
+        cy - 4,
+      );
+    canvas.drawPath(path, strokePaint);
+  }
+
+  void _paintRuledSheet(Canvas canvas, Rect rect) {
+    final marginX = rect.left + rect.width * 0.22;
+    final marginPaint = Paint()
+      ..color = const Color(0xFFD97770).withValues(alpha: isDark ? 0.42 : 0.48)
+      ..strokeWidth = 0.8;
+    canvas.drawLine(
+      Offset(marginX, rect.top),
+      Offset(marginX, rect.bottom),
+      marginPaint,
+    );
+
+    final rulePaint = Paint()
+      ..color = accentColor.withValues(alpha: isDark ? 0.28 : 0.22)
+      ..strokeWidth = 0.7;
+    for (double y = rect.top + 12; y < rect.bottom; y += 8.5) {
+      canvas.drawLine(
+        Offset(rect.left + 4, y),
+        Offset(rect.right - 4, y),
+        rulePaint,
+      );
+    }
+  }
+
+  void _paintEngineeringGrid(Canvas canvas, Rect rect) {
+    const minorStep = 7.5;
+    final minorPaint = Paint()
+      ..color = accentColor.withValues(alpha: isDark ? 0.20 : 0.16)
+      ..strokeWidth = 0.55;
+    final majorPaint = Paint()
+      ..color = accentColor.withValues(alpha: isDark ? 0.38 : 0.30)
+      ..strokeWidth = 0.85;
+
+    var col = 0;
+    for (double x = rect.left + minorStep; x < rect.right; x += minorStep) {
+      col++;
+      canvas.drawLine(
+        Offset(x, rect.top),
+        Offset(x, rect.bottom),
+        col % 3 == 0 ? majorPaint : minorPaint,
+      );
+    }
+    var row = 0;
+    for (double y = rect.top + minorStep; y < rect.bottom; y += minorStep) {
+      row++;
+      canvas.drawLine(
+        Offset(rect.left, y),
+        Offset(rect.right, y),
+        row % 3 == 0 ? majorPaint : minorPaint,
+      );
+    }
+  }
+
+  void _paintDotMatrix(Canvas canvas, Rect rect) {
+    const step = 9.0;
+    final dotPaint = Paint()
+      ..color = accentColor.withValues(alpha: isDark ? 0.48 : 0.42);
+    for (double x = rect.left + 8; x < rect.right - 4; x += step) {
+      for (double y = rect.top + 8; y < rect.bottom; y += step) {
+        canvas.drawCircle(Offset(x, y), 1.05, dotPaint);
+      }
+    }
+  }
+
+  void _paintCornellSheet(Canvas canvas, Rect rect) {
+    final headerY = rect.top + 12;
+    final cueX = rect.left + rect.width * 0.31;
+    final summaryY = rect.top + rect.height * 0.68;
+
+    final dividerPaint = Paint()
+      ..color = accentColor.withValues(alpha: isDark ? 0.48 : 0.44)
+      ..strokeWidth = 0.9;
+    final rulePaint = Paint()
+      ..color = accentColor.withValues(alpha: isDark ? 0.22 : 0.18)
+      ..strokeWidth = 0.65;
+
+    canvas.drawLine(
+      Offset(rect.left, headerY),
+      Offset(rect.right, headerY),
+      dividerPaint,
+    );
+    canvas.drawLine(
+      Offset(cueX, headerY),
+      Offset(cueX, summaryY),
+      dividerPaint,
+    );
+    canvas.drawLine(
+      Offset(rect.left, summaryY),
+      Offset(rect.right, summaryY),
+      dividerPaint,
+    );
+
+    for (double y = headerY + 8; y < summaryY - 3; y += 7.5) {
+      canvas.drawLine(
+        Offset(cueX + 5, y),
+        Offset(rect.right - 6, y),
+        rulePaint,
+      );
+    }
+  }
+
+  void _paintInfiniteCanvas(Canvas canvas, Size size) {
+    const step = 12.0;
+    final dotPaint = Paint()
+      ..color = accentColor.withValues(alpha: isDark ? 0.30 : 0.22);
+    for (double x = 8; x < size.width; x += step) {
+      for (double y = 8; y < size.height; y += step) {
+        canvas.drawCircle(Offset(x, y), 0.9, dotPaint);
+      }
+    }
+
+    // Minimalist mind-map nodes conveying boundless spatial thinking.
+    final center = Offset(size.width * 0.48, size.height * 0.52);
+    final nodeA = Offset(size.width * 0.24, size.height * 0.34);
+    final nodeB = Offset(size.width * 0.74, size.height * 0.68);
+    final linkPaint = Paint()
+      ..color = accentColor.withValues(alpha: isDark ? 0.50 : 0.42)
+      ..strokeWidth = 1.2;
+    canvas.drawLine(nodeA, center, linkPaint);
+    canvas.drawLine(center, nodeB, linkPaint);
+
+    final nodeFill = Paint()
+      ..color = isDark ? const Color(0xFF2B2538) : const Color(0xFFFFFEFA);
+    final nodeBorder = Paint()
+      ..color = accentColor.withValues(alpha: isDark ? 0.75 : 0.65)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+
+    for (final (pos, w, h) in [
+      (center, 28.0, 14.0),
+      (nodeA, 20.0, 10.0),
+      (nodeB, 22.0, 10.0),
+    ]) {
+      final r = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: pos, width: w, height: h),
+        const Radius.circular(4),
+      );
+      canvas.drawRRect(r, nodeFill);
+      canvas.drawRRect(r, nodeBorder);
+    }
+  }
+
+  void _paintPdfSheet(Canvas canvas, Rect rect) {
+    final headerRect = Rect.fromLTWH(
+      rect.left + 8,
+      rect.top + 9,
+      rect.width - 16,
+      7,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(headerRect, const Radius.circular(2)),
+      Paint()..color = accentColor.withValues(alpha: isDark ? 0.45 : 0.24),
+    );
+
+    final textLinePaint = Paint()
+      ..color = (isDark ? Colors.white : Colors.black).withValues(
+        alpha: isDark ? 0.18 : 0.14,
+      )
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+
+    for (var i = 0; i < 4; i++) {
+      final y = rect.top + 23 + i * 7.5;
+      final rightInset = i == 3 ? 24.0 : 10.0;
+      canvas.drawLine(
+        Offset(rect.left + 8, y),
+        Offset(rect.right - rightInset, y),
+        textLinePaint,
+      );
+    }
+
+    // Subtle warm highlighter mark across one text line.
+    final highlightRect = Rect.fromLTWH(
+      rect.left + 10,
+      rect.top + 28,
+      rect.width * 0.48,
+      5,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(highlightRect, const Radius.circular(1.5)),
+      Paint()..color = const Color(0xFFF59E0B).withValues(alpha: 0.35),
+    );
   }
 
   @override

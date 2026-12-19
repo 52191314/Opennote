@@ -33,3 +33,12 @@
 
 # Sentry (consumer rules in AAR keep required JNI/reflection hooks)
 -dontwarn io.sentry.**
+
+# Google Play Billing Library
+-keep class com.android.billingclient.api.** { *; }
+-keep class com.android.vending.billing.** { *; }
+-keep class com.woaiyj1314.opennote.PlayBillingManager { *; }
+-dontwarn com.android.billingclient.**
+
+# Firebase Analytics
+-keep class com.google.firebase.analytics.** { *; }

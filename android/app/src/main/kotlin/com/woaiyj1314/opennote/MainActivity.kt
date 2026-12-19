@@ -32,6 +32,8 @@ class MainActivity : FlutterActivity() {
         )
     }
 
+    private var playBillingManager: PlayBillingManager? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         if (intent.getIntExtra("org.chromium.chrome.extra.TASK_ID", -1) == this.taskId) {
             this.finish()
@@ -68,6 +70,18 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        playBillingManager?.dispose()
+        playBillingManager = PlayBillingManager(
+            activity = this,
+            messenger = flutterEngine.dartExecutor.binaryMessenger,
+        )
+    }
+
+    override fun onDestroy() {
+        playBillingManager?.dispose()
+        playBillingManager = null
+        super.onDestroy()
     }
 
     private fun requestHighRefreshRate() {

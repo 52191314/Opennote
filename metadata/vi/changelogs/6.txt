@@ -1,0 +1,6 @@
+• Giao diện Studio mới cho Trang chủ, Thư viện, thanh công cụ, bảng dưới và Cài đặt Bento
+• Thêm hướng dẫn 4 bước & gói Opennote Pro hỗ trợ thanh toán Google Play
+• Canvas vô hạn mượt hơn với nền tối ưu vùng nhìn & nét vẽ trơn tru
+• Sửa lỗi lưu hình vẽ, hiển thị SVG, thước đo góc, khoanh tròn chọn, khóa lớp & chèn ảnh
+• Sửa lỗi Chế độ Trình chiếu, flashcard và xuất PDF/PNG
+• Cải thiện đồng bộ, thư viện ảnh và độ ổn định

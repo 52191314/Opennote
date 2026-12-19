@@ -1,6 +1,7 @@
 /// 🤖 Generated with DeepSeek v4 Flash
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 /// 🤖 Modified with Grok 4.7
+/// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
 
 import 'dart:async';
@@ -8,12 +9,16 @@ import 'dart:convert';
 
 import 'package:bson/bson.dart';
 import 'package:fixnum/fixnum.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
+import 'package:saber/components/design_system/opennote_tokens.dart';
+import 'package:saber/components/home/home_studio_ergonomics.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/editor/ink_search.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
@@ -517,8 +522,159 @@ class _SearchDialogState extends State<SearchDialog> {
   }
 
   Widget _buildCupertino(BuildContext context) {
-    // On Cupertino we use a simple full-screen look.
-    return _buildMaterial(context);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
+    final fillColor = isDark
+        ? const Color(0xFF2C2C2E)
+        : const Color(0xFF767680).withValues(alpha: 0.12);
+
+    return SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 10, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: CupertinoTextField(
+                    controller: _searchController,
+                    focusNode: _searchFocus,
+                    autofocus: true,
+                    placeholder: t.home.search.hint,
+                    placeholderStyle: TextStyle(
+                      fontSize: 15,
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.78,
+                      ),
+                    ),
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: colorScheme.onSurface,
+                    ),
+                    prefix: Padding(
+                      padding: const EdgeInsets.only(left: 10),
+                      child: Icon(
+                        CupertinoIcons.search,
+                        size: 18,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    clearButtonMode: OverlayVisibilityMode.editing,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: fillColor,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    textInputAction: TextInputAction.search,
+                    onChanged: _onSearchChanged,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                CupertinoButton(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  onPressed: () {
+                    unawaited(AppleHaptics.light());
+                    Navigator.pop(context);
+                  },
+                  child: Text(
+                    t.common.cancel,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: colorScheme.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Divider(
+            height: 0.5,
+            thickness: 0.5,
+            color: OpennoteTokens.hairlineColor(colorScheme),
+          ),
+          if (_isScanning || _results.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
+              child: Row(
+                children: [
+                  if (_isScanning) ...[
+                    const CupertinoActivityIndicator(radius: 8),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(
+                    _isScanning
+                        ? '${t.home.search.scanning} $_filesScanned / $_totalFiles'
+                        : t.home.search.resultsFound(n: _results.length),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: _results.isNotEmpty
+                ? ListView.separated(
+                    controller: _scrollController,
+                    physics: HomeStudioErgonomics.scrollPhysicsFor(
+                      theme.platform,
+                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    itemCount: _results.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) => DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: OpennoteTokens.cardSurface(
+                          colorScheme.brightness,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.fromBorderSide(
+                          HomeStudioErgonomics.cardHairlineBorder(colorScheme),
+                        ),
+                      ),
+                      child: _SearchResultTile(match: _results[index]),
+                    ),
+                  )
+                : !_isScanning && _searchController.text.trim().length >= 2
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            CupertinoIcons.search,
+                            size: 36,
+                            color: colorScheme.onSurfaceVariant.withValues(
+                              alpha: 0.45,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            t.home.search.noResults,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -570,6 +726,7 @@ class _SearchResultTile extends StatelessWidget {
         ),
       ),
       onTap: () {
+        unawaited(AppleHaptics.selection());
         // Pop the dialog, then navigate to the note.
         Navigator.pop(context);
         context.push(

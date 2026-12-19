@@ -7,7 +7,7 @@
   <meta name="description" content="Privacy Policy for Opennote (com.woaiyj1314.opennote) - Local-first, zero-knowledge encrypted engineering diagram and handwriting notebook.">
   <meta name="theme-color" content="#1e293b">
   <meta property="og:title" content="Opennote Privacy Policy">
-  <meta property="og:description" content="Privacy Policy for Opennote. Local-first, end-to-end encrypted handwriting notebook. No ads, no trackers.">
+  <meta property="og:description" content="Privacy Policy for Opennote. Local-first, end-to-end encrypted handwriting notebook. Zero ads, no Advertising ID, PII-free product analytics.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://52191314.github.io/Opennote/">
   <link rel="canonical" href="https://52191314.github.io/Opennote/">
@@ -436,7 +436,7 @@
 
     <div class="app-meta">
       <span class="meta-badge primary">Package: com.woaiyj1314.opennote</span>
-      <span class="meta-badge">Target: Google Play Store</span>
+      <span class="meta-badge">Targets: Google Play Store &amp; Apple App Store</span>
       <span class="meta-badge">Effective Date: October 26, 2026</span>
       <span class="meta-badge">Version: 1.0</span>
     </div>
@@ -460,8 +460,8 @@
 
       <div class="summary-card orange">
         <div class="icon-box">🚫</div>
-        <h3>Zero Advertising</h3>
-        <p>Opennote contains no ads, ad trackers, data brokers, behavioral telemetry, or commercial monetization scripts.</p>
+        <h3>Zero Advertising &amp; No Ad ID</h3>
+        <p>Opennote contains zero ads, ad SDKs, or data brokers, and disables Advertising ID collection. Uses only PII-free Firebase Analytics and native Play Billing / StoreKit.</p>
       </div>
 
       <div class="summary-card purple">
@@ -489,13 +489,14 @@
         <li><a href="#data-collection">2. Data We Process & Collect</a></li>
         <li><a href="#device-permissions">3. Device Permissions & Scopes</a></li>
         <li><a href="#cloud-synchronization">4. Optional Cloud Synchronization</a></li>
-        <li><a href="#diagnostics">5. Diagnostics & Crash Reporting</a></li>
+        <li><a href="#diagnostics">5. Diagnostics, Crash Reporting &amp; Analytics</a></li>
         <li><a href="#third-parties">6. Third-Party Services</a></li>
         <li><a href="#data-deletion">7. Data Retention & Deletion</a></li>
         <li><a href="#children">8. Children's Privacy (COPPA)</a></li>
         <li><a href="#security">9. Security Safeguards</a></li>
         <li><a href="#user-rights">10. User Rights (GDPR & CCPA)</a></li>
-        <li><a href="#contact">11. Privacy Contact Information</a></li>
+        <li><a href="#apple-app-store">11. Apple App Store, iPhone &amp; iPad</a></li>
+              <li><a href="#contact">12. Privacy Contact Information</a></li>
       </ul>
     </div>
 
@@ -505,7 +506,7 @@
       <section class="content-section" id="overview">
         <h2>1. Overview & Commitment</h2>
         <p>
-          Welcome to <strong>Opennote</strong> (referred to as "the Application", "we", "us", or "our"), an open-source engineering diagram and handwriting notebook application distributed for Android under package name <code>com.woaiyj1314.opennote</code> and other cross-platform targets.
+          Welcome to <strong>Opennote</strong> (referred to as "the Application", "we", "us", or "our"), an open-source engineering diagram and handwriting notebook application distributed for Android (Google Play, package name <code>com.woaiyj1314.opennote</code>), for iPhone and iPad (Apple App Store, bundle identifier <code>com.opennote.app</code>), and other cross-platform targets.
         </p>
         <p>
           Opennote is developed with a strict <strong>privacy-first, local-first</strong> philosophy. We believe that your handwriting, thoughts, diagrams, and personal documents belong exclusively to you. The application operates completely standalone without requiring an account, registration, or internet connection.
@@ -553,9 +554,15 @@
               </tr>
               <tr>
                 <td><strong>Cloud Credentials</strong></td>
-                <td>Android Secure Keystore</td>
+                <td>Android Secure Keystore / Apple Keychain (iOS)</td>
                 <td>Server URI, username, and app password for Nextcloud / WebDAV sync. Encrypted with hardware-backed key.</td>
                 <td><strong>No</strong> (Only communicated directly to your chosen server)</td>
+              </tr>
+              <tr>
+                <td><strong>Product Analytics &amp; Purchase Status</strong></td>
+                <td>Google Firebase Analytics / BigQuery &amp; Platform Store</td>
+                <td>Pseudonymous, PII-free onboarding, paywall, and feature-gate funnel events (with app <code>build_code</code>) plus Google Play Billing / Apple StoreKit purchase entitlement confirmation. Advertising ID (<code>AD_ID</code>) is disabled.</td>
+                <td><strong>Limited</strong> (Processed by Google Firebase &amp; Play Billing / StoreKit only; never sold or used for ads; never includes note content)</td>
               </tr>
             </tbody>
           </table>
@@ -589,6 +596,11 @@
                 <td>Storage / Files</td>
                 <td>Used strictly for user-initiated file import and export operations (e.g. saving exported PDF notes to your Downloads directory or opening an existing <code>.sbn</code> or PDF file). We never scan unselected folders.</td>
               </tr>
+              <tr>
+                <td><code>com.android.vending.BILLING</code></td>
+                <td>In-App Purchases</td>
+                <td>Used exclusively to verify, restore, and process optional Opennote Pro subscriptions and one-time Lifetime upgrades via Google Play Billing. We never collect or store payment card details.</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -620,12 +632,22 @@
 
       <!-- Section 5 -->
       <section class="content-section" id="diagnostics">
-        <h2>5. Diagnostics & Crash Reporting</h2>
+        <h2>5. Diagnostics, Crash Reporting &amp; Product Analytics</h2>
+        <h3>PII-Free Product Analytics (Firebase Analytics &amp; BigQuery)</h3>
+        <p>
+          To understand app stability, onboarding completion, and Opennote Pro subscription funnel health without collecting personal content, Opennote uses <strong>Google Firebase Analytics</strong> (with export to our private Google BigQuery dataset).
+        </p>
+        <ul>
+          <li><strong>No Advertising ID:</strong> Google Advertising ID (<code>com.google.android.gms.permission.AD_ID</code>) and AdServices attribution permissions are explicitly removed from the Android manifest.</li>
+          <li><strong>PII-Free Event Scope:</strong> Events are limited to sanitized lifecycle, onboarding, paywall, and purchase status milestones (such as <code>onboarding_started</code>, <code>pro_upsell_viewed</code>, and <code>purchase_completed</code>) alongside app version/<code>build_code</code>.</li>
+          <li><strong>Never Collected:</strong> Handwriting strokes, note titles, folder names, PDF contents, user names, email addresses, or Nextcloud credentials.</li>
+        </ul>
+        <h3>Optional Crash Reporting (Sentry)</h3>
         <p>
           To diagnose fatal unexpected application crashes and maintain high stability on diverse hardware, Opennote includes integration with the open-source <a href="https://sentry.io" target="_blank" rel="noopener">Sentry</a> SDK.
         </p>
         <div class="callout orange">
-          <strong>Strict Opt-In Policy:</strong> In Opennote, telemetry is <strong>disabled by default</strong>. No crash logs or diagnostic traces are collected unless you explicitly provide consent in the application settings.
+          <strong>Strict Opt-In Crash Logs:</strong> In Opennote, Sentry crash reporting is <strong>disabled by default</strong>. No crash logs or stack traces are collected unless you explicitly provide consent in the application settings.
         </div>
         <p>When explicitly enabled by the user, diagnostic reports may include:</p>
         <ul>
@@ -645,7 +667,9 @@
         </p>
         <ul>
           <li><strong>Nextcloud / WebDAV (Optional):</strong> Only active when configured by the user. User-selected cloud provider.</li>
-          <li><strong>Sentry (Optional & Opt-In):</strong> Crash analysis service. Complies with GDPR and SOC-2 data security standards. <a href="https://sentry.io/privacy/" target="_blank" rel="noopener">Sentry Privacy Policy</a>.</li>
+          <li><strong>Google Firebase Analytics (Product Analytics):</strong> Processes pseudonymous, PII-free app lifecycle and subscription funnel events (exported to private BigQuery) with Advertising ID disabled. <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</li>
+          <li><strong>Sentry (Optional &amp; Opt-In):</strong> Crash analysis service. Complies with GDPR and SOC-2 data security standards. <a href="https://sentry.io/privacy/" target="_blank" rel="noopener">Sentry Privacy Policy</a>.</li>
+          <li><strong>Google Play Billing / Apple StoreKit (Optional):</strong> Processes optional Opennote Pro subscriptions and one-time Lifetime purchases directly through the platform store. Opennote receives only non-financial entitlement confirmation (SKU and active status).</li>
           <li><strong>No Ad Networks:</strong> We do not integrate Google AdMob, Unity Ads, AppLovin, or any commercial advertising networks.</li>
         </ul>
       </section>
@@ -720,9 +744,69 @@
         </ul>
       </section>
 
-      <!-- Section 11 -->
+      <!-- Section 11 (Apple) -->
+      <section class="content-section" id="apple-app-store">
+        <h2>11. Apple App Store, iPhone &amp; iPad</h2>
+        <p>
+          Opennote is also distributed through the <strong>Apple App Store</strong> for iPhone and iPad under bundle identifier <code>com.opennote.app</code>. Everything above about local-first storage, zero-knowledge sync, and zero advertising applies equally on iOS and iPadOS. The Google Play disclosures in this policy remain in force for the Android edition.
+        </p>
+
+        <h3>Privacy-First Architecture on iOS</h3>
+        <ul>
+          <li><strong>No account:</strong> Opennote never asks you to sign up or log in. Notes, strokes, imported PDFs, and images are stored inside the app's private iOS sandbox on your device and work fully offline.</li>
+          <li><strong>No tracking:</strong> We do not use the Advertising Identifier (IDFA), we do not show the App Tracking Transparency prompt because we do not track you, and we never share data with data brokers or ad networks.</li>
+          <li><strong>Keychain storage:</strong> Optional Nextcloud/WebDAV credentials and your sync encryption key are kept in the Apple Keychain. Optional sync is end-to-end encrypted on your device before upload.</li>
+          <li><strong>Privacy manifest &amp; App Privacy labels:</strong> The iOS app ships a privacy manifest (<code>PrivacyInfo.xcprivacy</code>). Our App Store privacy labels declare only pseudonymous product analytics and opt-in crash diagnostics as <em>Data Not Linked to You</em>, and declare <em>no tracking</em>.</li>
+        </ul>
+
+        <h3>In-App Purchases &amp; Auto-Renewable Subscriptions (Apple)</h3>
+        <p>
+          Optional Opennote Pro upgrades on iOS are sold exclusively through Apple's <strong>StoreKit</strong> in-app purchase system:
+        </p>
+        <ul>
+          <li><strong>Payment handled by Apple:</strong> Apple processes all payments, taxes, receipts, and refunds. Opennote never sees or stores your card number, billing address, or Apple Account credentials.</li>
+          <li><strong>What Opennote receives:</strong> Only a verified on-device entitlement result (which product is active, trial state, and renewal state) so we can unlock Pro features. This is read on your device and is not used to build a profile.</li>
+          <li><strong>7-day free trial:</strong> Eligible new subscribers to Pro Annual and Student Annual can start a 7-day free trial. You can cancel any time before the trial ends in <em>Settings &rarr; your name &rarr; Subscriptions</em> (Apple Account settings) to avoid being charged.</li>
+          <li><strong>Auto-renewal:</strong> Subscriptions renew automatically unless canceled at least 24 hours before the end of the current period. Deleting the app does not cancel a subscription.</li>
+          <li><strong>Restore &amp; manage:</strong> <em>Restore Purchases</em> and <em>Manage Subscription</em> are available inside the app's Settings. Offer codes can be redeemed through Apple's redemption sheet.</li>
+        </ul>
+
+        <h3>iOS Permissions</h3>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr><th>Permission</th><th>When it is requested</th><th>Why</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Camera</td><td>Only when you choose to take a photo for a note</td><td>Insert a photo you capture into the canvas. Photos stay on your device.</td></tr>
+              <tr><td>Photo Library (read)</td><td>Only when you pick an image</td><td>Insert an image you select into a note.</td></tr>
+              <tr><td>Photo Library (add)</td><td>Only when you export or save to Photos</td><td>Save a note image to your library at your request.</td></tr>
+              <tr><td>Files app access</td><td>When you import or export</td><td>Open <code>.sbn</code>/<code>.sbn2</code> notes or PDFs and save exports. We never scan unselected folders.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Analytics &amp; Diagnostics on iOS</h3>
+        <p>
+          If enabled in your build, PII-free product analytics (Firebase Analytics; onboarding, paywall, and purchase milestones only) and strictly opt-in crash reports (Sentry, off by default) are the only data that can leave your device besides your own optional sync. Neither includes note content, handwriting, PDFs, names, or emails, and neither is linked to your identity. See sections 5 and 6 for full detail.
+        </p>
+
+        <h3>Deleting Your Data on iOS</h3>
+        <ul>
+          <li>Delete individual notes, notebooks, or folders inside Opennote to remove them from your device.</li>
+          <li>To erase everything local, delete the app: touch and hold the Opennote icon &rarr; <em>Remove App</em> &rarr; <em>Delete App</em>, or go to <em>Settings &rarr; General &rarr; iPhone/iPad Storage &rarr; Opennote &rarr; Delete App</em>.</li>
+          <li>Cloud copies live on the Nextcloud/WebDAV server you chose; delete them there (see section 7).</li>
+          <li>Purchase history is held by Apple. Manage or request refunds through your Apple Account / <a href="https://reportaproblem.apple.com" target="_blank" rel="noopener">reportaproblem.apple.com</a>.</li>
+        </ul>
+
+        <div class="callout green">
+          <strong>Apple's role:</strong> Apple processes data for purchases and the App Store under <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">Apple's Privacy Policy</a>. Opennote's use of the App Store is also subject to Apple's <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Standard End User License Agreement</a>, which is compatible with our <a href="./terms.html">Terms of Use</a>.
+        </div>
+      </section>
+
+      <!-- Section 12 -->
       <section class="content-section" id="contact">
-        <h2>11. Privacy Contact Information</h2>
+        <h2>12. Privacy Contact Information</h2>
         <p>
           If you have any questions, suggestions, or concerns regarding this Privacy Policy, our data practices, or the Opennote open-source project, please reach out to:
         </p>

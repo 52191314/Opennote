@@ -1,12 +1,15 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
 
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logging/logging.dart';
 import 'package:saber/components/home/floating_selection_dock.dart';
+import 'package:saber/components/home/home_studio_ergonomics.dart';
 import 'package:saber/components/home/masonry_files.dart';
 import 'package:saber/components/home/new_note_button.dart';
 import 'package:saber/components/home/notebook_shelf.dart';
@@ -157,9 +160,15 @@ class _RecentPageState extends State<RecentPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.of(context);
-    final platform = Theme.of(context).platform;
-    final crossAxisCount = MediaQuery.sizeOf(context).width ~/ 300 + 1;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final platform = theme.platform;
+    final isCupertino = platform.isCupertino;
+    final width = MediaQuery.sizeOf(context).width;
+    final crossAxisCount = HomeStudioErgonomics.gridColumnsForWidth(width);
+    final horizontalPadding = HomeStudioErgonomics.horizontalPaddingForWidth(
+      width,
+    );
     final isStudioMode = stows.opennoteUiMode.value;
     final visibleFiles = _visibleFilePaths;
     final resolvedBanner =
@@ -169,25 +178,28 @@ class _RecentPageState extends State<RecentPage> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: RefreshIndicator(
+            child: RefreshIndicator.adaptive(
               onRefresh: () => Future.wait([
                 findRecentlyAccessedNotes(),
                 Future.delayed(const Duration(milliseconds: 500)),
               ]),
               child: CustomScrollView(
+                physics: HomeStudioErgonomics.scrollPhysicsFor(platform),
                 slivers: [
                   SliverAppBar(
                     collapsedHeight: 56,
-                    expandedHeight: 84,
+                    expandedHeight: isCupertino ? 104 : 92,
                     pinned: true,
-                    scrolledUnderElevation: 0.5,
+                    stretch: isCupertino,
+                    scrolledUnderElevation: 0,
+                    backgroundColor: theme.scaffoldBackgroundColor.withValues(
+                      alpha: 0.94,
+                    ),
                     surfaceTintColor: Colors.transparent,
                     shape: Border(
-                      bottom: BorderSide(
-                        color: colorScheme.outlineVariant.withValues(
-                          alpha: 0.25,
-                        ),
-                        width: 1,
+                      bottom: HomeStudioErgonomics.cardHairlineBorder(
+                        colorScheme,
+                        alpha: 0.34,
                       ),
                     ),
                     flexibleSpace: FlexibleSpaceBar(
@@ -196,22 +208,33 @@ class _RecentPageState extends State<RecentPage> {
                         style: TextStyle(
                           color: colorScheme.onSurface,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: -0.4,
+                          letterSpacing: -0.65,
                         ),
                       ),
                       centerTitle: false,
-                      titlePadding: const EdgeInsetsDirectional.only(
-                        start: 20,
-                        bottom: 12,
+                      titlePadding: EdgeInsetsDirectional.only(
+                        start: horizontalPadding,
+                        bottom: 13,
                       ),
                     ),
-                    actions: const [SyncingButton(), SizedBox(width: 6)],
+                    actions: const [SyncingButton(), SizedBox(width: 8)],
                   ),
                   if (resolvedBanner != null)
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
-                        child: resolvedBanner,
+                        padding: EdgeInsets.fromLTRB(
+                          horizontalPadding,
+                          14,
+                          horizontalPadding,
+                          4,
+                        ),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 720),
+                            child: resolvedBanner,
+                          ),
+                        ),
                       ),
                     ),
                   SliverToBoxAdapter(
@@ -238,6 +261,7 @@ class _RecentPageState extends State<RecentPage> {
                     ),
                   if (failed) ...[
                     SliverSafeArea(
+                      top: false,
                       sliver: SliverToBoxAdapter(
                         child: Welcome(
                           onCreateTemplate: widget.onCreateTemplate,
@@ -248,12 +272,19 @@ class _RecentPageState extends State<RecentPage> {
                   ] else if (isStudioMode && visibleFiles.isNotEmpty) ...[
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                        padding: EdgeInsets.fromLTRB(
+                          horizontalPadding + 2,
+                          18,
+                          horizontalPadding + 2,
+                          4,
+                        ),
                         child: Row(
                           children: [
                             Icon(
-                              Icons.auto_stories_rounded,
-                              size: 18,
+                              isCupertino
+                                  ? CupertinoIcons.book_fill
+                                  : Icons.auto_stories_rounded,
+                              size: 16,
                               color: colorScheme.primary,
                             ),
                             const SizedBox(width: 8),
@@ -266,27 +297,46 @@ class _RecentPageState extends State<RecentPage> {
                                 color: colorScheme.onSurface,
                               ),
                             ),
+                            const Spacer(),
+                            Text(
+                              '${visibleFiles.length}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                                color: colorScheme.onSurfaceVariant.withValues(
+                                  alpha: 0.78,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
                     ),
-                    SliverToBoxAdapter(
-                      child: NotebookShelf(
-                        notes: visibleFiles,
-                        folders: const [],
-                        onOpenNote: (note) =>
-                            context.push(RoutePaths.editFilePath(note)),
-                        onOpenFolder: (_) {},
-                        onDeleteNote: (note) => findRecentlyAccessedNotes(),
-                        onRenameNote: (oldPath, newName) =>
-                            findRecentlyAccessedNotes(),
-                        onCreateNote: (note) =>
-                            context.push(RoutePaths.editFilePath(note)),
+                    SliverSafeArea(
+                      top: false,
+                      minimum: const EdgeInsets.only(bottom: 96),
+                      sliver: SliverToBoxAdapter(
+                        child: NotebookShelf(
+                          notes: visibleFiles,
+                          folders: const [],
+                          onOpenNote: (note) =>
+                              context.push(RoutePaths.editFilePath(note)),
+                          onOpenFolder: (_) {},
+                          onDeleteNote: (note) => findRecentlyAccessedNotes(),
+                          onRenameNote: (oldPath, newName) =>
+                              findRecentlyAccessedNotes(),
+                          onCreateNote: (note) =>
+                              context.push(RoutePaths.editFilePath(note)),
+                        ),
                       ),
                     ),
                   ] else ...[
                     SliverSafeArea(
-                      minimum: const EdgeInsets.only(bottom: 70),
+                      top: false,
+                      minimum: const EdgeInsets.only(top: 6, bottom: 96),
                       sliver: MasonryFiles(
                         crossAxisCount: crossAxisCount,
                         files: visibleFiles,
@@ -310,7 +360,7 @@ class _RecentPageState extends State<RecentPage> {
           ),
         ],
       ),
-      floatingActionButton: NewNoteButton(cupertino: platform.isCupertino),
+      floatingActionButton: NewNoteButton(cupertino: isCupertino),
       bottomNavigationBar: selectedFiles.value.isEmpty
           ? null
           : FloatingSelectionDock(

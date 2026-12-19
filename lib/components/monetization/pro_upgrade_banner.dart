@@ -1,13 +1,19 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Antigravity; Google DeepMind
 library;
 
+import 'dart:async';
+
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
+import 'package:saber/components/monetization/monetization_apple_style.dart';
 import 'package:saber/components/monetization/pro_badge.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 
-/// Compact, high-craft Opennote Pro status and upgrade banner for Home and
-/// Settings surfaces.
-class ProUpgradeBanner extends StatelessWidget {
+/// Compact, calm warm-tinted Opennote Pro status and upgrade banner for Home
+/// and Settings surfaces.
+class ProUpgradeBanner extends StatefulWidget {
   /// Creates a [ProUpgradeBanner].
   const ProUpgradeBanner({
     super.key,
@@ -37,48 +43,91 @@ class ProUpgradeBanner extends StatelessWidget {
   /// Optional dismiss callback shown only for free-tier banners.
   final VoidCallback? onDismiss;
 
-  bool get _isInTrial => trialDaysRemaining != null;
+  @override
+  State<ProUpgradeBanner> createState() => _ProUpgradeBannerState();
+}
+
+class _ProUpgradeBannerState extends State<ProUpgradeBanner> {
+  var _pressed = false;
+
+  bool get _isInTrial => widget.trialDaysRemaining != null;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = scheme.brightness == Brightness.dark;
-    final accent = isDark ? const Color(0xFF91A7FF) : OpennoteTokens.brandSeed;
+    final brightness = scheme.brightness;
+    final isDark = brightness == Brightness.dark;
+    final isApple = MonetizationAppleStyle.isApplePlatform(context);
+    final accent = MonetizationAppleStyle.accentColor(brightness);
+    final warmGold = MonetizationAppleStyle.warmGold(brightness);
 
-    final backgroundColor = isDark
-        ? OpennoteTokens.cardDarkSurface
-        : OpennoteTokens.cardLightSurface;
-    final borderColor = (isPro || _isInTrial)
-        ? scheme.outlineVariant.withValues(alpha: isDark ? 0.36 : 0.28)
-        : accent.withValues(alpha: isDark ? 0.42 : 0.30);
+    final cardBase = MonetizationAppleStyle.cardSurface(brightness);
+    final gradientColors = (widget.isPro || _isInTrial)
+        ? [cardBase, cardBase]
+        : isDark
+        ? [
+            Color.lerp(cardBase, accent, 0.08)!,
+            Color.lerp(cardBase, warmGold, 0.05)!,
+          ]
+        : [
+            Color.lerp(cardBase, accent, 0.035)!,
+            Color.lerp(cardBase, warmGold, 0.045)!,
+          ];
+    final borderColor = (widget.isPro || _isInTrial)
+        ? MonetizationAppleStyle.hairlineColor(brightness)
+        : accent.withValues(alpha: isDark ? 0.34 : 0.22);
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: const Key('pro_upgrade_banner'),
-        onTap: onTap,
-        borderRadius: const BorderRadius.all(
-          Radius.circular(OpennoteTokens.radiusMd),
-        ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            borderRadius: const BorderRadius.all(
-              Radius.circular(OpennoteTokens.radiusMd),
-            ),
-            border: Border.all(color: borderColor, width: 1),
-            boxShadow: OpennoteTokens.cardShadow(scheme.brightness),
+    return AnimatedScale(
+      scale: _pressed && widget.onTap != null ? 0.988 : 1.0,
+      duration: OpennoteTokens.durationInstant,
+      curve: Curves.easeOutCubic,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: const Key('pro_upgrade_banner'),
+          onTap: widget.onTap == null
+              ? null
+              : () {
+                  unawaited(AppleHaptics.light());
+                  widget.onTap!();
+                },
+          onHighlightChanged: (pressed) {
+            if (widget.onTap != null || !pressed) {
+              setState(() => _pressed = pressed);
+            }
+          },
+          splashFactory: MonetizationAppleStyle.splashFactory(context),
+          splashColor: isApple ? Colors.transparent : null,
+          borderRadius: const BorderRadius.all(
+            Radius.circular(OpennoteTokens.radiusMd + 2),
           ),
-          child: Padding(
-            padding: EdgeInsets.all(
-              isCompact ? OpennoteTokens.s3 : OpennoteTokens.s4,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: gradientColors,
+              ),
+              borderRadius: const BorderRadius.all(
+                Radius.circular(OpennoteTokens.radiusMd + 2),
+              ),
+              border: Border.all(
+                color: borderColor,
+                width: MonetizationAppleStyle.hairlineWidth(context),
+              ),
+              boxShadow: OpennoteTokens.cardShadow(brightness),
             ),
-            child: _isInTrial
-                ? _buildTrialContent(theme, scheme, accent)
-                : isPro
-                ? _buildProActiveContent(theme, scheme)
-                : _buildFreeUpgradeContent(theme, scheme, accent),
+            child: Padding(
+              padding: EdgeInsets.all(
+                widget.isCompact ? OpennoteTokens.s3 : OpennoteTokens.s4,
+              ),
+              child: _isInTrial
+                  ? _buildTrialContent(theme, scheme, accent)
+                  : widget.isPro
+                  ? _buildProActiveContent(theme, scheme)
+                  : _buildFreeUpgradeContent(context, theme, scheme, accent),
+            ),
           ),
         ),
       ),
@@ -86,26 +135,29 @@ class ProUpgradeBanner extends StatelessWidget {
   }
 
   Widget _buildFreeUpgradeContent(
+    BuildContext context,
     ThemeData theme,
     ColorScheme scheme,
     Color accent,
   ) {
+    final isApple = MonetizationAppleStyle.isApplePlatform(context);
+
     return Row(
       children: [
         DecoratedBox(
           decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.14),
+            color: accent.withValues(alpha: 0.13),
             borderRadius: const BorderRadius.all(
               Radius.circular(OpennoteTokens.radiusSm),
             ),
           ),
           child: SizedBox(
-            width: isCompact ? 36 : 42,
-            height: isCompact ? 36 : 42,
+            width: widget.isCompact ? 36 : 42,
+            height: widget.isCompact ? 36 : 42,
             child: Icon(
               Icons.workspace_premium_rounded,
               color: accent,
-              size: isCompact ? 20 : 22,
+              size: widget.isCompact ? 20 : 22,
             ),
           ),
         ),
@@ -124,34 +176,42 @@ class ProUpgradeBanner extends StatelessWidget {
                     'Upgrade to Opennote Pro · 7 Days Free',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
+                      letterSpacing: -0.15,
                       color: scheme.onSurface,
                     ),
                   ),
                   const ProBadge(size: ProBadgeSize.compact),
                 ],
               ),
-              if (!isCompact) ...[
+              if (!widget.isCompact) ...[
                 const SizedBox(height: 3),
                 Text(
-                  'Engineering templates, precision drafting, vector export & cloud sync.',
+                  'Infinite paper, precision drafting, vector export & private sync.',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
-                    height: 1.35,
+                    height: 1.38,
                   ),
                 ),
               ],
             ],
           ),
         ),
-        const SizedBox(width: OpennoteTokens.s2),
-        if (onDismiss != null)
+        const SizedBox(width: OpennoteTokens.s1),
+        if (widget.onDismiss != null)
           IconButton(
             key: const Key('pro_banner_dismiss_button'),
             tooltip: 'Dismiss',
-            onPressed: onDismiss,
-            visualDensity: VisualDensity.compact,
+            onPressed: () {
+              unawaited(AppleHaptics.light());
+              widget.onDismiss!();
+            },
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            padding: EdgeInsets.zero,
+            style: IconButton.styleFrom(
+              splashFactory: MonetizationAppleStyle.splashFactory(context),
+            ),
             icon: Icon(
               Icons.close_rounded,
               size: 18,
@@ -159,7 +219,13 @@ class ProUpgradeBanner extends StatelessWidget {
             ),
           )
         else
-          Icon(Icons.chevron_right_rounded, color: accent),
+          Icon(
+            isApple
+                ? CupertinoIcons.chevron_right
+                : Icons.chevron_right_rounded,
+            size: isApple ? 18 : 22,
+            color: accent,
+          ),
       ],
     );
   }
@@ -178,15 +244,16 @@ class ProUpgradeBanner extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   const ProBadge(label: 'PRO TRIAL', showIcon: true),
-                  TrialCountdownPill(daysRemaining: trialDaysRemaining!),
+                  TrialCountdownPill(daysRemaining: widget.trialDaysRemaining!),
                 ],
               ),
-              if (!isCompact) ...[
+              if (!widget.isCompact) ...[
                 const SizedBox(height: OpennoteTokens.s2),
                 Text(
-                  'All Opennote Pro tools are unlocked. Manage or switch plans anytime.',
+                  'All Opennote Pro tools are unlocked. Manage or cancel anytime.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
+                    height: 1.38,
                   ),
                 ),
               ],
@@ -200,10 +267,7 @@ class ProUpgradeBanner extends StatelessWidget {
   }
 
   Widget _buildProActiveContent(ThemeData theme, ColorScheme scheme) {
-    final isDark = scheme.brightness == Brightness.dark;
-    final successColor = isDark
-        ? const Color(0xFF8CE99A)
-        : const Color(0xFF15803D);
+    final successColor = MonetizationAppleStyle.successColor(scheme.brightness);
 
     return Row(
       children: [
@@ -215,8 +279,8 @@ class ProUpgradeBanner extends StatelessWidget {
             ),
           ),
           child: SizedBox(
-            width: isCompact ? 34 : 40,
-            height: isCompact ? 34 : 40,
+            width: widget.isCompact ? 34 : 40,
+            height: widget.isCompact ? 34 : 40,
             child: Icon(Icons.verified_rounded, color: successColor, size: 20),
           ),
         ),
@@ -235,16 +299,17 @@ class ProUpgradeBanner extends StatelessWidget {
                     'Opennote Pro Active',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
+                      letterSpacing: -0.15,
                       color: scheme.onSurface,
                     ),
                   ),
                   const ProBadge(size: ProBadgeSize.compact),
                 ],
               ),
-              if (activePlanLabel != null) ...[
+              if (widget.activePlanLabel != null) ...[
                 const SizedBox(height: 2),
                 Text(
-                  activePlanLabel!,
+                  widget.activePlanLabel!,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -253,7 +318,7 @@ class ProUpgradeBanner extends StatelessWidget {
             ],
           ),
         ),
-        if (onTap != null)
+        if (widget.onTap != null)
           Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
       ],
     );

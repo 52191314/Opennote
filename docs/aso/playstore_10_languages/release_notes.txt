@@ -1,0 +1,69 @@
+<en-US>
+• Overhauled left HUD rail & vertical docked toolbar with Android gesture-safe spacing and zero accidental ink leaks
+• Fixed all 7 quick controls: Zoom, 1-Finger & Axis-Aligned Pan locks, draw-through Protractor, and live Grid/Angle/ISO snapping
+• Redesigned Studio UI, 4-step onboarding & Opennote Pro with Google Play Billing
+• Faster infinite canvas, improved floating Layers panel, and fixes for SVG, Presentation Mode, PDF/PNG export & sync
+</en-US>
+
+<zh-CN>
+• 重构左侧悬浮 HUD 快捷栏与竖向停靠工具栏：适配 Android 侧滑手势安全区，杜绝误触漏墨
+• 全面修复 7 项快捷控制：缩放锁、单指拖动锁、轴向对齐拖动、可穿透绘制量角器及实时网格/角度/等轴测吸附
+• 全新 Studio 界面、4 步引导与 Opennote Pro（支持 Google Play 结算）
+• 无限画布提速，升级悬浮图层面板，修复 SVG、演示模式、PDF/PNG 导出及同步问题
+</zh-CN>
+
+<es-ES>
+• Barra HUD izquierda y barra vertical renovadas con márgenes seguros para gestos Android y sin trazos accidentales
+• Corregidos los 7 controles rápidos: bloqueos de Zoom, paneo 1 dedo y ejes, transportador dibujable y ajuste de cuadrícula/ángulo/ISO
+• Nueva interfaz Studio, inicio en 4 pasos y Opennote Pro con Google Play Billing
+• Lienzo infinito más rápido, panel de capas mejorado y arreglos en SVG, Presentación, PDF/PNG y sincronización
+</es-ES>
+
+<pt-BR>
+• Barra HUD esquerda e barra vertical renovadas com margens seguras para gestos Android e zero tinta acidental
+• Corrigidos os 7 controles rápidos: travas de Zoom, pan 1 dedo e eixos, transferidor desenhável e snap de grade/ângulo/ISO
+• Nova interface Studio, onboarding em 4 etapas e Opennote Pro com Google Play Billing
+• Tela infinita mais rápida, painel de camadas aprimorado e correções em SVG, Apresentação, PDF/PNG e sincronização
+</pt-BR>
+
+<ja-JP>
+• 左側HUDレールと縦ドックツールバーを刷新：Androidジェスチャー安全余白対応＆誤描画を防止
+• 7つのクイック操作を全修正：ズーム/1本指/軸パンロック、透過描画できる分度器、グリッド/角度/ISOスナップ
+• 新Studio UI、4ステップ導入、Google Play課金対応Opennote Pro
+• 無限キャンバス高速化、レイヤーパネル改善、SVG・プレゼン・PDF/PNG出力・同期を修正
+</ja-JP>
+
+<de-DE>
+• Linke HUD-Leiste & vertikale Toolbar erneuert: Android-Gestenabstände, keine versehentlichen Striche
+• Alle 7 Schnellsteuerungen behoben: Zoom-, 1-Finger- & Achsen-Sperre, durchzeichenbarer Winkelmesser & Raster/Winkel/ISO-Snap
+• Neues Studio-Design, 4-Schritte-Onboarding & Opennote Pro mit Google Play Billing
+• Schnellerer Canvas, besseres Ebenen-Panel sowie Fixes für SVG, Präsentation, PDF/PNG-Export & Sync
+</de-DE>
+
+<fr-FR>
+• Rail HUD gauche et barre verticale repensés : marges sûres pour gestes Android et zéro trait accidentel
+• 7 commandes corrigées : verrous Zoom, pan 1 doigt et axes, rapporteur traçable et magnétisme grille/angle/ISO
+• Nouvelle interface Studio, accueil en 4 étapes et Opennote Pro via Google Play Billing
+• Toile infinie plus rapide, panneau Calques amélioré et correctifs SVG, Présentation, PDF/PNG et synchro
+</fr-FR>
+
+<it-IT>
+• Barra HUD sinistra e barra verticale rinnovate con margini sicuri per gesti Android e zero tratti accidentali
+• Risolti i 7 controlli rapidi: blocchi Zoom, pan 1 dito e assi, goniometro tracciabile e aggancio griglia/angolo/ISO
+• Nuova UI Studio, onboarding in 4 passi e Opennote Pro con Google Play Billing
+• Tela infinita più veloce, pannello Livelli migliorato e fix per SVG, Presentazione, PDF/PNG e sincronizzazione
+</it-IT>
+
+<vi>
+• Cải tiến thanh HUD trái & thanh công cụ dọc: tránh vùng vuốt Android, chống chạm nhầm lem mực
+• Sửa đủ 7 nút nhanh: khóa Zoom, kéo 1 ngón & theo trục, thước đo góc vẽ xuyên qua, bắt lưới/góc/ISO trực tiếp
+• Giao diện Studio mới, hướng dẫn 4 bước & Opennote Pro hỗ trợ Google Play Billing
+• Canvas vô hạn mượt hơn, nâng cấp bảng Lớp, sửa lỗi SVG, Trình chiếu, xuất PDF/PNG & đồng bộ
+</vi>
+
+<ru-RU>
+• Обновлены левая панель HUD и вертикальная панель: безопасные отступы Android и защита от случайных штрихов
+• Исправлены все 7 кнопок: блокировки зума, панорамирования и осей, транспортир поверх холста, привязка сетки/угла/ISO
+• Новый интерфейс Studio, 4-шаговый старт и Opennote Pro через Google Play Billing
+• Ускоренный бесконечный холст, улучшенные Слои и исправления SVG, презентации, PDF/PNG и синхронизации
+</ru-RU>

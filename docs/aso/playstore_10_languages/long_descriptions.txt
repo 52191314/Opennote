@@ -1,0 +1,351 @@
+=== English (US) (en-US) [3390/4000] ===
+Write naturally, annotate PDFs, and draft precision diagrams on a blazing-fast 120Hz vector canvas. Opennote combines fluid digital handwriting, infinite canvas brainstorming, and active-recall study tools—local-first, private, and completely ad-free.
+
+Whether you are taking university lecture notes, marking up textbooks, sketching architectural layouts, or deriving equations, Opennote turns your tablet, stylus, or phone into a distraction-free digital notebook.
+
+120HZ HANDWRITING & PRECISION DRAFTING
+• Ultra-Responsive Vector Ink: Write with fountain pen, ballpoint, pencil shader, and true-compositing highlighter that never washes out text or darkens on overlap.
+• Scribble-to-Erase & Circle-to-Select: Edit naturally with intuitive stylus gestures that keep you in flow.
+• Engineering & Drafting Suite: Draw exact lines, angles, and projections with the built-in ruler, protractor, shape recognition, snap-to-grid, and isometric, millimeter, hex, Cornell, and music templates.
+• Dedicated Zoom Window: Write crisp equations and fine annotations effortlessly on any screen size.
+
+INFINITE CANVAS & PAGINATED NOTEBOOKS
+• Dual-Mode Workspace: Switch seamlessly between structured paginated notebooks (ideal for printing and homework submission) and an unbounded infinite canvas for mind maps, whiteboarding, and system diagrams.
+• Unlimited Nested Folders: Organize courses, projects, and research inside clean folder hierarchies with instant access to recent notes.
+• Smart Dark Mode Inversion: Invert notes, imported PDFs, and lecture slides for comfortable late-night reading and writing with crisp white ink on deep dark pages.
+
+SMART PDF ANNOTATION & STUDY TAPE
+• Instant PDF & Image Import: Import textbooks, slides, lab sheets, and worksheets. Stamp diagrams, photos, and shapes with smooth move, resize, and rotate handles.
+• Study Tape Active Recall: Cover key formulas, definitions, and labels with removable tape, then tap to reveal and test yourself before exams.
+• Flexible Vector Export: Share clean, sharp PDFs, high-resolution PNGs, SVGs, or open-standard .sbn files with zero vendor lock-in.
+
+LOCAL-FIRST PRIVACY & ENCRYPTED SYNC
+• 100% Offline Ready: Your notes live on your device—no mandatory account, no cloud lock-in, and zero ads or tracking SDKs.
+• Zero-Knowledge Encrypted Sync: Optionally sync across iOS, Android, macOS, Windows, and Linux via your own Nextcloud or WebDAV server with client-side AES encryption.
+
+OPENNOTE PRO
+Core handwriting, paginated notebooks, PDF annotation, dark mode inversion, and local-first storage are free forever. Upgrade to Opennote Pro to unlock the full power suite—including Infinite Canvas, Precision Drafting Tools (Ruler, Protractor, Isometric & Engineering Grids), Study Tape, Unlimited Custom Templates, and High-Res Vector Export.
+
+• Pro Monthly: $1.69 / month
+• Pro Annual: $9.99 / year (Save 50% — includes a 7-day free trial)
+• Pro Student Annual: $4.99 / year (verified students)
+• Pro Lifetime: $23.99 one-time purchase
+
+Subscriptions automatically renew unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in your App Store or Google Play account settings. Any unused portion of a free trial is forfeited upon purchasing a subscription.
+
+Built for students, engineers, researchers, and visual thinkers who expect speed, accuracy, and privacy from their notebook.
+
+=== Chinese (Simplified) (zh-Hans-CN) [974/4000] ===
+在极速 120Hz 矢量画布上自然书写、批注 PDF 并绘制精密图表。Opennote 将流畅的数字手写、无限画布与主动回忆学习工具融为一体——本地优先、注重隐私且完全无广告。
+
+无论是课堂笔记、教材 PDF 批注、工程草图绘制还是数学公式推导，Opennote 都能让你的平板与手写笔发挥极致效率。
+
+120HZ 手写与精密绘图
+• 极速矢量墨水：钢笔、圆珠笔、铅笔着色器以及不遮挡文字、叠加不发黑的真实荧光笔。
+• 直觉手势：涂抹擦除与画圈选中，书写编辑一气呵成。
+• 工程绘图套件：内置直尺、量角器、图形识别、网格吸附，以及等轴测、毫米方格、六边形、康奈尔与五线谱模板。
+• 放大书写窗：在任意屏幕尺寸上都能轻松书写精细公式与小字批注。
+
+无限画布与分页笔记本
+• 双模式工作区：在适合打印提交的分页笔记与适合思维导图、系统架构图的无限画布间自由切换。
+• 无限层级文件夹：按课程与项目井然有序地归档笔记，首页直达最近文档。
+• 智能深色反色：深色模式下自动反转笔记、PDF 与课件颜色，夜间学习护眼不刺眼。
+
+智能 PDF 批注与记忆胶带
+• PDF 与图片导入：轻松导入教材、讲义和习题，自由缩放、旋转并贴合图片与图形。
+• 记忆胶带（Study Tape）：用可移除胶带遮盖关键公式与定义，复习时轻点即可揭示自测。
+• 开放矢量导出：随时导出高清 PDF、高分辨率 PNG、SVG 或开放格式 .sbn 文件，无平台锁定。
+
+本地优先隐私与加密同步
+• 100% 离线可用：笔记保存在本地设备，无需强制登录，零广告、零追踪 SDK。
+• 零知识加密同步：可选连接自有 Nextcloud 或 WebDAV 服务器，端侧 AES 加密后再上传。
+
+OPENNOTE PRO
+核心手写、分页笔记、PDF 批注、深色反色与本地存储永久免费。升级 Opennote Pro 解锁无限画布、精密尺规绘图、记忆胶带、无限自定义模板及高分辨率矢量导出。
+
+• Pro 月度：$1.69 / 月
+• Pro 年度：$9.99 / 年（省 50%，含 7 天免费试用）
+• Pro 学生年度：$4.99 / 年
+• Pro 终身版：$23.99 一次性买断
+
+订阅将在当前周期结束前 24 小时内自动续订，你可随时在应用商店账户设置中管理或取消订阅。
+
+=== Spanish (es) [2530/4000] ===
+Escribe de forma natural, anota archivos PDF y diseña diagramas precisos en un lienzo vectorial fluido de 120Hz. Opennote combina escritura a mano digital, lienzo infinito y estudio activo en una app local, privada y sin anuncios.
+
+Ya sea para apuntes universitarios, libros de texto, bocetos técnicos o ecuaciones, Opennote convierte tu tablet o teléfono en un cuaderno digital sin distracciones.
+
+ESCRITURA 120HZ Y DIBUJO TÉCNICO
+• Tinta vectorial ultrarrápida: Pluma estilográfica, bolígrafo, lápiz con textura y resaltador real que nunca opaca el texto.
+• Gestos intuitivos: Tacha para borrar y rodea con un círculo para seleccionar al instante.
+• Suite de precisión: Regla, transportador, reconocimiento de formas, ajuste a cuadrícula y plantillas isométricas, milimetradas, hexagonales y Cornell.
+• Ventana de zoom: Escribe fórmulas pequeñas y detalles finos con total comodidad.
+
+LIENZO INFINITO Y CUADERNOS PAGINADOS
+• Modo dual: Alterna entre cuadernos paginados listos para imprimir y un lienzo infinito para mapas mentales y esquemas.
+• Carpetas ilimitadas: Organiza asignaturas y proyectos en carpetas anidadas con acceso rápido a notas recientes.
+• Modo oscuro inteligente: Invierte notas, PDFs y diapositivas para estudiar de noche sin fatiga visual.
+
+ANOTACIÓN PDF Y CINTA DE ESTUDIO
+• Importación de PDF e imágenes: Anota diapositivas, guías y ejercicios con total precisión.
+• Cinta de Estudio (Study Tape): Oculta definiciones y fórmulas y toca para revelarlas mientras repasas para exámenes.
+• Exportación flexible: Comparte PDFs nítidos, PNGs en alta resolución, SVGs o archivos abiertos .sbn.
+
+PRIVACIDAD LOCAL Y SINCRONIZACIÓN CIFRADA
+• 100 % sin conexión: Tus notas viven en tu dispositivo, sin cuenta obligatoria, sin anuncios y sin rastreadores.
+• Sincronización de conocimiento cero: Sincronización opcional cifrada de extremo a extremo mediante tu propio servidor Nextcloud o WebDAV.
+
+OPENNOTE PRO
+La escritura esencial, cuadernos paginados, anotación PDF, modo oscuro y almacenamiento local son gratis para siempre. Actualiza a Opennote Pro para desbloquear Lienzo Infinito, Herramientas de Precisión, Cinta de Estudio, plantillas ilimitadas y exportación vectorial en alta resolución.
+
+• Pro Mensual: $1.69 / mes
+• Pro Anual: $9.99 / año (Ahorra 50 % — incluye 7 días de prueba gratis)
+• Pro Estudiante Anual: $4.99 / año
+• Pro Vitalicio: $23.99 pago único
+
+Las suscripciones se renuevan automáticamente salvo cancelación al menos 24 horas antes del fin del período en la configuración de tu tienda.
+
+=== Portuguese (Brazil) (pt-BR) [2488/4000] ===
+Escreva naturalmente, anote PDFs e crie diagramas precisos em uma tela vetorial ultrarrápida de 120Hz. O Opennote reúne escrita manual fluida, tela infinita e ferramentas de revisão ativa — local, privado e totalmente sem anúncios.
+
+Perfeito para aulas, apostilas em PDF, projetos técnicos e equações, o Opennote transforma seu tablet ou celular em um caderno digital sem distrações.
+
+ESCRITA 120HZ E DESENHO DE PRECISÃO
+• Tinta vetorial responsiva: Caneta-tinteiro, esferográfica, lápis texturizado e marca-texto real que não apaga o texto nem escurece ao sobrepor.
+• Gestos naturais: Rabisque para apagar e circule para selecionar sem interromper o foco.
+• Ferramentas técnicas: Régua, transferidor, reconhecimento de formas, alinhamento à grade e modelos isométrico, milimetrado, hexagonal e Cornell.
+• Janela de zoom: Escreva fórmulas detalhadas com facilidade em qualquer tela.
+
+TELA INFINITA E CADERNOS PAGINADOS
+• Modo duplo: Alterne entre cadernos paginados prontos para impressão e uma tela infinita para mapas mentais e diagramas.
+• Pastas ilimitadas: Organize matérias e projetos em pastas aninhadas com acesso rápido às notas recentes.
+• Modo escuro inteligente: Inverta notas, PDFs e slides para estudar à noite com conforto visual.
+
+ANOTAÇÃO DE PDF E FITA DE ESTUDO
+• Importação de PDF e imagens: Marque livros, listas de exercícios e slides com rotação e redimensionamento precisos.
+• Fita de Estudo (Study Tape): Oculte definições e fórmulas e toque para revelar durante a revisão para provas.
+• Exportação aberta: Exporte PDFs nítidos, PNGs em alta resolução, SVGs ou arquivos abertos .sbn.
+
+PRIVACIDADE LOCAL E SINCRONIZAÇÃO CRIPTOGRAFADA
+• 100% offline: Suas notas ficam no seu dispositivo, sem conta obrigatória, sem anúncios e sem rastreadores.
+• Sincronização conhecimento-zero: Sincronização opcional criptografada de ponta a ponta com seu servidor Nextcloud ou WebDAV.
+
+OPENNOTE PRO
+Escrita essencial, cadernos paginados, anotação de PDF, modo escuro e armazenamento local são grátis para sempre. Assine o Opennote Pro para liberar Tela Infinita, Ferramentas de Precisão, Fita de Estudo, modelos ilimitados e exportação vetorial em alta resolução.
+
+• Pro Mensal: US$ 1,69 / mês
+• Pro Anual: US$ 9,99 / ano (Economize 50% — inclui 7 dias grátis)
+• Pro Estudante Anual: US$ 4,99 / ano
+• Pro Vitalício: US$ 23,99 pagamento único
+
+As assinaturas são renovadas automaticamente, salvo cancelamento com pelo menos 24 horas de antecedência nas configurações da sua loja.
+
+=== Japanese (ja) [1149/4000] ===
+120Hzの滑らかなベクターインクで自然に手書きし、PDF注釈や精密な図面作成までこなせるデジタルノート。Opennoteは、手書きノート・無限キャンバス・暗記学習ツールを広告なしのローカルファースト設計で提供します。
+
+大学の講義ノート、教科書PDFへの書き込み、工学・建築スケッチ、数式の展開まで、タブレットとスタイラスの性能を最大限に引き出します。
+
+120Hz手書き＆精密製図
+• 低遅延ベクターインク：万年筆・ボールペン・鉛筆シェーダーに加え、重ねても文字が濁らない本物の蛍光ペンを搭載。
+• 直感的なジェスチャー：塗りつぶし消しゴム・囲んで選択で思考を止めずに編集。
+• 製図・エンジニアリングツール：定規、分度器、図形認識、グリッドスナップ、等角・方眼・六角・コーネル用紙テンプレートに対応。
+• ズームウィンドウ：小さな数式や細かい注釈も快適に記入可能。
+
+無限キャンバス＆ページ形式ノート
+• デュアルモード：印刷や提出に便利なページ形式と、思考を広げる無限キャンバスを自在に切替。
+• 無制限フォルダ階層：科目やプロジェクトごとに整理し、最近のノートへ素早くアクセス。
+• ダークモード反転：ノートやPDF・講義スライドを暗色反転し、夜間の学習でも目に優しい表示。
+
+PDF注釈＆スタディテープ暗記学習
+• PDF・画像インポート：教材やスライドを取り込み、図形や写真を直感的に配置・回転・拡大縮小。
+• スタディテープ：重要な公式や用語をテープで隠し、タップして確認できるアクティブ・リコール学習を実現。
+• オープンな書き出し：高精細PDF、高解像度PNG、SVG、オープン形式(.sbn)で自由にエクスポート。
+
+ローカルファースト＆ゼロ知識暗号化同期
+• 完全オフライン対応：アカウント登録不要、広告・トラッキング一切なし。
+• エンドツーエンド暗号化同期：お好みのNextcloud / WebDAVサーバーへ端末側AES暗号化で安全に同期可能。
+
+OPENNOTE PRO
+基本の手書き、ページノート、PDF注釈、ダークモード反転、ローカル保存はずっと無料。Opennote Proにアップグレードすると、無限キャンバス、精密製図ツール、スタディテープ、無制限テンプレート、高解像度ベクター出力が解放されます。
+
+• Pro 月額：$1.69 / 月
+• Pro 年額：$9.99 / 年（50%オフ・7日間無料トライアル付き）
+• Pro 学割年額：$4.99 / 年
+• Pro 買い切り：$23.99（1回払い）
+
+サブスクリプションは期間終了の24時間前までにキャンセルしない限り自動更新されます。管理・解約はストアのアカウント設定からいつでも行えます。
+
+=== German (de) [2517/4000] ===
+Schreibe natürlich, annotiere PDFs und erstelle präzise Diagramme auf einem pfeilschnellen 120Hz-Vektor-Canvas. Opennote vereint flüssige digitale Handschrift, Endlos-Canvas und Active-Recall-Lerntools — lokal, privat und komplett werbefrei.
+
+Ob Vorlesungsmitschriften, Lehrbücher, technische Skizzen oder mathematische Herleitungen: Opennote verwandelt dein Tablet oder Smartphone in ein ablenkungsfreies digitales Notizbuch.
+
+120HZ HANDSCHRIFT & PRÄZISES ZEICHNEN
+• Ultrareaktive Vektortinte: Füllfederhalter, Kugelschreiber, Bleistift-Shader und echter Textmarker, der Text nicht ausbleicht.
+• Natürliche Gesten: Durchstreichen zum Radieren und Einkreisen zum Auswählen.
+• Zeichen- & Technik-Suite: Lineal, Winkelmesser, Formerkennung, Rasterfang sowie Isometrie-, Millimeter-, Hex-, Cornell- und Notenpapier.
+• Zoom-Fenster: Schreibe feine Formeln und kleine Anmerkungen mühelos auf jedem Display.
+
+ENDLOS-CANVAS & SEITEN-NOTIZBÜCHER
+• Dual-Modus: Wechsle nahtlos zwischen strukturierten Seiten zum Drucken und einem unbegrenzten Canvas für Mindmaps und Skizzen.
+• Unbegrenzte Ordner: Organisiere Fächer, Projekte und Notizen übersichtlich in verschachtelten Ordnern.
+• Dunkelmodus-Inversion: Invertiere Notizen, PDFs und Folien für augenschonendes Lernen bei Nacht.
+
+PDF-ANNOTATION & STUDY TAPE
+• Direkter PDF- & Bild-Import: Annotiere Skripte, Arbeitsblätter und Folien mit flexiblen Markierungen und Stempeln.
+• Study Tape Active Recall: Decke Formeln und Begriffe mit abziehbarem Tape ab und tippe sie zum Abfragen wieder frei.
+• Offener Export: Exportiere gestochen scharfe PDFs, hochauflösende PNGs, SVGs oder offene .sbn-Dateien.
+
+DATENSCHUTZ & VERSCHLÜSSELTE SYNC
+• 100 % Offline-fähig: Deine Daten bleiben lokal auf deinem Gerät — ohne Kontozwang, Werbung oder Tracker.
+• Zero-Knowledge-Sync: Optionale Ende-zu-Ende-verschlüsselte Synchronisation über deinen eigenen Nextcloud- oder WebDAV-Server.
+
+OPENNOTE PRO
+Basis-Handschrift, Seiten-Notizbücher, PDF-Annotation, Dunkelmodus und lokaler Speicher sind dauerhaft kostenlos. Mit Opennote Pro schaltest du Endlos-Canvas, Präzisions-Zeichentools, Study Tape, unbegrenzte Vorlagen und hochauflösenden Vektor-Export frei.
+
+• Pro Monatlich: 1,69 $ / Monat
+• Pro Jährlich: 9,99 $ / Jahr (50 % sparen — inkl. 7 Tage gratis testen)
+• Pro Student Jährlich: 4,99 $ / Jahr
+• Pro Lifetime: 23,99 $ einmalig
+
+Abos verlängern sich automatisch, sofern sie nicht mindestens 24 Stunden vor Ablauf gekündigt werden. Verwaltung jederzeit in den Store-Kontoeinstellungen.
+
+=== French (fr) [2478/4000] ===
+Écrivez naturellement, annotez vos PDF et tracez des schémas précis sur une toile vectorielle ultra-fluide à 120Hz. Opennote réunit écriture manuscrite, toile infinie et révision active dans une application locale, privée et sans publicité.
+
+Idéal pour les cours, manuels PDF, croquis d'ingénierie et démonstrations mathématiques, Opennote transforme votre tablette ou téléphone en cahier numérique sans distraction.
+
+ÉCRITURE 120HZ & DESSIN DE PRÉCISION
+• Encre vectorielle réactive : Stylo-plume, bille, crayon texturé et surligneur transparent qui ne ternit jamais le texte.
+• Gestes naturels : Gribouillez pour effacer et entourez pour sélectionner sans changer d'outil.
+• Suite de dessin technique : Règle, rapporteur, reconnaissance de formes, magnétisme sur grille et modèles isométriques, millimétrés, hexagonaux et Cornell.
+• Fenêtre de zoom : Écrivez des équations fines et précises sur n'importe quel écran.
+
+TOILE INFINIE & CAHIERS PAGINÉS
+• Double mode : Passez d'un cahier paginé prêt à imprimer à une toile infinie pour vos cartes mentales et diagrammes.
+• Dossiers illimités : Classez vos cours et projets dans une arborescence claire.
+• Inversion en mode sombre : Inversez vos notes, PDF et diapositives pour étudier tard le soir sans fatigue visuelle.
+
+ANNOTATION PDF & RUBAN D'ÉTUDE
+• Import PDF et images : Annotez cours, polycopiés et schémas avec poignées fluides de déplacement et rotation.
+• Ruban d'Étude (Study Tape) : Masquez les termes clés et touchez pour les révéler lors de vos révisions.
+• Export ouvert : Exportez en PDF vectoriel, PNG haute résolution, SVG ou format ouvert .sbn.
+
+CONFIDENTIALITÉ & SYNCHRO CHIFFRÉE
+• 100 % hors ligne : Vos notes restent sur votre appareil, sans compte obligatoire, sans pub et sans traceurs.
+• Synchronisation zéro-connaissance : Synchro optionnelle chiffrée de bout en bout via votre propre serveur Nextcloud ou WebDAV.
+
+OPENNOTE PRO
+L'écriture de base, les cahiers paginés, l'annotation PDF, le mode sombre et le stockage local sont gratuits à vie. Passez à Opennote Pro pour débloquer la Toile Infinie, les Outils de Précision, le Ruban d'Étude, les modèles illimités et l'export haute résolution.
+
+• Pro Mensuel : 1,69 $ / mois
+• Pro Annuel : 9,99 $ / an (Économisez 50 % — essai gratuit 7 jours)
+• Pro Étudiant Annuel : 4,99 $ / an
+• Pro À vie : 23,99 $ paiement unique
+
+Abonnement à renouvellement automatique, résiliable à tout moment au moins 24 h avant l'échéance dans les réglages de votre compte.
+
+=== Italian (it) [2500/4000] ===
+Scrivi in modo naturale, annota PDF e traccia diagrammi precisi su una tela vettoriale fulminea a 120Hz. Opennote unisce scrittura a mano fluida, tela infinita e studio attivo — locale, privato e completamente senza pubblicità.
+
+Ideale per appunti universitari, libri PDF, schizzi tecnici ed equazioni, Opennote trasforma il tuo tablet o telefono in un quaderno digitale senza distrazioni.
+
+SCRITTURA 120HZ E DISEGNO DI PRECISIONE
+• Inchiostro vettoriale reattivo: Stilografica, penna a sfera, matita realistica ed evidenziatore che non sbiadisce mai il testo.
+• Gesti intuitivi: Scarabocchia per cancellare e cerchia per selezionare senza interrompere il flusso.
+• Suite tecnica: Righello, goniometro, riconoscimento forme, aggancio alla griglia e modelli isometrici, millimetrati, esagonali e Cornell.
+• Finestra di zoom: Scrivi equazioni e note minute con precisione su qualsiasi schermo.
+
+TELA INFINITA E QUADERNI IMPAGINATI
+• Doppia modalità: Passa dai quaderni impaginati pronti per la stampa a una tela infinita per mappe mentali e schemi.
+• Cartelle illimitate: Organizza corsi e progetti in gerarchie ordinate con accesso rapido alle note recenti.
+• Modalità scura intelligente: Inverti note, PDF e slide per studiare di sera senza affaticare gli occhi.
+
+ANNOTAZIONE PDF E NASTRO DI STUDIO
+• Importazione PDF e immagini: Annota dispense e schede con spostamento, ridimensionamento e rotazione fluidi.
+• Nastro di Studio (Study Tape): Copri formule e definizioni chiave e tocca per rivelarle durante il ripasso.
+• Esportazione aperta: Condividi PDF nitidi, PNG ad alta risoluzione, SVG o file aperti .sbn.
+
+PRIVACY LOCALE E SINCRONIZZAZIONE CIFRATA
+• 100% offline: I tuoi appunti restano sul dispositivo, senza account obbligatorio, pubblicità o tracciamento.
+• Sincronizzazione zero-knowledge: Sincronizzazione opzionale cifrata end-to-end tramite il tuo server Nextcloud o WebDAV.
+
+OPENNOTE PRO
+Scrittura di base, quaderni impaginati, annotazione PDF, modalità scura e archiviazione locale sono gratis per sempre. Passa a Opennote Pro per sbloccare Tela Infinita, Strumenti di Precisione, Nastro di Studio, modelli illimitati ed esportazione vettoriale ad alta risoluzione.
+
+• Pro Mensile: 1,69 $ / mese
+• Pro Annuale: 9,99 $ / anno (Risparmia il 50% — prova gratuita di 7 giorni)
+• Pro Studenti Annuale: 4,99 $ / anno
+• Pro A vita: 23,99 $ pagamento unico
+
+Gli abbonamenti si rinnovano automaticamente salvo disdetta almeno 24 ore prima della scadenza nelle impostazioni del tuo account.
+
+=== Vietnamese (vi) [2304/4000] ===
+Viết tay tự nhiên, chú thích PDF và vẽ sơ đồ kỹ thuật chuẩn xác trên bảng vector 120Hz siêu mượt. Opennote kết hợp ghi chú viết tay, bảng vô cực và công cụ ôn tập chủ động — lưu cục bộ, riêng tư và hoàn toàn không quảng cáo.
+
+Dù bạn ghi bài giảng đại học, đánh dấu giáo trình PDF, phác thảo bản vẽ hay giải toán, Opennote biến máy tính bảng và điện thoại thành cuốn sổ kỹ thuật số tập trung tuyệt đối.
+
+VIẾT TAY 120HZ & VẼ KỸ THUẬT CHUẨN XÁC
+• Mực vector siêu nhạy: Bút máy, bút bi, bút chì đổ bóng và bút dạ quang chuẩn xác không làm mờ chữ khi tô chồng.
+• Cử chỉ tự nhiên: Gạch xoá nhanh và khoanh tròn để chọn ngay lập tức.
+• Bộ công cụ kỹ thuật: Thước kẻ, thước đo góc, nhận diện hình học, bắt lưới cùng mẫu giấy isometric, milimet, lục giác và Cornell.
+• Cửa sổ phóng to: Viết công thức nhỏ và ghi chú chi tiết dễ dàng trên mọi màn hình.
+
+BẢNG VÔ CỰC & SỔ PHÂN TRANG
+• Hai chế độ linh hoạt: Chuyển đổi mượt mà giữa sổ phân trang (tiện in ấn) và bảng vô cực cho sơ đồ tư duy, hệ thống.
+• Thư mục không giới hạn: Sắp xếp môn học và dự án gọn gàng theo nhiều cấp thư mục.
+• Chế độ tối thông minh: Đảo màu ghi chú, PDF và slide bài giảng giúp học ban đêm dịu mắt.
+
+CHÚ THÍCH PDF & BĂNG HỌC TẬP
+• Nhập PDF & hình ảnh nhanh: Ghi chú trực tiếp lên giáo trình, đề cương và chèn sơ đồ linh hoạt.
+• Băng Học Tập (Study Tape): Che công thức, định nghĩa quan trọng rồi chạm để mở khi tự kiểm tra trước kỳ thi.
+• Xuất tệp mở: Xuất PDF sắc nét, PNG độ phân giải cao, SVG hoặc tệp chuẩn mở .sbn.
+
+RIÊNG TƯ CỤC BỘ & ĐỒNG BỘ MÃ HOÁ
+• Hoạt động 100% ngoại tuyến: Dữ liệu nằm trên thiết bị của bạn, không bắt buộc tài khoản, không quảng cáo hay theo dõi.
+• Đồng bộ mã hoá đầu cuối: Tuỳ chọn đồng bộ qua máy chủ Nextcloud hoặc WebDAV riêng với mã hoá AES trên thiết bị.
+
+OPENNOTE PRO
+Ghi chú viết tay cốt lõi, sổ phân trang, chú thích PDF, chế độ tối và lưu cục bộ miễn phí mãi mãi. Nâng cấp Opennote Pro để mở khoá Bảng Vô Cực, Bộ Vẽ Kỹ Thuật, Băng Học Tập, mẫu tuỳ chỉnh không giới hạn và xuất vector chất lượng cao.
+
+• Pro Tháng: $1.69 / tháng
+• Pro Năm: $9.99 / năm (Tiết kiệm 50% — tặng 7 ngày dùng thử miễn phí)
+• Pro Sinh viên Năm: $4.99 / năm
+• Pro Trọn đời: $23.99 thanh toán một lần
+
+Gói đăng ký tự động gia hạn trừ khi huỷ ít nhất 24 giờ trước khi kết thúc chu kỳ trong cài đặt tài khoản cửa hàng ứng dụng.
+
+=== Russian (ru) [2344/4000] ===
+Пишите естественно от руки, аннотируйте PDF и создавайте точные схемы на сверхбыстром векторном холсте 120 Гц. Opennote объединяет плавный рукописный ввод, бесконечный холст и инструменты активного запоминания — локально, приватно и без рекламы.
+
+Конспекты лекций, учебники PDF, инженерные чертежи и математические выкладки — Opennote превращает планшет или смартфон в удобную цифровую тетрадь.
+
+РУКОПИСЬ 120 ГЦ И ТОЧНОЕ ЧЕРЧЕНИЕ
+• Отзывчивые векторные чернила: Перьевая и шариковая ручка, карандаш и настоящий маркер, который не замутняет текст при наложении.
+• Естественные жесты: Зачёркивание для стирания и обводка для мгновенного выделения.
+• Инженерный набор: Линейка, транспортир, распознавание фигур, привязка к сетке, а также изометрическая, миллиметровая, гексагональная и Корнелл-разметка.
+• Окно масштабирования: Удобно записывайте мелкие формулы на любом экране.
+
+БЕСКОНЕЧНЫЙ ХОЛСТ И СТРАНИЧНЫЕ ТЕТРАДИ
+• Два режима: Переключайтесь между страничными тетрадями для печати и бесконечным холстом для интеллект-карт и схем.
+• Неограниченные папки: Организуйте предметы и проекты в удобной иерархии.
+• Умная тёмная тема: Инверсия заметок, PDF и слайдов для комфортной учёбы ночью.
+
+АННОТАЦИИ PDF И ЛЕНТА STUDY TAPE
+• Импорт PDF и изображений: Добавляйте пометки в учебники, презентации и рабочие листы.
+• Study Tape: Закрывайте важные формулы и термины съёмной лентой и открывайте касанием при подготовке к экзаменам.
+• Открытый экспорт: Экспортируйте чёткие PDF, PNG высокого разрешения, SVG или открытые файлы .sbn.
+
+ЛОКАЛЬНАЯ ПРИВАТНОСТЬ И ШИФРОВАННАЯ СИНХРОНИЗАЦИЯ
+• 100% офлайн: Заметки хранятся на вашем устройстве — без обязательного аккаунта, рекламы и трекеров.
+• Zero-knowledge синхронизация: Опциональная сквозная шифрованная синхронизация через собственный сервер Nextcloud или WebDAV.
+
+OPENNOTE PRO
+Базовое письмо, страничные тетради, аннотации PDF, тёмная тема и локальное хранение бесплатны навсегда. Opennote Pro открывает Бесконечный холст, Инструменты черчения, Study Tape, безлимитные шаблоны и векторный экспорт высокого разрешения.
+
+• Pro Месяц: $1.69 / мес.
+• Pro Год: $9.99 / год (Выгода 50% — 7 дней бесплатно)
+• Pro Студенческий год: $4.99 / год
+• Pro Навсегда: $23.99 разовый платёж
+
+Подписка продлевается автоматически, если не отменить её минимум за 24 часа до конца периода в настройках аккаунта магазина.

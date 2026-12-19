@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
 
 import 'dart:async';
@@ -8,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
 import 'package:saber/components/home/floating_selection_dock.dart';
 import 'package:saber/components/home/grid_folders.dart';
+import 'package:saber/components/home/home_studio_ergonomics.dart';
 import 'package:saber/components/home/masonry_files.dart';
 import 'package:saber/components/home/new_note_button.dart';
 import 'package:saber/components/home/no_files.dart';
@@ -161,9 +163,18 @@ class _BrowsePageState extends State<BrowsePage> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.of(context);
-    final platform = Theme.of(context).platform;
-    final crossAxisCount = MediaQuery.sizeOf(context).width ~/ 300 + 1;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final platform = theme.platform;
+    final isCupertino = platform.isCupertino;
+    final width = MediaQuery.sizeOf(context).width;
+    final crossAxisCount = HomeStudioErgonomics.gridColumnsForWidth(width);
+    final folderCrossAxisCount = HomeStudioErgonomics.folderColumnsForWidth(
+      width,
+    );
+    final horizontalPadding = HomeStudioErgonomics.horizontalPaddingForWidth(
+      width,
+    );
     final isStudioMode = stows.opennoteUiMode.value;
     final resolvedBanner =
         widget.topBanner ?? widget.proBannerBuilder?.call(context);
@@ -178,25 +189,28 @@ class _BrowsePageState extends State<BrowsePage> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: RefreshIndicator(
+            child: RefreshIndicator.adaptive(
               onRefresh: () => Future.wait([
                 findChildrenOfPath(),
                 Future.delayed(const Duration(milliseconds: 500)),
               ]),
               child: CustomScrollView(
+                physics: HomeStudioErgonomics.scrollPhysicsFor(platform),
                 slivers: [
                   SliverAppBar(
                     collapsedHeight: 56,
-                    expandedHeight: 84,
+                    expandedHeight: isCupertino ? 104 : 92,
                     pinned: true,
-                    scrolledUnderElevation: 0.5,
+                    stretch: isCupertino,
+                    scrolledUnderElevation: 0,
+                    backgroundColor: theme.scaffoldBackgroundColor.withValues(
+                      alpha: 0.94,
+                    ),
                     surfaceTintColor: Colors.transparent,
                     shape: Border(
-                      bottom: BorderSide(
-                        color: colorScheme.outlineVariant.withValues(
-                          alpha: 0.25,
-                        ),
-                        width: 1,
+                      bottom: HomeStudioErgonomics.cardHairlineBorder(
+                        colorScheme,
+                        alpha: 0.34,
                       ),
                     ),
                     flexibleSpace: FlexibleSpaceBar(
@@ -205,22 +219,33 @@ class _BrowsePageState extends State<BrowsePage> {
                         style: TextStyle(
                           color: colorScheme.onSurface,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: -0.4,
+                          letterSpacing: -0.65,
                         ),
                       ),
                       centerTitle: false,
-                      titlePadding: const EdgeInsetsDirectional.only(
-                        start: 20,
-                        bottom: 12,
+                      titlePadding: EdgeInsetsDirectional.only(
+                        start: horizontalPadding,
+                        bottom: 13,
                       ),
                     ),
-                    actions: const [SyncingButton(), SizedBox(width: 6)],
+                    actions: const [SyncingButton(), SizedBox(width: 8)],
                   ),
                   if (resolvedBanner != null)
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
-                        child: resolvedBanner,
+                        padding: EdgeInsets.fromLTRB(
+                          horizontalPadding,
+                          14,
+                          horizontalPadding,
+                          4,
+                        ),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 720),
+                            child: resolvedBanner,
+                          ),
+                        ),
                       ),
                     ),
                   SliverToBoxAdapter(
@@ -239,12 +264,15 @@ class _BrowsePageState extends State<BrowsePage> {
                     ),
                   ),
                   SliverToBoxAdapter(
-                    child: QuickTemplateStrip(
-                      createPath: path,
-                      compact: true,
-                      showHeader: false,
-                      onCreateTemplate: widget.onCreateTemplate,
-                      onProTemplateTap: widget.onProTemplateTap,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: QuickTemplateStrip(
+                        createPath: path,
+                        compact: true,
+                        showHeader: false,
+                        onCreateTemplate: widget.onCreateTemplate,
+                        onProTemplateTap: widget.onProTemplateTap,
+                      ),
                     ),
                   ),
                   const SliverPadding(padding: EdgeInsets.only(top: 6)),
@@ -259,7 +287,7 @@ class _BrowsePageState extends State<BrowsePage> {
                   GridFolders(
                     isAtRoot: path?.isEmpty ?? true,
                     currentPath: path,
-                    crossAxisCount: crossAxisCount,
+                    crossAxisCount: folderCrossAxisCount,
                     onTap: onDirectoryTap,
                     onItemMoved: (item, target) => findChildrenOfPath(),
                     createFolder: createFolder,
@@ -288,39 +316,46 @@ class _BrowsePageState extends State<BrowsePage> {
                   if (children == null) ...[
                     // loading
                   ] else if (isStudioMode) ...[
-                    SliverToBoxAdapter(
-                      child: NotebookShelf(
-                        directory: path,
-                        notes: {
-                          ...fullFilePaths,
-                          ..._pendingNotes.where(
-                            (note) => path == null
-                                ? !note.substring(1).contains('/')
-                                : note.startsWith('$path/'),
-                          ),
-                        }.toList(),
-                        folders: const [],
-                        onOpenNote: (note) =>
-                            context.push(RoutePaths.editFilePath(note)),
-                        onOpenFolder: onDirectoryTap,
-                        onMoveItem: (item, target) => findChildrenOfPath(),
-                        onDeleteNote: (note) => findChildrenOfPath(),
-                        onRenameNote: (oldPath, newName) =>
-                            findChildrenOfPath(),
-                        onCreateNote: (note) {
-                          setState(() => _pendingNotes.add(note));
-                          context.push(RoutePaths.editFilePath(note));
-                        },
+                    SliverSafeArea(
+                      top: false,
+                      minimum: const EdgeInsets.only(bottom: 96),
+                      sliver: SliverToBoxAdapter(
+                        child: NotebookShelf(
+                          directory: path,
+                          notes: {
+                            ...fullFilePaths,
+                            ..._pendingNotes.where(
+                              (note) => path == null
+                                  ? !note.substring(1).contains('/')
+                                  : note.startsWith('$path/'),
+                            ),
+                          }.toList(),
+                          folders: const [],
+                          onOpenNote: (note) =>
+                              context.push(RoutePaths.editFilePath(note)),
+                          onOpenFolder: onDirectoryTap,
+                          onMoveItem: (item, target) => findChildrenOfPath(),
+                          onDeleteNote: (note) => findChildrenOfPath(),
+                          onRenameNote: (oldPath, newName) =>
+                              findChildrenOfPath(),
+                          onCreateNote: (note) {
+                            setState(() => _pendingNotes.add(note));
+                            context.push(RoutePaths.editFilePath(note));
+                          },
+                        ),
                       ),
                     ),
                   ] else if (children!.isEmpty) ...[
-                    const SliverSafeArea(
-                      sliver: SliverToBoxAdapter(child: NoFiles()),
+                    SliverSafeArea(
+                      top: false,
+                      sliver: SliverToBoxAdapter(
+                        child: NoFiles(currentPath: path),
+                      ),
                     ),
                   ] else ...[
                     SliverSafeArea(
                       top: false,
-                      minimum: const EdgeInsets.only(top: 8, bottom: 70),
+                      minimum: const EdgeInsets.only(top: 8, bottom: 96),
                       sliver: MasonryFiles(
                         crossAxisCount: crossAxisCount,
                         files: fullFilePaths,
@@ -344,10 +379,7 @@ class _BrowsePageState extends State<BrowsePage> {
           ),
         ],
       ),
-      floatingActionButton: NewNoteButton(
-        cupertino: platform.isCupertino,
-        path: path,
-      ),
+      floatingActionButton: NewNoteButton(cupertino: isCupertino, path: path),
       bottomNavigationBar: selectedFiles.value.isEmpty
           ? null
           : FloatingSelectionDock(

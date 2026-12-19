@@ -76,6 +76,7 @@ extension CanvasGestureTransformCoordinator on CanvasGestureDetectorState {
 
   void _scheduleSnapZoomIfNeeded() {
     _snapZoomTimer?.cancel();
+    if (zoomLockedValue != null) return;
     if (_isGestureActive || _pointerPositions.isNotEmpty) return;
 
     final scale = widget._transformationController.value.maxScale2D;
@@ -134,18 +135,30 @@ extension CanvasGestureTransformCoordinator on CanvasGestureDetectorState {
     widget.onInteractionEnd?.call(details);
   }
 
+  bool _resolveHandScrollMode(BuildContext context) =>
+      widget.isHandScrollMode ??
+      context.findAncestorStateOfType<EditorState>()?.isHandScrollMode ??
+      false;
+
+  bool _resolveReadOnly(BuildContext context) =>
+      widget.readOnly ??
+      context.findAncestorStateOfType<EditorState>()?.isReadOnly ??
+      false;
+
   Widget _buildInteractiveViewer(BoxConstraints containerBounds) {
     this.containerBounds = containerBounds;
     final effectiveMinScale = CanvasGestureDetector.minScaleFor(
       isInfiniteCanvas: widget.isInfiniteCanvas,
     );
+    final effectiveHandScrollMode = _resolveHandScrollMode(context);
 
     return InteractiveCanvasViewer.builder(
       palmEngine: _palmEngine,
       expandWidth: widget.isInfiniteCanvas,
       minScale: zoomLockedValue ?? effectiveMinScale,
       maxScale: zoomLockedValue ?? CanvasGestureDetector.kMaxScale,
-      panEnabled: !singleFingerPanLock,
+      scaleEnabled: zoomLockedValue == null,
+      panEnabled: effectiveHandScrollMode || !singleFingerPanLock,
       panAxis: axisAlignedPanLock ? PanAxis.aligned : PanAxis.free,
       interactionEndFrictionCoefficient: 0.3,
       boundaryMargin: const EdgeInsets.all(double.infinity),
@@ -175,56 +188,83 @@ extension CanvasGestureTransformCoordinator on CanvasGestureDetectorState {
 
   Widget _buildHudOverlay() => Positioned.fill(
     child: RepaintBoundary(
-      child: CanvasHud(
-        transformationController: widget._transformationController,
-        zoomLock: zoomLockedValue != null,
-        setZoomLock: (bool zoomLock) => _updateState(() {
-          zoomLockedValue = zoomLock
-              ? widget._transformationController.value.maxScale2D
-              : null;
-          stows.lastZoomLock.value = zoomLock;
-        }),
-        resetZoom: zoomLockedValue != null ? null : resetZoom,
-        singleFingerPanLock: singleFingerPanLock,
-        setSingleFingerPanLock: (bool locked) => _updateState(() {
-          singleFingerPanLock = locked;
-          stows.lastSingleFingerPanLock.value = locked;
-        }),
-        axisAlignedPanLock: axisAlignedPanLock,
-        setAxisAlignedPanLock: (bool locked) => _updateState(() {
-          axisAlignedPanLock = locked;
-          stows.lastAxisAlignedPanLock.value = locked;
-        }),
-        showProtractor: showProtractor,
-        setShowProtractor: (bool visible) => _updateState(() {
-          showProtractor = visible;
-        }),
-        bookmarked: widget.bookmarked,
-        onToggleBookmarked: widget.onToggleBookmarked,
-        hasTape: widget.hasTape,
-        onRevealAllTape: widget.onRevealAllTape,
-        onConcealAllTape: widget.onConcealAllTape,
-        isInfiniteCanvas: widget.isInfiniteCanvas,
-        onFitContent: widget.onFitContent,
+      child: ValueListenableBuilder<ToolId>(
+        valueListenable: stows.lastTool,
+        builder: (context, lastTool, _) {
+          final editorState = context.findAncestorStateOfType<EditorState>();
+          final activeToolId = editorState?.currentTool.toolId ?? lastTool;
+          final effectiveIsDrafting =
+              widget.isDrafting ??
+              CanvasGestureDetector.isDraftingToolId(activeToolId);
+          return CanvasHud(
+            transformationController: widget._transformationController,
+            zoomLock: zoomLockedValue != null,
+            setZoomLock: (bool zoomLock) => _updateState(() {
+              zoomLockedValue = zoomLock ? _safeCurrentScale() : null;
+              if (zoomLock) {
+                _snapZoomTimer?.cancel();
+              }
+              stows.lastZoomLock.value = zoomLock;
+            }),
+            resetZoom: zoomLockedValue != null ? null : resetZoom,
+            singleFingerPanLock: singleFingerPanLock,
+            setSingleFingerPanLock: (bool locked) => _updateState(() {
+              singleFingerPanLock = locked;
+              stows.lastSingleFingerPanLock.value = locked;
+              if (locked && (editorState?.isHandScrollMode ?? false)) {
+                editorState!.setHandScrollMode(false);
+              }
+            }),
+            axisAlignedPanLock: axisAlignedPanLock,
+            setAxisAlignedPanLock: (bool locked) => _updateState(() {
+              axisAlignedPanLock = locked;
+              stows.lastAxisAlignedPanLock.value = locked;
+            }),
+            showProtractor: showProtractor,
+            setShowProtractor: (bool visible) => _updateState(() {
+              showProtractor = visible;
+            }),
+            bookmarked: widget.bookmarked,
+            onToggleBookmarked: widget.onToggleBookmarked,
+            isDrafting: effectiveIsDrafting,
+            hasTape: widget.hasTape,
+            onRevealAllTape: widget.onRevealAllTape,
+            onConcealAllTape: widget.onConcealAllTape,
+            isInfiniteCanvas: widget.isInfiniteCanvas,
+            onFitContent: widget.onFitContent,
+            isHandScrollMode: _resolveHandScrollMode(context),
+            readOnly: _resolveReadOnly(context),
+          );
+        },
       ),
     ),
   );
 
-  Widget _buildFloatingLayersOverlay() => Positioned(
-    bottom: 24,
-    left: 16,
-    child: ValueListenableBuilder<bool>(
-      valueListenable: stows.showFloatingLayersHud,
-      builder: (context, show, _) {
-        if (!show) return const SizedBox.shrink();
-        return FloatingLayersOverlay(
-          page: widget.activePage,
-          onChanged: () {
-            widget.activePage?.redrawStrokes();
-            widget.onLayersChanged?.call();
-          },
-        );
-      },
-    ),
-  );
+  Widget _buildFloatingLayersOverlay() {
+    final safePadding = MediaQuery.paddingOf(context);
+    final systemGestureInsets = MediaQuery.systemGestureInsetsOf(context);
+    final bottomInset = max(safePadding.bottom, systemGestureInsets.bottom);
+    final leftInset = max(safePadding.left, systemGestureInsets.left);
+    final bottom = bottomInset > 0 ? bottomInset + 16.0 : 24.0;
+    final left = leftInset > 0 ? leftInset + 8.0 : 16.0;
+
+    return Positioned(
+      bottom: bottom,
+      left: left,
+      child: ValueListenableBuilder<bool>(
+        valueListenable: stows.showFloatingLayersHud,
+        builder: (context, show, _) {
+          if (!show) return const SizedBox.shrink();
+          return FloatingLayersOverlay(
+            page: widget.activePage,
+            readOnly: _resolveReadOnly(context),
+            onChanged: () {
+              widget.activePage?.redrawStrokes();
+              widget.onLayersChanged?.call();
+            },
+          );
+        },
+      ),
+    );
+  }
 }

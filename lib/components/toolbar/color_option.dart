@@ -1,4 +1,8 @@
+/// 🤖 Modified with Google Antigravity (editor-apple-calm)
+library;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class ColorOption extends StatelessWidget {
   const ColorOption({
@@ -29,7 +33,12 @@ class ColorOption extends StatelessWidget {
         padding: const .symmetric(horizontal: 4),
         child: InkWell(
           borderRadius: const .all(.circular(diameter / 2)),
-          onTap: enabled ? onTap : null,
+          onTap: enabled && onTap != null
+              ? () {
+                  HapticFeedback.selectionClick();
+                  onTap!();
+                }
+              : null,
           onLongPress: enabled ? onLongPress : null,
           onSecondaryTap: enabled ? onLongPress : null,
           child: Container(

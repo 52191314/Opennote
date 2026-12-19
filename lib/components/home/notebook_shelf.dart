@@ -1,15 +1,24 @@
 /// 🤖 Generated wholely or partially with Google Antigravity
 /// 🤖 Generated wholely or partially with Grok 4.7
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
 
+import 'dart:async';
+
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:saber/components/design_system/opennote_tokens.dart';
 import 'package:saber/components/home/delete_folder_button.dart';
 import 'package:saber/components/home/delete_note_button.dart';
+import 'package:saber/components/home/home_studio_ergonomics.dart';
 import 'package:saber/components/home/rename_folder_button.dart';
 import 'package:saber/components/home/rename_note_button.dart';
+import 'package:saber/components/theming/adaptive_alert_dialog.dart';
+import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/file_manager/item_drag_state.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/i18n/strings.g.dart';
 
 /// Notebooks as covers on a shelf.
@@ -88,19 +97,33 @@ class NotebookShelf extends StatelessWidget {
   }
 
   Future<void> _create(BuildContext context) async {
+    unawaited(AppleHaptics.light());
     final chosen = await showDialog<String>(
       context: context,
       builder: (context) => const _NewNotebookDialog(),
     );
     if (chosen == null || chosen.isEmpty) return;
+    unawaited(AppleHaptics.medium());
     onCreateNote(pathFor(chosen));
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = ColorScheme.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isCupertino = theme.platform.isCupertino;
+    final isDark = scheme.brightness == Brightness.dark;
+    final horizontalPadding = HomeStudioErgonomics.horizontalPaddingForWidth(
+      MediaQuery.sizeOf(context).width,
+    );
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      padding: EdgeInsets.fromLTRB(
+        horizontalPadding,
+        10,
+        horizontalPadding,
+        24,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -131,6 +154,7 @@ class NotebookShelf extends StatelessWidget {
                       return true;
                     },
                     onAcceptWithDetails: (details) async {
+                      unawaited(AppleHaptics.success());
                       final sourcePath = details.data;
                       final targetFolderPath = pathFor(folder);
                       final itemName = sourcePath.substring(
@@ -156,8 +180,10 @@ class NotebookShelf extends StatelessWidget {
                       return ActionChip(
                         key: ValueKey('shelf-folder-$folder'),
                         avatar: Icon(
-                          Icons.folder_rounded,
-                          size: 18,
+                          isCupertino
+                              ? CupertinoIcons.folder_fill
+                              : Icons.folder_rounded,
+                          size: 17,
                           color: scheme.primary,
                         ),
                         label: Row(
@@ -167,6 +193,7 @@ class NotebookShelf extends StatelessWidget {
                               folder,
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
+                                letterSpacing: -0.1,
                                 color: scheme.onSurface,
                               ),
                             ),
@@ -174,12 +201,22 @@ class NotebookShelf extends StatelessWidget {
                             PopupMenuButton<String>(
                               iconSize: 15,
                               padding: EdgeInsets.zero,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                side: HomeStudioErgonomics.cardHairlineBorder(
+                                  scheme,
+                                ),
+                              ),
                               icon: Icon(
-                                Icons.more_vert_rounded,
+                                isCupertino
+                                    ? CupertinoIcons.ellipsis
+                                    : Icons.more_vert_rounded,
                                 size: 15,
                                 color: scheme.onSurfaceVariant,
                               ),
+                              onOpened: () => unawaited(AppleHaptics.light()),
                               onSelected: (value) async {
+                                unawaited(AppleHaptics.selection());
                                 if (value == 'open') {
                                   onOpenFolder(folder);
                                 } else if (value == 'rename') {
@@ -205,13 +242,18 @@ class NotebookShelf extends StatelessWidget {
                                 }
                               },
                               itemBuilder: (context) => [
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: 'open',
                                   child: Row(
                                     children: [
-                                      Icon(Icons.folder_open_rounded, size: 18),
-                                      SizedBox(width: 10),
-                                      Text('Open Folder'),
+                                      Icon(
+                                        isCupertino
+                                            ? CupertinoIcons.folder_open
+                                            : Icons.folder_open_rounded,
+                                        size: 18,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      const Text('Open Folder'),
                                     ],
                                   ),
                                 ),
@@ -219,7 +261,12 @@ class NotebookShelf extends StatelessWidget {
                                   value: 'rename',
                                   child: Row(
                                     children: [
-                                      const Icon(Icons.edit_square, size: 18),
+                                      Icon(
+                                        isCupertino
+                                            ? CupertinoIcons.pencil
+                                            : Icons.edit_square,
+                                        size: 18,
+                                      ),
                                       const SizedBox(width: 10),
                                       Text(t.home.renameFolder.renameFolder),
                                     ],
@@ -230,7 +277,9 @@ class NotebookShelf extends StatelessWidget {
                                   child: Row(
                                     children: [
                                       Icon(
-                                        Icons.delete_forever_rounded,
+                                        isCupertino
+                                            ? CupertinoIcons.trash
+                                            : Icons.delete_forever_rounded,
                                         size: 18,
                                         color: scheme.error,
                                       ),
@@ -247,18 +296,18 @@ class NotebookShelf extends StatelessWidget {
                           ],
                         ),
                         backgroundColor: isHovered
-                            ? scheme.primary.withValues(alpha: 0.2)
-                            : scheme.secondaryContainer.withValues(alpha: 0.65),
-                        side: BorderSide(
-                          color: isHovered
-                              ? scheme.primary
-                              : scheme.outlineVariant.withValues(alpha: 0.5),
-                          width: isHovered ? 1.5 : 1.0,
-                        ),
+                            ? scheme.primary.withValues(alpha: 0.16)
+                            : OpennoteTokens.cardSurface(scheme.brightness),
+                        side: isHovered
+                            ? BorderSide(color: scheme.primary, width: 1.5)
+                            : HomeStudioErgonomics.cardHairlineBorder(scheme),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        onPressed: () => onOpenFolder(folder),
+                        onPressed: () {
+                          unawaited(AppleHaptics.selection());
+                          onOpenFolder(folder);
+                        },
                       );
                     },
                   ),
@@ -278,35 +327,36 @@ class NotebookShelf extends StatelessWidget {
                   title: _title(note),
                   color:
                       _coverColors[note.hashCode.abs() % _coverColors.length],
-                  onTap: () => onOpenNote(note),
+                  onTap: () {
+                    unawaited(AppleHaptics.light());
+                    onOpenNote(note);
+                  },
                   onDelete: () => onDeleteNote?.call(note),
                   onRename: () => onRenameNote?.call(note, note),
                 ),
               _NewNotebook(onTap: () => _create(context)),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Container(
-            height: 12,
+            height: 10,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [
-                  scheme.surfaceContainerHigh,
-                  scheme.surfaceContainerHighest,
-                ],
+                colors: isDark
+                    ? [const Color(0xFF282B33), const Color(0xFF1A1D24)]
+                    : [const Color(0xFFF3EFE6), const Color(0xFFE5DFD2)],
               ),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: scheme.outlineVariant.withValues(alpha: 0.7),
-                width: 1,
+              borderRadius: BorderRadius.circular(5),
+              border: Border.fromBorderSide(
+                HomeStudioErgonomics.cardHairlineBorder(scheme),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 6,
-                  offset: const Offset(0, 3),
+                  color: Colors.black.withValues(alpha: isDark ? 0.34 : 0.06),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
@@ -350,25 +400,39 @@ class _NotebookCover extends StatelessWidget {
 
   Widget _buildCoverContent(BuildContext context) {
     final theme = Theme.of(context);
-    final errorColor = theme.colorScheme.error;
+    final scheme = theme.colorScheme;
+    final errorColor = scheme.error;
+    final isCupertino = theme.platform.isCupertino;
 
     return SizedBox(
-      width: 104,
-      height: 138,
+      width: 106,
+      height: 142,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: color,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.lerp(color, Colors.white, 0.08)!,
+              color,
+              Color.lerp(color, Colors.black, 0.14)!,
+            ],
+          ),
           borderRadius: _bookRadius,
+          border: Border.all(
+            color: Colors.black.withValues(alpha: 0.14),
+            width: 0.5,
+          ),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x38000000),
-              blurRadius: 10,
-              offset: Offset(0, 5),
+              color: Color(0x2E000000),
+              blurRadius: 12,
+              offset: Offset(0, 6),
             ),
             BoxShadow(
-              color: Color(0x1F000000),
+              color: Color(0x14000000),
               blurRadius: 3,
-              offset: Offset(2, 2),
+              offset: Offset(1, 2),
             ),
           ],
         ),
@@ -388,23 +452,25 @@ class _NotebookCover extends StatelessWidget {
                   ),
                   gradient: LinearGradient(
                     colors: [
-                      Color(0x42000000),
-                      Color(0x1F000000),
-                      Color(0x28FFFFFF),
+                      Color(0x40000000),
+                      Color(0x18000000),
+                      Color(0x24FFFFFF),
                     ],
                   ),
                 ),
               ),
             ),
-            // Subtle right page-edge highlight
+            // Warm cream paper-edge stack on right
             const Positioned(
               right: 0,
-              top: 3,
-              bottom: 3,
-              width: 3,
+              top: 4,
+              bottom: 4,
+              width: 4,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Color(0x26FFFFFF),
+                  gradient: LinearGradient(
+                    colors: [Color(0xFFE6DEC9), Color(0xFFFAF6EE)],
+                  ),
                   borderRadius: BorderRadius.only(
                     topRight: Radius.circular(8),
                     bottomRight: Radius.circular(8),
@@ -412,21 +478,29 @@ class _NotebookCover extends StatelessWidget {
                 ),
               ),
             ),
+            // Subtle top specular highlight
+            const Positioned(
+              left: 12,
+              right: 6,
+              top: 0.5,
+              height: 0.5,
+              child: ColoredBox(color: Color(0x36FFFFFF)),
+            ),
             // Refined paper title label card
             Center(
               child: Container(
-                margin: const EdgeInsets.fromLTRB(18, 16, 10, 16),
+                margin: const EdgeInsets.fromLTRB(18, 18, 12, 16),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFDFBF7),
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(5),
                   border: Border.all(
                     color: const Color(0xFFDCD6CA),
-                    width: 0.8,
+                    width: 0.5,
                   ),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x22000000),
+                      color: Color(0x1F000000),
                       blurRadius: 4,
                       offset: Offset(0, 1.5),
                     ),
@@ -439,36 +513,45 @@ class _NotebookCover extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF2C2416),
-                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF28241E),
+                    letterSpacing: -0.1,
+                    height: 1.22,
                   ),
                 ),
               ),
             ),
             // Top-right 3-dots action menu button
             Positioned(
-              top: 4,
-              right: 4,
+              top: 5,
+              right: 6,
               child: Material(
                 color: Colors.transparent,
                 child: PopupMenuButton<String>(
-                  iconSize: 16,
+                  iconSize: 15,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 140),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: HomeStudioErgonomics.cardHairlineBorder(scheme),
+                  ),
+                  constraints: const BoxConstraints(minWidth: 156),
                   icon: Container(
-                    padding: const EdgeInsets.all(3),
+                    padding: const EdgeInsets.all(3.5),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.28),
+                      color: Colors.black.withValues(alpha: 0.26),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.more_vert_rounded,
-                      size: 14,
+                    child: Icon(
+                      isCupertino
+                          ? CupertinoIcons.ellipsis
+                          : Icons.more_vert_rounded,
+                      size: 13,
                       color: Colors.white,
                     ),
                   ),
+                  onOpened: () => unawaited(AppleHaptics.light()),
                   onSelected: (value) async {
+                    unawaited(AppleHaptics.selection());
                     if (value == 'open') {
                       onTap();
                     } else if (value == 'rename') {
@@ -486,13 +569,18 @@ class _NotebookCover extends StatelessWidget {
                     }
                   },
                   itemBuilder: (context) => [
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'open',
                       child: Row(
                         children: [
-                          Icon(Icons.launch_rounded, size: 18),
-                          SizedBox(width: 10),
-                          Text('Open Notebook'),
+                          Icon(
+                            isCupertino
+                                ? CupertinoIcons.book
+                                : Icons.launch_rounded,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 10),
+                          const Text('Open Notebook'),
                         ],
                       ),
                     ),
@@ -500,7 +588,12 @@ class _NotebookCover extends StatelessWidget {
                       value: 'rename',
                       child: Row(
                         children: [
-                          const Icon(Icons.edit_square, size: 18),
+                          Icon(
+                            isCupertino
+                                ? CupertinoIcons.pencil
+                                : Icons.edit_square,
+                            size: 18,
+                          ),
                           const SizedBox(width: 10),
                           Text(t.home.renameNote.renameNote),
                         ],
@@ -511,7 +604,9 @@ class _NotebookCover extends StatelessWidget {
                       child: Row(
                         children: [
                           Icon(
-                            Icons.delete_forever_rounded,
+                            isCupertino
+                                ? CupertinoIcons.trash
+                                : Icons.delete_forever_rounded,
                             size: 18,
                             color: errorColor,
                           ),
@@ -535,24 +630,32 @@ class _NotebookCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bookWidget = InkWell(
-      onTap: onTap,
-      borderRadius: _bookRadius,
-      child: _buildCoverContent(context),
+    final platform = Theme.of(context).platform;
+    final bookWidget = TactilePressScale(
+      pressedScale: 0.96,
+      child: InkWell(
+        onTap: onTap,
+        splashFactory: HomeStudioErgonomics.splashFactoryFor(platform),
+        borderRadius: _bookRadius,
+        child: _buildCoverContent(context),
+      ),
     );
 
     final feedbackWidget = Material(
       color: Colors.transparent,
       elevation: 8,
       borderRadius: _bookRadius,
-      child: Transform.scale(scale: 0.9, child: _buildCoverContent(context)),
+      child: Transform.scale(scale: 0.92, child: _buildCoverContent(context)),
     );
 
     return RepaintBoundary(
       child: LongPressDraggable<String>(
         data: filePath,
-        delay: const Duration(milliseconds: 200),
-        onDragStarted: () => ItemDragState.startDrag(filePath),
+        delay: const Duration(milliseconds: 220),
+        onDragStarted: () {
+          unawaited(AppleHaptics.medium());
+          ItemDragState.startDrag(filePath);
+        },
         onDragEnd: (_) => ItemDragState.endDrag(),
         onDraggableCanceled: (_, _) => ItemDragState.endDrag(),
         onDragCompleted: () => ItemDragState.endDrag(),
@@ -584,24 +687,42 @@ class _NewNotebookDialogState extends State<_NewNotebookDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    final isCupertino = Theme.of(context).platform.isCupertino;
+    return AdaptiveAlertDialog(
       title: Text(t.home.shelf.newNotebook),
-      content: TextField(
-        key: const ValueKey('shelf-notebook-name'),
-        controller: _name,
-        autofocus: true,
-        decoration: InputDecoration(hintText: t.home.shelf.notebookName),
-        onSubmitted: (_) => _submit(),
+      content: Padding(
+        padding: EdgeInsets.only(top: isCupertino ? 10 : 0),
+        child: isCupertino
+            ? CupertinoTextField(
+                key: const ValueKey('shelf-notebook-name'),
+                controller: _name,
+                autofocus: true,
+                placeholder: t.home.shelf.notebookName,
+                clearButtonMode: OverlayVisibilityMode.editing,
+                onSubmitted: (_) => _submit(),
+              )
+            : TextField(
+                key: const ValueKey('shelf-notebook-name'),
+                controller: _name,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: t.home.shelf.notebookName,
+                ),
+                onSubmitted: (_) => _submit(),
+              ),
       ),
       actions: [
-        TextButton(
+        CupertinoDialogAction(
           onPressed: () => Navigator.pop(context),
           child: Text(t.common.cancel),
         ),
-        TextButton(
-          key: const ValueKey('shelf-create-confirm'),
+        CupertinoDialogAction(
+          isDefaultAction: true,
           onPressed: _submit,
-          child: Text(t.home.newFolder.create),
+          child: Text(
+            t.home.newFolder.create,
+            key: const ValueKey('shelf-create-confirm'),
+          ),
         ),
       ],
     );
@@ -622,46 +743,66 @@ class _NewNotebook extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = ColorScheme.of(context);
-    return InkWell(
-      key: const ValueKey('shelf-new-notebook'),
-      onTap: onTap,
-      borderRadius: _bookRadius,
-      child: SizedBox(
-        width: 104,
-        height: 138,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerLow.withValues(alpha: 0.7),
-            borderRadius: _bookRadius,
-            border: Border.all(color: scheme.outlineVariant, width: 1.2),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.add_rounded, color: scheme.primary, size: 20),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final platform = theme.platform;
+    final isCupertino = platform.isCupertino;
+
+    return TactilePressScale(
+      pressedScale: 0.96,
+      child: InkWell(
+        key: const ValueKey('shelf-new-notebook'),
+        onTap: onTap,
+        splashFactory: HomeStudioErgonomics.splashFactoryFor(platform),
+        borderRadius: _bookRadius,
+        child: SizedBox(
+          width: 106,
+          height: 142,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: OpennoteTokens.cardSurface(
+                scheme.brightness,
+              ).withValues(alpha: 0.85),
+              borderRadius: _bookRadius,
+              border: Border.fromBorderSide(
+                HomeStudioErgonomics.cardHairlineBorder(scheme, alpha: 0.85),
               ),
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Text(
-                  t.home.shelf.newNotebook,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurfaceVariant,
+              boxShadow: HomeStudioErgonomics.paperCardShadow(
+                scheme.brightness,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    isCupertino ? CupertinoIcons.add : Icons.add_rounded,
+                    color: scheme.primary,
+                    size: 20,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    t.home.shelf.newNotebook,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.1,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

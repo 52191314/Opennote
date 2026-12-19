@@ -1,5 +1,6 @@
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Google Antigravity
 library;
 
 import 'dart:convert';
@@ -288,16 +289,16 @@ void main() {
       pbxprojContent = pbxprojFile.readAsStringSync();
     });
 
-    test('sets IPHONEOS_DEPLOYMENT_TARGET to 14.0 across configurations', () {
+    test('sets IPHONEOS_DEPLOYMENT_TARGET to 15.0 across configurations', () {
       final targetMatches = RegExp(
-        r'IPHONEOS_DEPLOYMENT_TARGET\s*=\s*14\.0;',
+        r'IPHONEOS_DEPLOYMENT_TARGET\s*=\s*15\.0;',
       ).allMatches(pbxprojContent);
 
       expect(
         targetMatches.length,
         greaterThanOrEqualTo(3),
         reason:
-            'IPHONEOS_DEPLOYMENT_TARGET must be set to 14.0 in Debug, Release, and Profile',
+            'IPHONEOS_DEPLOYMENT_TARGET must be set to 15.0 in Debug, Release, and Profile',
       );
     });
 

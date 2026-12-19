@@ -1,0 +1,4 @@
+• Cải tiến thanh HUD trái & thanh công cụ dọc: tránh vùng vuốt Android, chống chạm nhầm lem mực
+• Sửa đủ 7 nút nhanh: khóa Zoom, kéo 1 ngón & theo trục, thước đo góc vẽ xuyên qua, bắt lưới/góc/ISO trực tiếp
+• Giao diện Studio mới, hướng dẫn 4 bước & Opennote Pro hỗ trợ Google Play Billing
+• Canvas vô hạn mượt hơn, nâng cấp bảng Lớp, sửa lỗi SVG, Trình chiếu, xuất PDF/PNG & đồng bộ

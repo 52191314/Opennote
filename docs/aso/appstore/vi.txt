@@ -1,0 +1,69 @@
+LOCALE: vi
+ASC_LOCALE: Vietnamese
+=== NAME ===
+Opennote: Ghi chú viết tay
+=== SUBTITLE ===
+Chú thích PDF, canvas vô hạn
+=== PROMOTIONAL_TEXT ===
+Viết tự nhiên bằng Apple Pencil trên canvas vô hạn yên tĩnh. Riêng tư, dùng ngoại tuyến, không cần tài khoản. Dùng thử Opennote Pro miễn phí 7 ngày, hủy bất cứ lúc nào.
+=== KEYWORDS ===
+sổ tay,bút cảm ứng,học tập,thẻ nhớ,sơ đồ,toán,cornell,phác thảo,riêng tư
+=== DESCRIPTION ===
+Opennote là cuốn sổ tay yên tĩnh và riêng tư, dành cho cách bạn thật sự suy nghĩ: một cây bút trên tay và thật nhiều không gian để ý tưởng lan tỏa.
+
+VIẾT TỰ NHIÊN VỚI APPLE PENCIL
+• Nét mực vector luôn sắc nét ở mọi mức thu phóng
+• Bút viết, bút dạ quang và tẩy, cùng tính năng vẽ nguệch ngoạc để xóa nhanh
+• Nét vẽ mượt mà 120Hz với ProMotion trên iPad Pro và iPhone Pro được hỗ trợ
+• Hỗ trợ Apple Pencil Pro bóp để mở bảng chọn nhanh, chạm hai lần đổi công cụ và xem trước khi di bút trên iPad tương thích
+• Cửa sổ thu phóng giúp viết chữ nhỏ chính xác mà không đứt mạch
+
+CANVAS VÔ HẠN HOẶC TRANG GỌN GÀNG
+• Phác họa ý tưởng lớn trên canvas không giới hạn, rồi chuyển sang sổ tay có cấu trúc khi bạn muốn
+• Giấy kẻ dòng, kẻ ô, chấm, isometric và ly cho ghi chú, toán và sơ đồ
+• Sắp xếp mọi thứ trong thư mục, dễ tìm kiếm và đổi thứ tự
+
+STUDY TAPE ĐỂ GHI NHỚ CHỦ ĐỘNG
+• Che đáp án bằng Study Tape rồi chạm để mở từng đáp án
+• Biến ghi chú bài giảng và trang viết tay thành bài tự kiểm tra nhanh
+
+CHÚ THÍCH PDF
+• Nhập giáo trình, bài báo và slide, rồi ghi chú bằng mực và đánh dấu
+• Xuất PDF và hình ảnh sắc nét để chia sẻ hoặc in
+
+DÀNH CHO IPAD VÀ IPHONE
+• Hỗ trợ Split View và Slide Over trên iPad để ghi chú ngay cạnh tài liệu đang đọc
+• Chế độ tối dịu mắt khi học khuya
+• Nhẹ, nhanh và tiết kiệm pin
+
+RIÊNG TƯ TỪ THIẾT KẾ
+• Không tài khoản, không quảng cáo, không theo dõi
+• Ưu tiên ngoại tuyến: mọi thứ lưu trên thiết bị và dùng được khi không có mạng
+• Đồng bộ riêng tư qua iCloud Drive cá nhân giữa iPhone và iPad, hoặc mã hóa đầu cuối tới máy chủ Nextcloud/WebDAV riêng
+• Mã nguồn mở theo giấy phép GPLv3
+
+OPENNOTE PRO (TÙY CHỌN)
+Bạn có thể bắt đầu Opennote miễn phí. Opennote Pro mở khóa mẫu kỹ thuật, công cụ vẽ kỹ thuật chính xác, xuất SVG vector và PDF hàng loạt, cùng đồng bộ mã hóa không giới hạn. Ngay cả khi không có Pro, bạn vẫn luôn mở và xuất được ghi chú của mình.
+• Pro theo năm: $9,99 mỗi năm, dùng thử miễn phí 7 ngày cho người đăng ký mới
+• Pro theo tháng: $1,69 mỗi tháng
+• Pro sinh viên theo năm: $4,99 mỗi năm, dùng thử miễn phí 7 ngày, dành cho sinh viên và giáo viên
+• Pro trọn đời: $23,99 thanh toán một lần, không cần đăng ký
+Giá tính bằng USD và có thể thay đổi theo khu vực và thuế.
+
+CHI TIẾT ĐĂNG KÝ
+Khoản thanh toán sẽ được tính vào tài khoản Apple của bạn khi xác nhận mua hoặc khi bản dùng thử miễn phí kết thúc. Gói đăng ký tự động gia hạn trừ khi bạn hủy ít nhất 24 giờ trước khi kết thúc kỳ hiện tại. Phí gia hạn được tính trong vòng 24 giờ trước khi kỳ kết thúc. Bạn có thể quản lý hoặc hủy bất cứ lúc nào tại Cài đặt > tên của bạn > Đăng ký. Phần chưa dùng của thời gian dùng thử miễn phí sẽ mất khi bạn mua gói đăng ký.
+
+Điều khoản sử dụng: https://52191314.github.io/Opennote/terms.html
+EULA chuẩn của Apple: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Chính sách quyền riêng tư: https://52191314.github.io/Opennote/privacy-policy.html
+=== WHATS_NEW ===
+Chào mừng bạn đến với Opennote trên iPhone và iPad!
+• Viết tay mượt mà 120Hz ProMotion cùng Apple Pencil Pro (bóp, chạm hai lần và xem trước khi di bút)
+• Đồng bộ riêng tư qua iCloud Drive cá nhân giữa iPhone và iPad
+• Sổ tay chào mừng tương tác có sẵn để bạn thử mực vector và Study Tape ngay lập tức
+• Canvas vô hạn và sổ tay phân trang trong cùng một ứng dụng
+• Study Tape để ghi nhớ chủ động và chế độ tối dễ chịu
+• Hỗ trợ Split View và Slide Over trên iPad
+• Opennote Pro tùy chọn với 7 ngày dùng thử miễn phí; Khôi phục giao dịch mua và Quản lý đăng ký ngay trong Cài đặt
+• Riêng tư từ thiết kế: không tài khoản, không quảng cáo, không theo dõi
+Cảm ơn bạn đã viết cùng chúng tôi. Có câu hỏi hay ý tưởng? Chúng tôi rất muốn nghe từ bạn.

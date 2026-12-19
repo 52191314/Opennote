@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Opennote — Apple App Store Screenshot Preview Gallery</title>
+  <style>
+    :root {
+      --bg: #FBFBFD;
+      --surface: #FFFFFF;
+      --border: #E5E5EA;
+      --text: #1D1D1F;
+      --muted: #6C6C70;
+      --accent: #2563EB;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 40px 32px 80px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.48;
+    }
+    header {
+      max-width: 1480px;
+      margin: 0 auto 40px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      letter-spacing: -0.025em;
+    }
+    header p { margin: 0; color: var(--muted); font-size: 15px; }
+    .device-group { max-width: 1480px; margin: 0 auto 56px; }
+    .group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .group-head h2 { margin: 0; font-size: 21px; letter-spacing: -0.02em; }
+    .dims { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .grid {
+      display: grid;
+      gap: 20px;
+    }
+    .iphone-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+    .ipad-grid { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .shot-wrap {
+      background: #F2F2F7;
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .shot-wrap.dark-wrap { background: #1C1C1E; }
+    .shot-wrap img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+    .card-meta { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .slide-num { font-size: 11.5px; font-weight: 600; color: var(--accent); }
+    .card-meta h3 { margin: 0; font-size: 16px; letter-spacing: -0.015em; }
+    .card-meta p { margin: 0; font-size: 13px; color: var(--muted); }
+    .fn { font-size: 11.5px; color: #8E8E93; }
+    .spec { margin-top: auto; padding-top: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    code { background: #F2F2F7; padding: 2px 6px; border-radius: 5px; font-size: 11.5px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Opennote — Apple App Store Screenshot Preview Gallery</h1>
+    <p>14 upload-ready RGB PNG marketing frames (7 slides × iPhone 6.9&quot; and iPad 13&quot;). Re-generate anytime with <code>python scripts/aso/generate_apple_store_screenshots.py</code>.</p>
+  </header>
+  
+            <section class="device-group">
+              <div class="group-head">
+                <h2>iPhone 6.9&quot; — iPhone 16 Pro Max</h2>
+                <span class="dims">1320 × 2868 px · RGB (No Alpha)</span>
+              </div>
+              <div class="grid iphone-grid">
+                
+                <article class="card">
+                  <div class="shot-wrap ">
+                    <img src="screenshots/iphone_6_9/01_hero_studio.png" alt="Write like it&#x27;s paper" loading="lazy" />
+                  </div>
+                  <div class="card-meta">
+                    <div class="slide-num">Slide 1 · Calm Hero Studio</div>
+                    <h3>Write like it&#x27;s paper</h3>
+                    <p>A calm studio for handwritten notes, diagrams, and PDFs—up to 120Hz with Apple Pencil.</p>
+                    
+                    <div class="spec"><code>01_hero_studio.png</code> · 1320×2868 RGB PNG</div>
+                  </div>
+                </article>
+                
+                <article class="card">
+                  <div class="shot-wrap ">
+                    <img src="screenshots/iphone_6_9/02_pencil_layers.png" alt="Precision ink and layers" loading="lazy" />
+                  </div>
+                  <div class="card-meta">
+                    <div class="slide-num">Slide 2 · Apple Pencil Pro &amp; Layers</div>
+                    <h3>Precision ink and layers</h3>
+                    <p>Pressure-sensitive vector pens, Apple Pencil Pro squeeze &amp; hover, and organized drawing layers.</p>
+                    <div class="fn">Unlimited layers require Opennote Pro.</div>
+                    <div class="spec"><code>02_pencil_layers.png</code> · 1320×2868 RGB PNG</div>
+                  </div>
+                </article>
+                
+                <article class="card">
+                  <div class="shot-wrap ">
+                    <img src="screenshots/iphone_6_9/03_study_tape.png" alt="Cover. Recall. Remember." loading="lazy" />
+                  </div>
+                  <div class="card-meta">
+                    <div class="slide-num">Slide 3 · Study Tape Active Recall</div>
+                    <h3>Cover. Recall. Remember.</h3>
+                    <p>Study Tape hides answers until you tap, turning handwritten notes into quick active-recall quizzes.</p>
+                    <div class="fn">Some Study Tape styles require Opennote Pro.</div>
+                    <div class="spec"><code>03_study_tape.png</code> · 1320×2868 RGB PNG</div>
+                  </div>
+                </article>
+                
+                <article class="card">
+                  <div class="shot-wrap ">
+                    <img src="screenshots/iphone_6_9/04_infinite_canvas.png" alt="Room for every idea" loading="lazy" />
+                  </div>
+                  <div class="card-meta">
+                    <div class="slide-num">Slide 4 · Infinite Canvas Mind Map</div>
+                    <h3>Room for every idea</h3>
+                    <p>Zoom freely across an infinite dot-grid canvas, or switch to tidy paged notebooks anytime.</p>
+                    <div class="fn">Infinite Canvas requires Opennote Pro.</div>
+                    <div class="spec"><code>04_infinite_canvas.png</code> · 1320×2868 RGB PNG</div>
+                  </div>
+                </article>
+                
+                <article class="card">
+                  <div class="shot-wrap dark-wrap">
+                    <img src="screenshots/iphone_6_9/05_oled_dark_pdf.png" alt="Easy on late nights" loading="lazy" />
+                  </div>
+                  <div class="card-meta">
+                    <div class="slide-num">Slide 5 · OLED Dark Mode &amp; PDF Dark Mode</div>
+                    <h3>Easy on late nights</h3>
+                    <p>True-black OLED Dark Mode for notes and inverted PDFs designed for calm late-night study.</p>
+                    <div class="fn">App Dark Mode is free. PDF Dark Mode requires Opennote Pro.</div>
+                    <div class="spec"><code>05_oled_dark_pdf.png</code> · 1320×2868 RGB PNG</div>
+                  </div>
+                </article>
+                
+                <article class="card">
+                  <div class="shot-wrap ">
+                    <img src="screenshots/iphone_6_9/06_icloud_privacy.png" alt="Yours. Private. Synced." loading="lazy" />
+                  </div>
+                  <div class="card-meta">
+                    <div class="slide-num">Slide 6 · Private iCloud Sync &amp; Offline-First</div>
+                    <h3>Yours. Private. Synced.</h3>
+                    <p>No account, no ads, no tracking. Sync privately across iPhone and iPad with your own iCloud Drive.</p>
+                    
+                    <div class="spec"><code>06_icloud_privacy.png</code> · 1320×2868 RGB PNG</div>
+                  </div>
+                </article>
+                
+                <article class="card">
+                  <div class="shot-wrap ">
+                    <img src="screenshots/iphone_6_9/07_honest_pricing.png" alt="Honest pricing. Zero traps." loading="lazy" />
+                  </div>
+                  <div class="card-meta">
+                    <div class="slide-num">Slide 7 · Transparent Honest Pricing</div>
+                    <h3>Honest pricing. Zero traps.</h3>
+                    <p>Start free forever, or try Opennote Pro free for 7 days. Cancel anytime in Apple Settings.</p>
+                    <div class="fn">Subscriptions auto-renew unless canceled at least 24 hours before the end of the current period.</div>
+                    <div class="spec"><code>07_honest_pricing.png</code> · 1320×2868 RGB PNG</div>
+                  </div>
+                </article>
+                
+              </div>
+            </section>
+            
+            <section class="device-group">
+              <div class="group-head">
+                <h2>iPad 13&quot; — iPad Pro 13&quot; (M4)</h2>
+                <span class="dims">2064 × 2752 px · RGB (No Alpha)</span>
+              </div>
+              <div class="grid ipad-grid">
+                
+                <article class="card">
+                  <div class="shot-wrap ">
+                    <img src="screenshots/ipad_13/01_hero_studio.png" alt="Write like it&#x27;s paper" loading="lazy" />
+                  </div>
+                  <div class="card-meta">
+                    <div class="slide-num">Slide 1 · Calm Hero Studio</div>
+                    <h3>Write like it&#x27;s paper</h3>
+                    <p>A calm studio for handwritten notes, diagrams, and PDFs—up to 120Hz with Apple Pencil.</p>
+                    
+                    <div class="spec"><code>01_hero_studio.png</code> · 2064×2752 RGB PNG</div>
+                  </div>
+                </article>
+                
+                <article class="card">
+                  <div class="shot-wrap ">
+                    <img src="screenshots/ipad_13/02_pencil_layers.png" alt="Precision ink and layers" loading="lazy" />
+                  </div>
+                  <div class="card-meta">
+                    <div class="slide-num">Slide 2 · Apple Pencil Pro &amp; Layers</div>
+                    <h3>Precision ink and layers</h3>
+                    <p>Pressure-sensitive vector pens, Apple Pencil Pro squeeze &amp; hover, and organized drawing layers.</p>
+                    <div class="fn">Unlimited layers require Opennote Pro.</div>
+                    <div class="spec"><code>02_pencil_layers.png</code> · 2064×2752 RGB PNG</div>
+                  </div>
+                </article>
+                
+                <article class="card">
+                  <div class="shot-wrap ">
+                    <img src="screenshots/ipad_13/03_study_tape.png" alt="Cover. Recall. Remember." loading="lazy" />
+                  </div>
+                  <div class="card-meta">
+                    <div class="slide-num">Slide 3 · Study Tape Active Recall</div>
+                    <h3>Cover. Recall. Remember.</h3>
+                    <p>Study Tape hides answers until you tap, turning handwritten notes into quick active-recall quizzes.</p>
+                    <div class="fn">Some Study Tape styles require Opennote Pro.</div>
+                    <div class="spec"><code>03_study_tape.png</code> · 2064×2752 RGB PNG</div>
+                  </div>
+                </article>
+                
+                <article class="card">
+                  <div class="shot-wrap ">
+                    <img src="screenshots/ipad_13/04_infinite_canvas.png" alt="Room for every idea" loading="lazy" />
+                  </div>
+                  <div class="card-meta">
+                    <div class="slide-num">Slide 4 · Infinite Canvas Mind Map</div>
+                    <h3>Room for every idea</h3>
+                    <p>Zoom freely across an infinite dot-grid canvas, or switch to tidy paged notebooks anytime.</p>
+                    <div class="fn">Infinite Canvas requires Opennote Pro.</div>
+                    <div class="spec"><code>04_infinite_canvas.png</code> · 2064×2752 RGB PNG</div>
+                  </div>
+                </article>
+                
+                <article class="card">
+                  <div class="shot-wrap dark-wrap">
+                    <img src="screenshots/ipad_13/05_oled_dark_pdf.png" alt="Easy on late nights" loading="lazy" />
+                  </div>
+                  <div class="card-meta">
+                    <div class="slide-num">Slide 5 · OLED Dark Mode &amp; PDF Dark Mode</div>
+                    <h3>Easy on late nights</h3>
+                    <p>True-black OLED Dark Mode for notes and inverted PDFs designed for calm late-night study.</p>
+                    <div class="fn">App Dark Mode is free. PDF Dark Mode requires Opennote Pro.</div>
+                    <div class="spec"><code>05_oled_dark_pdf.png</code> · 2064×2752 RGB PNG</div>
+                  </div>
+                </article>
+                
+                <article class="card">
+                  <div class="shot-wrap ">
+                    <img src="screenshots/ipad_13/06_icloud_privacy.png" alt="Yours. Private. Synced." loading="lazy" />
+                  </div>
+                  <div class="card-meta">
+                    <div class="slide-num">Slide 6 · Private iCloud Sync &amp; Offline-First</div>
+                    <h3>Yours. Private. Synced.</h3>
+                    <p>No account, no ads, no tracking. Sync privately across iPhone and iPad with your own iCloud Drive.</p>
+                    
+                    <div class="spec"><code>06_icloud_privacy.png</code> · 2064×2752 RGB PNG</div>
+                  </div>
+                </article>
+                
+                <article class="card">
+                  <div class="shot-wrap ">
+                    <img src="screenshots/ipad_13/07_honest_pricing.png" alt="Honest pricing. Zero traps." loading="lazy" />
+                  </div>
+                  <div class="card-meta">
+                    <div class="slide-num">Slide 7 · Transparent Honest Pricing</div>
+                    <h3>Honest pricing. Zero traps.</h3>
+                    <p>Start free forever, or try Opennote Pro free for 7 days. Cancel anytime in Apple Settings.</p>
+                    <div class="fn">Subscriptions auto-renew unless canceled at least 24 hours before the end of the current period.</div>
+                    <div class="spec"><code>07_honest_pricing.png</code> · 2064×2752 RGB PNG</div>
+                  </div>
+                </article>
+                
+              </div>
+            </section>
+            
+</body>
+</html>

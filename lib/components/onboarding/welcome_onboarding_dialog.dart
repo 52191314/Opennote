@@ -1,16 +1,20 @@
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus 4.5; Google Antigravity
+/// 🤖 Modified with Claude Opus 5.5; Google Antigravity
 library;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:saber/components/onboarding/onboarding_models.dart';
 import 'package:saber/components/onboarding/opennote_onboarding_flow.dart';
+import 'package:saber/components/settings/app_info.dart';
 import 'package:saber/data/is_this_a_test.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 export 'package:saber/components/onboarding/onboarding_models.dart';
 export 'package:saber/components/onboarding/opennote_onboarding_flow.dart';
@@ -51,6 +55,9 @@ class WelcomeOnboardingDialog extends StatefulWidget {
     BuildContext context, {
     OnboardingTrialStarter? onStartTrial,
     OnboardingPurchaseRestorer? onRestorePurchases,
+    VoidCallback? onOpenTerms,
+    VoidCallback? onOpenPrivacy,
+    OnboardingTrialPricing? pricing,
   }) async {
     if (isThisATest) return null;
     if (stows.hasSeenOnboarding.value) return null;
@@ -59,10 +66,17 @@ class WelcomeOnboardingDialog extends StatefulWidget {
       context,
       onStartTrial: onStartTrial,
       onRestorePurchases: onRestorePurchases,
+      onOpenTerms: onOpenTerms,
+      onOpenPrivacy: onOpenPrivacy,
+      pricing: pricing,
     );
   }
 
   /// Opens the personalized 4-step [OpennoteOnboardingFlow] directly.
+  ///
+  /// When [onOpenTerms] or [onOpenPrivacy] are omitted, the legal links open
+  /// [AppInfo.termsOfUseUrl] and [AppInfo.privacyPolicyUrl] so they are always
+  /// functional.
   static Future<OnboardingCompletionResult?> showFlow(
     BuildContext context, {
     OnboardingPersona initialPersona = OnboardingPersona.engineeringDiagrams,
@@ -70,17 +84,25 @@ class WelcomeOnboardingDialog extends StatefulWidget {
     OnboardingPurchaseRestorer? onRestorePurchases,
     VoidCallback? onOpenTerms,
     VoidCallback? onOpenPrivacy,
+    OnboardingTrialPricing? pricing,
   }) async {
     final result = await OpennoteOnboardingFlow.show(
       context,
       initialPersona: initialPersona,
       onStartTrial: onStartTrial,
       onRestorePurchases: onRestorePurchases,
-      onOpenTerms: onOpenTerms,
-      onOpenPrivacy: onOpenPrivacy,
+      onOpenTerms: onOpenTerms ?? () => _openExternal(AppInfo.termsOfUseUrl),
+      onOpenPrivacy:
+          onOpenPrivacy ?? () => _openExternal(AppInfo.privacyPolicyUrl),
+      pricing: pricing,
     );
     stows.hasSeenOnboarding.value = true;
     return result;
+  }
+
+  static void _openExternal(Uri url) {
+    if (isThisATest) return;
+    launchUrl(url, mode: LaunchMode.externalApplication);
   }
 
   /// Opens the onboarding dialog explicitly (e.g. from Settings).
@@ -92,12 +114,14 @@ class WelcomeOnboardingDialog extends StatefulWidget {
     bool personalized = false,
     OnboardingTrialStarter? onStartTrial,
     OnboardingPurchaseRestorer? onRestorePurchases,
+    OnboardingTrialPricing? pricing,
   }) {
     if (personalized) {
       return showFlow(
         context,
         onStartTrial: onStartTrial,
         onRestorePurchases: onRestorePurchases,
+        pricing: pricing,
       );
     }
 
@@ -189,6 +213,10 @@ class _WelcomeOnboardingDialogState extends State<WelcomeOnboardingDialog> {
           child: OpennoteOnboardingFlow(
             onStartTrial: widget.onStartTrial,
             onRestorePurchases: widget.onRestorePurchases,
+            onOpenTerms: () =>
+                WelcomeOnboardingDialog._openExternal(AppInfo.termsOfUseUrl),
+            onOpenPrivacy: () =>
+                WelcomeOnboardingDialog._openExternal(AppInfo.privacyPolicyUrl),
             onCompleted: (result) {
               stows.hasSeenOnboarding.value = true;
               widget.onCompleted?.call(result);

@@ -1,8 +1,12 @@
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:saber/components/design_system/opennote_tokens.dart';
+import 'package:saber/components/theming/saber_theme.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/palm_rejection.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -39,15 +43,30 @@ class _WritingPostureSelectorState extends State<WritingPostureSelector> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final cupertino = theme.platform.isCupertino;
     final posture = stows.writingPosture.value;
     final sensitivity = stows.palmRejectionSensitivity.value;
     final isRightHanded = posture.isRightHanded;
 
+    void setHandedness(bool rightHanded) {
+      AppleHaptics.selection();
+      final newPosture = switch (posture) {
+        WritingPosture.rightBelow || WritingPosture.leftBelow =>
+          rightHanded ? WritingPosture.rightBelow : WritingPosture.leftBelow,
+        WritingPosture.rightLevel || WritingPosture.leftLevel =>
+          rightHanded ? WritingPosture.rightLevel : WritingPosture.leftLevel,
+        WritingPosture.rightAbove || WritingPosture.leftAbove =>
+          rightHanded ? WritingPosture.rightAbove : WritingPosture.leftAbove,
+      };
+      stows.writingPosture.value = newPosture;
+    }
+
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: widget.compact ? 0 : 16,
-        vertical: widget.compact ? 0 : 8,
+        vertical: widget.compact ? 4 : 12,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,11 +86,17 @@ class _WritingPostureSelectorState extends State<WritingPostureSelector> {
                   children: [
                     Text(
                       t.settings.prefLabels.writingPosture,
-                      style: Theme.of(context).textTheme.titleMedium,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: colorScheme.onSurface,
+                      ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       t.settings.prefDescriptions.writingPosture,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      style: TextStyle(
+                        fontSize: 13,
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -83,44 +108,82 @@ class _WritingPostureSelectorState extends State<WritingPostureSelector> {
           const SizedBox(height: 14),
 
           // Handedness Selector
-          Center(
-            child: SegmentedButton<bool>(
-              segments: [
-                ButtonSegment<bool>(
-                  value: true,
-                  label: Text(t.settings.writingPosture.handRight),
-                  icon: const Icon(Icons.pan_tool_rounded, size: 18),
-                ),
-                ButtonSegment<bool>(
-                  value: false,
-                  label: Text(t.settings.writingPosture.handLeft),
-                  icon: Transform.flip(
-                    flipX: true,
-                    child: const Icon(Icons.pan_tool_rounded, size: 18),
+          if (cupertino)
+            SizedBox(
+              width: double.infinity,
+              child: CupertinoSlidingSegmentedControl<bool>(
+                groupValue: isRightHanded,
+                onValueChanged: (value) {
+                  if (value != null) setHandedness(value);
+                },
+                children: {
+                  true: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.pan_tool_rounded, size: 16),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            t.settings.writingPosture.handRight,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-              selected: {isRightHanded},
-              onSelectionChanged: (newSelection) {
-                final rightHanded = newSelection.first;
-                final newPosture = switch (posture) {
-                  WritingPosture.rightBelow || WritingPosture.leftBelow =>
-                    rightHanded
-                        ? WritingPosture.rightBelow
-                        : WritingPosture.leftBelow,
-                  WritingPosture.rightLevel || WritingPosture.leftLevel =>
-                    rightHanded
-                        ? WritingPosture.rightLevel
-                        : WritingPosture.leftLevel,
-                  WritingPosture.rightAbove || WritingPosture.leftAbove =>
-                    rightHanded
-                        ? WritingPosture.rightAbove
-                        : WritingPosture.leftAbove,
-                };
-                stows.writingPosture.value = newPosture;
-              },
+                  false: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Transform.flip(
+                          flipX: true,
+                          child: const Icon(Icons.pan_tool_rounded, size: 16),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            t.settings.writingPosture.handLeft,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                },
+              ),
+            )
+          else
+            Center(
+              child: SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment<bool>(
+                    value: true,
+                    label: Text(t.settings.writingPosture.handRight),
+                    icon: const Icon(Icons.pan_tool_rounded, size: 18),
+                  ),
+                  ButtonSegment<bool>(
+                    value: false,
+                    label: Text(t.settings.writingPosture.handLeft),
+                    icon: Transform.flip(
+                      flipX: true,
+                      child: const Icon(Icons.pan_tool_rounded, size: 18),
+                    ),
+                  ),
+                ],
+                selected: {isRightHanded},
+                onSelectionChanged: (newSelection) =>
+                    setHandedness(newSelection.first),
+              ),
             ),
-          ),
           const SizedBox(height: 12),
 
           // 3 Visual Posture Cards
@@ -130,6 +193,7 @@ class _WritingPostureSelectorState extends State<WritingPostureSelector> {
               final cards = [
                 _buildPostureCard(
                   context: context,
+                  cupertino: cupertino,
                   targetPosture: isRightHanded
                       ? WritingPosture.rightBelow
                       : WritingPosture.leftBelow,
@@ -140,6 +204,7 @@ class _WritingPostureSelectorState extends State<WritingPostureSelector> {
                 ),
                 _buildPostureCard(
                   context: context,
+                  cupertino: cupertino,
                   targetPosture: isRightHanded
                       ? WritingPosture.rightLevel
                       : WritingPosture.leftLevel,
@@ -150,6 +215,7 @@ class _WritingPostureSelectorState extends State<WritingPostureSelector> {
                 ),
                 _buildPostureCard(
                   context: context,
+                  cupertino: cupertino,
                   targetPosture: isRightHanded
                       ? WritingPosture.rightAbove
                       : WritingPosture.leftAbove,
@@ -186,42 +252,89 @@ class _WritingPostureSelectorState extends State<WritingPostureSelector> {
           // Sensitivity Section
           Text(
             t.settings.prefLabels.palmRejectionSensitivity,
-            style: Theme.of(context).textTheme.titleSmall,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: colorScheme.onSurface,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             t.settings.prefDescriptions.palmRejectionSensitivity,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 13, color: colorScheme.onSurfaceVariant),
           ),
-          const SizedBox(height: 8),
-          Center(
-            child: SegmentedButton<PalmRejectionSensitivity>(
-              segments: [
-                ButtonSegment(
-                  value: PalmRejectionSensitivity.disabled,
-                  label: Text(t.settings.palmRejectionSensitivity.disabled),
-                ),
-                ButtonSegment(
-                  value: PalmRejectionSensitivity.low,
-                  label: Text(t.settings.palmRejectionSensitivity.low),
-                ),
-                ButtonSegment(
-                  value: PalmRejectionSensitivity.medium,
-                  label: Text(t.settings.palmRejectionSensitivity.medium),
-                ),
-                ButtonSegment(
-                  value: PalmRejectionSensitivity.high,
-                  label: Text(t.settings.palmRejectionSensitivity.high),
-                ),
-              ],
-              selected: {sensitivity},
-              onSelectionChanged: (newSelection) {
-                stows.palmRejectionSensitivity.value = newSelection.first;
-              },
+          const SizedBox(height: 10),
+          if (cupertino)
+            SizedBox(
+              width: double.infinity,
+              child: CupertinoSlidingSegmentedControl<PalmRejectionSensitivity>(
+                groupValue: sensitivity,
+                onValueChanged: (value) {
+                  if (value != null) {
+                    AppleHaptics.selection();
+                    stows.palmRejectionSensitivity.value = value;
+                  }
+                },
+                children: {
+                  PalmRejectionSensitivity.disabled: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      t.settings.palmRejectionSensitivity.disabled,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  PalmRejectionSensitivity.low: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      t.settings.palmRejectionSensitivity.low,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  PalmRejectionSensitivity.medium: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      t.settings.palmRejectionSensitivity.medium,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  PalmRejectionSensitivity.high: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      t.settings.palmRejectionSensitivity.high,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                },
+              ),
+            )
+          else
+            Center(
+              child: SegmentedButton<PalmRejectionSensitivity>(
+                segments: [
+                  ButtonSegment(
+                    value: PalmRejectionSensitivity.disabled,
+                    label: Text(t.settings.palmRejectionSensitivity.disabled),
+                  ),
+                  ButtonSegment(
+                    value: PalmRejectionSensitivity.low,
+                    label: Text(t.settings.palmRejectionSensitivity.low),
+                  ),
+                  ButtonSegment(
+                    value: PalmRejectionSensitivity.medium,
+                    label: Text(t.settings.palmRejectionSensitivity.medium),
+                  ),
+                  ButtonSegment(
+                    value: PalmRejectionSensitivity.high,
+                    label: Text(t.settings.palmRejectionSensitivity.high),
+                  ),
+                ],
+                selected: {sensitivity},
+                onSelectionChanged: (newSelection) {
+                  AppleHaptics.selection();
+                  stows.palmRejectionSensitivity.value = newSelection.first;
+                },
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -229,6 +342,7 @@ class _WritingPostureSelectorState extends State<WritingPostureSelector> {
 
   Widget _buildPostureCard({
     required BuildContext context,
+    required bool cupertino,
     required WritingPosture targetPosture,
     required WritingPosture currentPosture,
     required IconData icon,
@@ -236,74 +350,93 @@ class _WritingPostureSelectorState extends State<WritingPostureSelector> {
     required String subtitle,
   }) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
     final isSelected = targetPosture == currentPosture;
 
-    return Material(
-      color: isSelected
-          ? colorScheme.primaryContainer.withValues(alpha: 0.7)
-          : colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-      shape: RoundedRectangleBorder(
+    return AnimatedContainer(
+      duration: OpennoteTokens.durationFast,
+      curve: OpennoteTokens.curveStandard,
+      decoration: BoxDecoration(
+        color: isSelected
+            ? colorScheme.primary.withValues(alpha: isDark ? 0.24 : 0.1)
+            : OpennoteTokens.subtleSurface(colorScheme.brightness),
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: isSelected ? colorScheme.primary : colorScheme.outlineVariant,
-          width: isSelected ? 2 : 1,
+        border: Border.all(
+          color: isSelected
+              ? colorScheme.primary
+              : colorScheme.outlineVariant.withValues(alpha: 0.45),
+          width: isSelected ? 1.5 : 0.5,
         ),
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => stows.writingPosture.value = targetPosture,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          splashFactory: cupertino ? NoSplash.splashFactory : null,
+          splashColor: cupertino ? Colors.transparent : null,
+          borderRadius: BorderRadius.circular(12),
+          onTap: () {
+            AppleHaptics.selection();
+            stows.writingPosture.value = targetPosture;
+          },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    icon,
-                    size: 20,
-                    color: isSelected
-                        ? colorScheme.primary
-                        : colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      title,
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        fontWeight: isSelected
-                            ? FontWeight.bold
-                            : FontWeight.normal,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        icon,
+                        size: 19,
                         color: isSelected
-                            ? colorScheme.onPrimaryContainer
-                            : colorScheme.onSurface,
+                            ? colorScheme.primary
+                            : colorScheme.onSurfaceVariant,
                       ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: isSelected
+                                ? colorScheme.primary
+                                : colorScheme.onSurface,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (isSelected) ...[
+                        const SizedBox(width: 4),
+                        Icon(
+                          cupertino
+                              ? CupertinoIcons.checkmark_circle_fill
+                              : Icons.check_circle_rounded,
+                          size: 16,
+                          color: colorScheme.primary,
+                        ),
+                      ],
+                    ],
                   ),
-                  if (isSelected) ...[
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.check_circle_rounded,
-                      size: 16,
-                      color: colorScheme.primary,
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: colorScheme.onSurfaceVariant,
                     ),
-                  ],
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontSize: 11,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+            ),
           ),
         ),
       ),

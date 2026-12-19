@@ -1,8 +1,11 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:saber/components/home/sentry_consent_dialog.dart';
+import 'package:saber/components/theming/saber_theme.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/sentry/sentry_init.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -37,25 +40,51 @@ class SettingsSentryConsent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = t.settings.prefLabels.sentry;
+    final colorScheme = ColorScheme.of(context);
+    final cupertino = Theme.of(context).platform.isCupertino;
     return ValueListenableBuilder(
       valueListenable: stows.sentryConsent,
       builder: (context, consent, child) {
         final subtitle = _getSubtitle();
         return ListTile(
-          contentPadding: const .symmetric(vertical: 4, horizontal: 16),
-          leading: const Icon(Icons.bug_report),
+          minTileHeight: 48,
+          splashColor: cupertino ? Colors.transparent : null,
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: 4,
+            horizontal: 16,
+          ),
+          leading: Icon(
+            cupertino ? CupertinoIcons.ant : Icons.bug_report,
+            size: 22,
+            color: colorScheme.primary,
+          ),
           title: Text(
             title,
             style: TextStyle(
-              fontSize: 18,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: colorScheme.onSurface,
               fontStyle:
                   stows.sentryConsent.value != stows.sentryConsent.defaultValue
                   ? FontStyle.italic
                   : null,
             ),
           ),
-          subtitle: Text(subtitle, style: const TextStyle(fontSize: 13)),
-          onTap: () => SentryConsentDialog.show(context),
+          subtitle: Text(
+            subtitle,
+            style: TextStyle(fontSize: 13, color: colorScheme.onSurfaceVariant),
+          ),
+          trailing: Icon(
+            cupertino
+                ? CupertinoIcons.chevron_forward
+                : Icons.chevron_right_rounded,
+            size: cupertino ? 18 : 22,
+            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+          ),
+          onTap: () {
+            AppleHaptics.light();
+            SentryConsentDialog.show(context);
+          },
           onLongPress: () => SentryConsentDialog.show(context),
         );
       },

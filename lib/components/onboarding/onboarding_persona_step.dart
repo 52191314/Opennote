@@ -1,10 +1,14 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus 5.5; Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
 
 import 'package:flutter/material.dart';
 import 'package:saber/components/onboarding/onboarding_models.dart';
+import 'package:saber/components/onboarding/onboarding_motion.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 
-/// Step 2 interactive goal picker that tailors the starter workspace and pitch.
+/// Step 2: tactile persona cards that quietly tailor the starter studio.
 class OnboardingPersonaStep extends StatelessWidget {
   /// Creates the persona selection step.
   const OnboardingPersonaStep({
@@ -13,7 +17,14 @@ class OnboardingPersonaStep extends StatelessWidget {
     required this.onPersonaSelected,
   });
 
-  /// Currently selected user workflow persona.
+  /// Step headline shown above the persona cards.
+  static const headline = 'Personalize your studio';
+
+  /// Supporting line shown beneath [headline].
+  static const subtitle =
+      'Choose what feels closest. You can change it anytime.';
+
+  /// Currently selected persona.
   final OnboardingPersona selectedPersona;
 
   /// Invoked when the user taps a persona card.
@@ -21,241 +32,95 @@ class OnboardingPersonaStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 560;
-        final isCompact = constraints.maxWidth < 400;
-
-        return SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: isCompact ? 20 : 28,
-            vertical: 12,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'How will you use Opennote?',
-                textAlign: TextAlign.center,
-                style:
-                    (isCompact
-                            ? theme.textTheme.headlineSmall
-                            : theme.textTheme.headlineMedium)
-                        ?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.4,
-                        ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Pick your primary workflow to tailor your starter notebook '
-                'and paper template.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 18),
-              _PersonaCardsLayout(
-                selectedPersona: selectedPersona,
-                onPersonaSelected: onPersonaSelected,
-                twoColumns: isWide,
-              ),
-              const SizedBox(height: 16),
-              _StarterWorkspacePreview(persona: selectedPersona),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _PersonaCardsLayout extends StatelessWidget {
-  const _PersonaCardsLayout({
-    required this.selectedPersona,
-    required this.onPersonaSelected,
-    required this.twoColumns,
-  });
-
-  final OnboardingPersona selectedPersona;
-  final ValueChanged<OnboardingPersona> onPersonaSelected;
-  final bool twoColumns;
-
-  @override
-  Widget build(BuildContext context) {
-    const personas = OnboardingPersona.values;
-    if (!twoColumns) {
-      return Column(
-        children: [
-          for (var i = 0; i < personas.length; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
-            _PersonaCard(
-              persona: personas[i],
-              isSelected: personas[i] == selectedPersona,
-              onTap: () => onPersonaSelected(personas[i]),
-            ),
-          ],
-        ],
-      );
-    }
-
-    return Column(
+    const personas = OnboardingPersona.featured;
+    return OnboardingPageBody(
       children: [
-        for (var i = 0; i < personas.length; i += 2) ...[
+        const SizedBox(height: 8),
+        const OnboardingEntrance(
+          child: OnboardingHeadline(title: headline, subtitle: subtitle),
+        ),
+        const SizedBox(height: 28),
+        for (var i = 0; i < personas.length; i++) ...[
           if (i > 0) const SizedBox(height: 12),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _PersonaCard(
-                    persona: personas[i],
-                    isSelected: personas[i] == selectedPersona,
-                    onTap: () => onPersonaSelected(personas[i]),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                if (i + 1 < personas.length)
-                  Expanded(
-                    child: _PersonaCard(
-                      persona: personas[i + 1],
-                      isSelected: personas[i + 1] == selectedPersona,
-                      onTap: () => onPersonaSelected(personas[i + 1]),
-                    ),
-                  )
-                else
-                  const Spacer(),
-              ],
+          OnboardingEntrance(
+            order: i + 1,
+            child: OnboardingPersonaCard(
+              persona: personas[i],
+              isSelected: selectedPersona.family == personas[i],
+              onTap: () => _select(personas[i]),
             ),
           ),
         ],
       ],
     );
   }
+
+  void _select(OnboardingPersona persona) {
+    AppleHaptics.selection();
+    if (selectedPersona.family == persona) return;
+    onPersonaSelected(persona);
+  }
 }
 
-class _PersonaCard extends StatelessWidget {
-  const _PersonaCard({
+/// A tactile, selectable persona card with a warm selection state.
+class OnboardingPersonaCard extends StatelessWidget {
+  /// Creates a persona card.
+  const OnboardingPersonaCard({
+    super.key,
     required this.persona,
     required this.isSelected,
     required this.onTap,
   });
 
+  /// Persona represented by this card.
   final OnboardingPersona persona;
+
+  /// Whether this card is the current selection.
   final bool isSelected;
+
+  /// Invoked when the card is tapped.
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    final borderColor = isSelected
+        ? colorScheme.primary
+        : colorScheme.outlineVariant.withValues(alpha: 0.6);
 
     return Semantics(
       button: true,
       selected: isSelected,
-      label: persona.title,
-      child: Material(
-        color: isSelected
-            ? colorScheme.primaryContainer.withValues(alpha: 0.42)
-            : colorScheme.surfaceContainerLow,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: isSelected
-                ? colorScheme.primary
-                : colorScheme.outlineVariant.withValues(alpha: 0.7),
-            width: isSelected ? 2 : 1,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? colorScheme.primary
-                        : colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Icon(
-                      persona.icon,
-                      size: 20,
-                      color: isSelected
-                          ? colorScheme.onPrimary
-                          : colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        persona.title,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        persona.subtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          height: 1.35,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colorScheme.surface.withValues(alpha: 0.8),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: colorScheme.outlineVariant.withValues(
-                              alpha: 0.6,
-                            ),
-                          ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          child: Text(
-                            persona.recommendedPaperTemplate,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  isSelected
-                      ? Icons.check_circle_rounded
-                      : Icons.radio_button_unchecked_rounded,
-                  size: 20,
-                  color: isSelected
-                      ? colorScheme.primary
-                      : colorScheme.outlineVariant,
-                ),
-              ],
+      label: '${persona.title}. ${persona.subtitle}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedScale(
+          scale: isSelected ? 1 : 0.985,
+          duration: OnboardingMotion.quick,
+          curve: Curves.easeOutBack,
+          child: AnimatedContainer(
+            duration: OnboardingMotion.quick,
+            curve: Curves.easeOutCubic,
+            constraints: const BoxConstraints(minHeight: 76),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? Color.alphaBlend(
+                      colorScheme.primary.withValues(alpha: 0.08),
+                      colorScheme.surface,
+                    )
+                  : colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: borderColor,
+                width: isSelected ? 1.5 : 0.5,
+              ),
+            ),
+            padding: const EdgeInsets.all(16),
+            child: _PersonaCardContent(
+              persona: persona,
+              isSelected: isSelected,
             ),
           ),
         ),
@@ -264,43 +129,133 @@ class _PersonaCard extends StatelessWidget {
   }
 }
 
-class _StarterWorkspacePreview extends StatelessWidget {
-  const _StarterWorkspacePreview({required this.persona});
+class _PersonaCardContent extends StatelessWidget {
+  const _PersonaCardContent({required this.persona, required this.isSelected});
 
   final OnboardingPersona persona;
+  final bool isSelected;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AnimatedContainer(
+          duration: OnboardingMotion.quick,
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: isSelected
+                ? colorScheme.primary
+                : colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Icon(
+            persona.icon,
+            size: 22,
+            color: isSelected
+                ? colorScheme.onPrimary
+                : colorScheme.onSurfaceVariant,
+          ),
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          children: [
-            Icon(
-              Icons.auto_awesome_rounded,
-              size: 18,
-              color: colorScheme.primary,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Starter notebook: ${persona.starterNotebookTitle}',
-                style: theme.textTheme.bodySmall?.copyWith(
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                persona.title,
+                style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
                 ),
               ),
+              const SizedBox(height: 3),
+              Text(
+                persona.subtitle,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  height: 1.35,
+                ),
+              ),
+              AnimatedSize(
+                duration: OnboardingMotion.quick,
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topLeft,
+                child: isSelected
+                    ? _StudioWarmth(persona: persona)
+                    : const SizedBox(width: double.infinity),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        _SelectionTick(isSelected: isSelected),
+      ],
+    );
+  }
+}
+
+class _StudioWarmth extends StatelessWidget {
+  const _StudioWarmth({required this.persona});
+
+  final OnboardingPersona persona;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        children: [
+          Icon(
+            Icons.auto_awesome_rounded,
+            size: 15,
+            color: theme.colorScheme.primary,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              'Ready for you: ${persona.recommendedPaperTemplate}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SelectionTick extends StatelessWidget {
+  const _SelectionTick({required this.isSelected});
+
+  final bool isSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 24,
+      height: 24,
+      child: AnimatedSwitcher(
+        duration: OnboardingMotion.quick,
+        transitionBuilder: (child, animation) => ScaleTransition(
+          scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+          child: child,
+        ),
+        child: Icon(
+          isSelected
+              ? Icons.check_circle_rounded
+              : Icons.radio_button_unchecked_rounded,
+          key: ValueKey(isSelected),
+          size: 24,
+          color: isSelected ? colorScheme.primary : colorScheme.outlineVariant,
         ),
       ),
     );

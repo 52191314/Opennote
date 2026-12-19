@@ -2,6 +2,8 @@
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 /// 🤖 Modified with Grok 4.7
 /// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Google Antigravity
+/// 🤖 Modified with Google Antigravity (editor-apple-calm)
 library;
 
 import 'package:flutter/material.dart';
@@ -189,43 +191,71 @@ class _OpennoteToolbarState extends State<OpennoteToolbar> {
     return RepaintBoundary(
       child: ValueListenableBuilder<AxisDirection>(
         valueListenable: stows.editorToolbarAlignment,
-        builder: (context, alignment, child) => SafeArea(
-          top: alignment != AxisDirection.down,
-          bottom: alignment != AxisDirection.up,
-          left: alignment != AxisDirection.right,
-          right: alignment != AxisDirection.left,
-          child: child!,
-        ),
-        child: ColoredBox(
-          color: Colors.transparent,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              OpennotePrimaryToolDock(
-                actions: widget.actions,
-                zoomWindowOpen: widget.zoomWindowOpen,
-                onToggleZoomWindow: widget.onToggleZoomWindow,
-                onToggleFullscreen: _toggleFullscreen,
-                onShowPenSettings: _showPenSettings,
-                onShowEraserSettings: _showEraserSettings,
-                onShowDraftingTools: _showDraftingTools,
-                onShowLassoOptions: _showLassoOptions,
-                onShowTapeOptions: _showTapeOptions,
-                onStateChanged: _refresh,
+        builder: (context, alignment, _) {
+          final isVertical =
+              alignment == AxisDirection.left ||
+              alignment == AxisDirection.right;
+          final scaffold = Scaffold.maybeOf(context);
+          final clearExtendedHeader =
+              isVertical &&
+              !DynamicMaterialApp.isFullscreen &&
+              (scaffold?.hasAppBar ?? false) &&
+              (scaffold?.widget.extendBodyBehindAppBar ?? false);
+
+          final primaryDock = OpennotePrimaryToolDock(
+            actions: widget.actions,
+            isVertical: isVertical,
+            zoomWindowOpen: widget.zoomWindowOpen,
+            onToggleZoomWindow: widget.onToggleZoomWindow,
+            onToggleFullscreen: _toggleFullscreen,
+            onShowPenSettings: _showPenSettings,
+            onShowEraserSettings: _showEraserSettings,
+            onShowDraftingTools: _showDraftingTools,
+            onShowLassoOptions: _showLassoOptions,
+            onShowTapeOptions: _showTapeOptions,
+            onStateChanged: _refresh,
+          );
+          final contextualSubBar = OpennoteContextualSubBar(
+            actions: widget.actions,
+            isVertical: isVertical,
+            currentColor: currentColor,
+            invert: invert,
+            onClearPage: widget.onClearPage,
+            onShowLassoOptions: _showLassoOptions,
+            onShowTapeOptions: _showTapeOptions,
+            onToggleColorOptions: _toggleColorOptions,
+            onStateChanged: _refresh,
+          );
+
+          final Widget content;
+          if (isVertical) {
+            content = Padding(
+              padding: EdgeInsets.only(top: clearExtendedHeader ? 54.0 : 0.0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                textDirection: TextDirection.ltr,
+                children: alignment == AxisDirection.left
+                    ? [primaryDock, contextualSubBar]
+                    : [contextualSubBar, primaryDock],
               ),
-              OpennoteContextualSubBar(
-                actions: widget.actions,
-                currentColor: currentColor,
-                invert: invert,
-                onClearPage: widget.onClearPage,
-                onShowLassoOptions: _showLassoOptions,
-                onShowTapeOptions: _showTapeOptions,
-                onToggleColorOptions: _toggleColorOptions,
-                onStateChanged: _refresh,
-              ),
-            ],
-          ),
-        ),
+            );
+          } else {
+            content = Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [primaryDock, contextualSubBar],
+            );
+          }
+
+          return SafeArea(
+            top: alignment != AxisDirection.down,
+            bottom: alignment != AxisDirection.up,
+            left: alignment != AxisDirection.right,
+            right: alignment != AxisDirection.left,
+            minimum: const EdgeInsets.all(2),
+            child: ColoredBox(color: Colors.transparent, child: content),
+          );
+        },
       ),
     );
   }

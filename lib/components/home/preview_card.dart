@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Claude Code; Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
 
 import 'dart:async';
@@ -6,6 +7,7 @@ import 'dart:async';
 import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
+import 'package:saber/components/home/home_studio_ergonomics.dart';
 import 'package:saber/components/home/preview_card/preview_card_footer.dart';
 import 'package:saber/components/home/preview_card/preview_selection_overlay.dart';
 import 'package:saber/components/home/preview_card/preview_thumbnail_state.dart';
@@ -13,6 +15,7 @@ import 'package:saber/components/home/preview_card/preview_thumbnail_surface.dar
 import 'package:saber/components/home/sync_indicator.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/file_manager/item_drag_state.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/pages/editor/editor.dart';
@@ -69,7 +72,10 @@ class _PreviewCardState extends State<PreviewCard> {
     final imageFile = FileManager.getFile(
       '${widget.filePath}${Editor.extension}.p',
     );
-    thumbnail.bindFile(imageFile, isMounted: () => mounted);
+    final noteFile = FileManager.getFile(
+      '${widget.filePath}${Editor.extension}',
+    );
+    thumbnail.bindFile(imageFile, noteFile: noteFile, isMounted: () => mounted);
   }
 
   void _onFileWrite(FileOperation event) {
@@ -84,6 +90,7 @@ class _PreviewCardState extends State<PreviewCard> {
   }
 
   void _toggleCardSelection() {
+    unawaited(AppleHaptics.selection());
     expanded.value = !expanded.value;
     widget.toggleSelection(widget.filePath, expanded.value);
   }
@@ -138,13 +145,14 @@ class _PreviewCardState extends State<PreviewCard> {
                 ],
               ),
             ),
-            ValueListenableBuilder<bool>(
-              valueListenable: expanded,
-              builder: (context, isSelected, _) => PreviewCardFooter(
+            ListenableBuilder(
+              listenable: Listenable.merge([expanded, thumbnail]),
+              builder: (context, _) => PreviewCardFooter(
                 filePath: widget.filePath,
                 displayName: displayName,
                 subtitle: PreviewThumbnailState.folderLabelFor(widget.filePath),
-                isSelected: isSelected,
+                timestamp: thumbnail.relativeTimestamp,
+                isSelected: expanded.value,
                 onToggleSelection: _toggleCardSelection,
               ),
             ),
@@ -153,36 +161,43 @@ class _PreviewCardState extends State<PreviewCard> {
       ),
     );
 
-    final openContainerWidget = ValueListenableBuilder<bool>(
-      valueListenable: expanded,
-      builder: (context, isSelected, _) => DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: const BorderRadius.all(Radius.circular(_cardRadius)),
-          boxShadow: OpennoteTokens.cardShadow(colorScheme.brightness),
-        ),
-        child: OpenContainer(
-          clipBehavior: Clip.none,
-          closedColor: colorScheme.brightness == Brightness.dark
-              ? OpennoteTokens.cardDarkSurface
-              : OpennoteTokens.cardLightSurface,
-          closedShape: RoundedRectangleBorder(
-            side: BorderSide(
-              color: isSelected
-                  ? colorScheme.primary
-                  : colorScheme.outlineVariant.withValues(alpha: 0.42),
-              width: isSelected ? _focusBorderWidth : 1.0,
-            ),
+    final openContainerWidget = TactilePressScale(
+      pressedScale: 0.974,
+      child: ValueListenableBuilder<bool>(
+        valueListenable: expanded,
+        builder: (context, isSelected, _) => DecoratedBox(
+          decoration: BoxDecoration(
             borderRadius: const BorderRadius.all(Radius.circular(_cardRadius)),
+            boxShadow: HomeStudioErgonomics.paperCardShadow(
+              colorScheme.brightness,
+            ),
           ),
-          closedElevation: 0,
-          closedBuilder: (context, action) => card,
-          openColor: colorScheme.surface,
-          openBuilder: (context, action) => Editor(path: widget.filePath),
-          transitionDuration: transitionDuration,
-          routeSettings: RouteSettings(
-            name: RoutePaths.editFilePath(widget.filePath),
+          child: OpenContainer(
+            clipBehavior: Clip.none,
+            closedColor: colorScheme.brightness == Brightness.dark
+                ? OpennoteTokens.cardDarkSurface
+                : OpennoteTokens.cardLightSurface,
+            closedShape: RoundedRectangleBorder(
+              side: isSelected
+                  ? BorderSide(
+                      color: colorScheme.primary,
+                      width: _focusBorderWidth,
+                    )
+                  : HomeStudioErgonomics.cardHairlineBorder(colorScheme),
+              borderRadius: const BorderRadius.all(
+                Radius.circular(_cardRadius),
+              ),
+            ),
+            closedElevation: 0,
+            closedBuilder: (context, action) => card,
+            openColor: colorScheme.surface,
+            openBuilder: (context, action) => Editor(path: widget.filePath),
+            transitionDuration: transitionDuration,
+            routeSettings: RouteSettings(
+              name: RoutePaths.editFilePath(widget.filePath),
+            ),
+            onClosed: (_) => _refreshThumbnailAfterDelay(),
           ),
-          onClosed: (_) => _refreshThumbnailAfterDelay(),
         ),
       ),
     );
@@ -190,8 +205,11 @@ class _PreviewCardState extends State<PreviewCard> {
     return RepaintBoundary(
       child: LongPressDraggable<String>(
         data: widget.filePath,
-        delay: const Duration(milliseconds: 200),
-        onDragStarted: () => ItemDragState.startDrag(widget.filePath),
+        delay: const Duration(milliseconds: 220),
+        onDragStarted: () {
+          unawaited(AppleHaptics.medium());
+          ItemDragState.startDrag(widget.filePath);
+        },
         onDragEnd: (_) => ItemDragState.endDrag(),
         onDraggableCanceled: (_, _) => ItemDragState.endDrag(),
         onDragCompleted: () => ItemDragState.endDrag(),

@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
 import 'package:flutter/cupertino.dart';
@@ -8,8 +9,10 @@ import 'package:go_router/go_router.dart';
 import 'package:nextcloud/provisioning_api.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
 import 'package:saber/components/theming/adaptive_linear_progress_indicator.dart';
+import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/extensions/quota_extension.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/data/nextcloud/nextcloud_client_extension.dart';
 import 'package:saber/data/nextcloud/saber_syncer.dart';
 import 'package:saber/data/prefs.dart';
@@ -50,22 +53,39 @@ class NextcloudProfile extends HookWidget {
       .enc => t.login.status.almostDone,
       .done => 'Cloud Sync connected · Nextcloud / WebDAV',
     };
-    const pfpSize = 48.0;
+    const pfpSize = 44.0;
+    final colorScheme = ColorScheme.of(context);
+    final cupertino = Theme.of(context).platform.isCupertino;
 
     return ListTile(
+      minTileHeight: 52,
+      splashColor: cupertino ? Colors.transparent : null,
       visualDensity: VisualDensity.standard,
-      onTap: () => context.push(RoutePaths.login),
+      onTap: () {
+        AppleHaptics.light();
+        context.push(RoutePaths.login);
+      },
       leading: ClipRSuperellipse(
-        borderRadius: const .all(.circular(18)),
+        borderRadius: const BorderRadius.all(Radius.circular(14)),
         child: pfp == null
             ? _UnknownPfp(size: pfpSize, isLoggedOut: loginStep == .nc)
             : Image.memory(pfp, width: pfpSize, height: pfpSize),
       ),
-      title: Text(heading),
-      subtitle: Text(subheading),
+      title: Text(
+        heading,
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w500,
+          color: colorScheme.onSurface,
+        ),
+      ),
+      subtitle: Text(
+        subheading,
+        style: TextStyle(fontSize: 13, color: colorScheme.onSurfaceVariant),
+      ),
       trailing: loginStep == .done
           ? Row(
-              mainAxisSize: .min,
+              mainAxisSize: MainAxisSize.min,
               spacing: 8,
               children: [
                 _QuotaSummary(quota: quota),
@@ -76,6 +96,7 @@ class NextcloudProfile extends HookWidget {
                   ),
                   tooltip: t.settings.resyncEverything,
                   onPressed: () async {
+                    AppleHaptics.light();
                     stows.fileSyncResyncEverythingDate.value = DateTime.now();
                     final allFiles = await FileManager.getAllFiles(
                       includeExtensions: true,
@@ -88,7 +109,13 @@ class NextcloudProfile extends HookWidget {
                 ),
               ],
             )
-          : const Icon(Icons.chevron_right_rounded),
+          : Icon(
+              cupertino
+                  ? CupertinoIcons.chevron_forward
+                  : Icons.chevron_right_rounded,
+              size: cupertino ? 18 : 22,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+            ),
     );
   }
 

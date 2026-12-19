@@ -1,5 +1,6 @@
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
+/// 🤖 Modified with Google Antigravity (editor-apple-calm)
 library;
 
 import 'package:flutter/cupertino.dart';
@@ -7,9 +8,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
 import 'package:saber/components/toolbar/lasso_filter_popup.dart';
+import 'package:saber/components/toolbar/opennote/toolbar_primitives.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
 
+/// Calm, Freeform-style action strip shown while a lasso selection is active.
 class SelectionBar extends StatelessWidget {
   final VoidCallback? cutSelection;
   final VoidCallback? onCutSelection;
@@ -66,28 +69,19 @@ class SelectionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cut = cutSelection ?? onCutSelection;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           StatefulBuilder(
-            builder: (context, setState) => IconButton(
+            builder: (context, setState) => _SelectionAction(
+              selected: stows.selectionRectMode.value,
               onPressed: () {
                 stows.selectionRectMode.value = !stows.selectionRectMode.value;
                 setState(() {});
               },
-              style: TextButton.styleFrom(
-                foregroundColor: stows.selectionRectMode.value
-                    ? ColorScheme.of(context).secondary
-                    : ColorScheme.of(context).onSurface,
-                backgroundColor: stows.selectionRectMode.value
-                    ? Theme.of(
-                        context,
-                      ).colorScheme.secondary.withValues(alpha: 0.1)
-                    : Colors.transparent,
-                shape: const CircleBorder(),
-              ),
               tooltip: stows.selectionRectMode.value
                   ? t.editor.lasso.rectSelect
                   : t.editor.lasso.lassoSelect,
@@ -98,233 +92,112 @@ class SelectionBar extends StatelessWidget {
               ),
             ),
           ),
-          IconButton(
+          _SelectionAction(
             onPressed: () => showDialog(
               context: context,
               builder: (_) => const LassoFilterPopup(),
-            ),
-            style: TextButton.styleFrom(
-              foregroundColor: ColorScheme.of(context).secondary,
-              backgroundColor: Colors.transparent,
-              shape: const CircleBorder(),
             ),
             tooltip: t.editor.lasso.filters,
             icon: const Icon(Icons.tune),
           ),
           if (cropPossible)
-            IconButton(
+            _SelectionAction(
+              selected: cropActive,
               onPressed: toggleCrop,
-              style: TextButton.styleFrom(
-                foregroundColor: cropActive
-                    ? ColorScheme.of(context).primary
-                    : ColorScheme.of(context).secondary,
-                backgroundColor: cropActive
-                    ? ColorScheme.of(context).primary.withValues(alpha: 0.15)
-                    : Colors.transparent,
-                shape: const CircleBorder(),
-              ),
               tooltip: cropActive
                   ? t.editor.lasso.doneCropping
                   : t.editor.lasso.cropImage,
-              icon: Icon(
-                cropActive ? Icons.check : Icons.crop,
-                color: cropActive ? ColorScheme.of(context).primary : null,
-              ),
+              icon: Icon(cropActive ? Icons.check : Icons.crop),
             ),
-          if (cutSelection != null || onCutSelection != null)
-            IconButton(
-              onPressed: cutSelection ?? onCutSelection,
-              style: TextButton.styleFrom(
-                foregroundColor: ColorScheme.of(context).secondary,
-                backgroundColor: Colors.transparent,
-                shape: const CircleBorder(),
-              ),
+          if (cut != null)
+            _SelectionAction(
+              onPressed: cut,
               tooltip: t.editor.actions.cut,
               icon: const AdaptiveIcon(
                 icon: Icons.content_cut,
                 cupertinoIcon: CupertinoIcons.scissors,
               ),
             ),
-          IconButton(
+          _SelectionAction(
             onPressed: copySelection,
-            style: TextButton.styleFrom(
-              foregroundColor: ColorScheme.of(context).secondary,
-              backgroundColor: Colors.transparent,
-              shape: const CircleBorder(),
-            ),
             tooltip: t.editor.actions.copy,
             icon: const AdaptiveIcon(
               icon: Icons.file_copy,
               cupertinoIcon: CupertinoIcons.doc_on_clipboard,
             ),
           ),
-          IconButton(
+          _SelectionAction(
             onPressed: pasteSelection,
-            style: TextButton.styleFrom(
-              foregroundColor: ColorScheme.of(context).secondary,
-              backgroundColor: Colors.transparent,
-              shape: const CircleBorder(),
-            ),
             tooltip: t.editor.actions.paste,
             icon: const AdaptiveIcon(
               icon: Icons.content_paste,
               cupertinoIcon: CupertinoIcons.doc_on_clipboard,
             ),
           ),
-          IconButton(
+          _SelectionAction(
             onPressed: duplicateSelection,
-            style: TextButton.styleFrom(
-              foregroundColor: ColorScheme.of(context).secondary,
-              backgroundColor: Colors.transparent,
-              shape: const CircleBorder(),
-            ),
             tooltip: t.editor.selectionBar.duplicate,
             icon: const AdaptiveIcon(
               icon: Icons.copy_all,
               cupertinoIcon: CupertinoIcons.plus_rectangle_on_rectangle,
             ),
           ),
-          if (onSetColor != null)
-            PopupMenuButton<Color>(
-              tooltip: t.editor.lasso.color,
-              icon: const Icon(Icons.palette_outlined),
-              style: TextButton.styleFrom(
-                foregroundColor: ColorScheme.of(context).secondary,
-                backgroundColor: Colors.transparent,
-                shape: const CircleBorder(),
-              ),
-              onSelected: (color) {
-                HapticFeedback.selectionClick();
-                onSetColor?.call(color);
-              },
-              itemBuilder: (context) => [
-                for (final item in quickColorOptions)
-                  PopupMenuItem<Color>(
-                    value: item.color,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 16,
-                          height: 16,
-                          decoration: BoxDecoration(
-                            color: item.color,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.grey.withValues(alpha: 0.5),
-                              width: 1,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(item.name),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
+          if (onSetColor != null) _buildColorMenu(context),
           if (bringToFront != null)
-            IconButton(
+            _SelectionAction(
               onPressed: bringToFront,
-              style: TextButton.styleFrom(
-                foregroundColor: ColorScheme.of(context).secondary,
-                backgroundColor: Colors.transparent,
-                shape: const CircleBorder(),
-              ),
               tooltip: t.editor.lasso.bringToFront,
               icon: const Icon(Icons.flip_to_front_rounded),
             ),
           if (sendToBack != null)
-            IconButton(
+            _SelectionAction(
               onPressed: sendToBack,
-              style: TextButton.styleFrom(
-                foregroundColor: ColorScheme.of(context).secondary,
-                backgroundColor: Colors.transparent,
-                shape: const CircleBorder(),
-              ),
               tooltip: t.editor.lasso.sendToBack,
               icon: const Icon(Icons.flip_to_back_rounded),
             ),
           if (smoothen != null)
-            IconButton(
+            _SelectionAction(
               onPressed: smoothen,
-              style: TextButton.styleFrom(
-                foregroundColor: ColorScheme.of(context).secondary,
-                backgroundColor: Colors.transparent,
-                shape: const CircleBorder(),
-              ),
               tooltip: t.editor.lasso.smoothenHandwriting,
               icon: const Icon(Icons.auto_fix_high_rounded),
             ),
           if (toggleResize != null)
-            IconButton(
+            _SelectionAction(
+              selected: isResizeActive,
               onPressed: toggleResize,
-              style: TextButton.styleFrom(
-                foregroundColor: isResizeActive
-                    ? ColorScheme.of(context).primary
-                    : ColorScheme.of(context).secondary,
-                backgroundColor: isResizeActive
-                    ? ColorScheme.of(context).primary.withValues(alpha: 0.15)
-                    : Colors.transparent,
-                shape: const CircleBorder(),
-              ),
               tooltip: isResizeActive
                   ? t.editor.lasso.doneResizing
                   : t.editor.lasso.resize,
               icon: const Icon(Icons.open_in_full_rounded),
             ),
           if (reduceTextSize != null)
-            IconButton(
+            _SelectionAction(
               onPressed: reduceTextSize,
-              style: TextButton.styleFrom(
-                foregroundColor: ColorScheme.of(context).secondary,
-                backgroundColor: Colors.transparent,
-                shape: const CircleBorder(),
-              ),
               tooltip: t.editor.lasso.reduceSize,
               icon: const Icon(Icons.text_decrease_rounded),
             ),
           if (enlargeTextSize != null)
-            IconButton(
+            _SelectionAction(
               onPressed: enlargeTextSize,
-              style: TextButton.styleFrom(
-                foregroundColor: ColorScheme.of(context).secondary,
-                backgroundColor: Colors.transparent,
-                shape: const CircleBorder(),
-              ),
               tooltip: t.editor.lasso.enlargeSize,
               icon: const Icon(Icons.text_increase_rounded),
             ),
           if (takeScreenshot != null)
-            IconButton(
+            _SelectionAction(
               onPressed: takeScreenshot,
-              style: TextButton.styleFrom(
-                foregroundColor: ColorScheme.of(context).secondary,
-                backgroundColor: Colors.transparent,
-                shape: const CircleBorder(),
-              ),
               tooltip: t.editor.lasso.screenshot,
               icon: const Icon(Icons.crop_free_rounded),
             ),
           if (addToElements != null)
-            IconButton(
+            _SelectionAction(
               onPressed: addToElements,
-              style: TextButton.styleFrom(
-                foregroundColor: ColorScheme.of(context).secondary,
-                backgroundColor: Colors.transparent,
-                shape: const CircleBorder(),
-              ),
               tooltip: t.editor.elements.add,
               icon: const Icon(Icons.bookmark_add_outlined),
             ),
-          IconButton(
+          _SelectionAction(
             onPressed: deleteSelection,
-            style: TextButton.styleFrom(
-              foregroundColor: ColorScheme.of(context).secondary,
-              backgroundColor: Colors.transparent,
-              shape: const CircleBorder(),
-            ),
             tooltip: t.editor.selectionBar.delete,
+            destructive: true,
             icon: const AdaptiveIcon(
               icon: Icons.delete,
               cupertinoIcon: CupertinoIcons.delete,
@@ -332,6 +205,96 @@ class SelectionBar extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildColorMenu(BuildContext context) {
+    final colorScheme = ColorScheme.of(context);
+    return PopupMenuButton<Color>(
+      tooltip: t.editor.lasso.color,
+      icon: const Icon(Icons.palette_outlined, size: 20),
+      style: IconButton.styleFrom(
+        foregroundColor: colorScheme.onSurface.withValues(alpha: 0.72),
+        minimumSize: const Size(40, 40),
+      ),
+      onSelected: (color) {
+        HapticFeedback.selectionClick();
+        onSetColor?.call(color);
+      },
+      itemBuilder: (context) => [
+        for (final item in quickColorOptions)
+          PopupMenuItem<Color>(
+            value: item.color,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 18,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: item.color,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.black.withValues(alpha: 0.12),
+                      width: 0.5,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(item.name),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A 40pt selection action with a soft tinted active state and haptic tick.
+class _SelectionAction extends StatelessWidget {
+  const _SelectionAction({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+    this.selected = false,
+    this.destructive = false,
+  });
+
+  final String tooltip;
+  final Widget icon;
+  final VoidCallback? onPressed;
+  final bool selected;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = ColorScheme.of(context);
+    final foreground = destructive
+        ? colorScheme.error
+        : selected
+        ? colorScheme.primary
+        : colorScheme.onSurface.withValues(alpha: 0.72);
+    return IconButton(
+      tooltip: tooltip,
+      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+      iconSize: 20,
+      style: IconButton.styleFrom(
+        foregroundColor: foreground,
+        backgroundColor: selected
+            ? colorScheme.primary.withValues(alpha: 0.13)
+            : Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        animationDuration: opennoteChromeAnimationDuration,
+      ),
+      onPressed: onPressed == null
+          ? null
+          : () {
+              destructive
+                  ? HapticFeedback.mediumImpact()
+                  : HapticFeedback.selectionClick();
+              onPressed!();
+            },
+      icon: icon,
     );
   }
 }

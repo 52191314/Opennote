@@ -12,9 +12,12 @@ import 'package:saber/data/editor/editor_history.dart';
 import 'package:saber/data/editor/gestures/tool_gesture.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/data/tools/arrow.dart';
 import 'package:saber/data/tools/circle_to_select_detector.dart';
+import 'package:saber/data/tools/dimension.dart';
 import 'package:saber/data/tools/highlighter.dart';
 import 'package:saber/data/tools/pen.dart';
+import 'package:saber/data/tools/ruler.dart';
 import 'package:saber/data/tools/scribble_detector.dart';
 import 'package:saber/data/tools/shape_pen.dart';
 
@@ -122,7 +125,7 @@ class PenGesture implements ToolGesture {
     if (!stows.scribbleToErase.value) return false;
 
     final page = pointer.page;
-    final lineHeight = (page.lineHeight ?? stows.gridSize.value).toDouble();
+    final lineHeight = page.effectiveSnapGridSize;
     final erased = _scribble.update(
       pointer.position,
       page.activeLayerStrokes,
@@ -183,7 +186,18 @@ class PenGesture implements ToolGesture {
   }
 
   static bool _shouldStraighten(Pen pen, Stroke stroke) {
-    if (pen is ShapePen) return false;
+    if (pen is ShapePen ||
+        pen is Ruler ||
+        pen is ArrowTool ||
+        pen is DimensionTool) {
+      return false;
+    }
+    if (pen is Highlighter &&
+        stows.highlighterDrawInStraightLine.value &&
+        stroke.length >= 2 &&
+        (stows.snapToGrid.value || stows.snapToAngle.value)) {
+      return true;
+    }
     if (!stows.autoStraightenLines.value && pen is! Highlighter) return false;
     return stroke.isStraightLine();
   }

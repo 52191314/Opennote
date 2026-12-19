@@ -1,12 +1,15 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus 5.5; Google Antigravity
 library;
 
 import 'package:flutter/material.dart';
 import 'package:saber/components/onboarding/onboarding_models.dart';
+import 'package:saber/components/onboarding/onboarding_motion.dart';
 import 'package:saber/components/onboarding/onboarding_persona_step.dart';
 import 'package:saber/components/onboarding/onboarding_superpowers_step.dart';
 import 'package:saber/components/onboarding/onboarding_trial_step.dart';
 import 'package:saber/components/onboarding/onboarding_welcome_step.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/i18n/strings.g.dart';
 
 /// Callback invoked when the user starts a trial or subscription in Step 4.
@@ -20,7 +23,8 @@ typedef OnboardingTrialStarter =
 /// Returns `true` if an existing Pro entitlement was restored.
 typedef OnboardingPurchaseRestorer = Future<bool> Function();
 
-/// Personalized 4-step Onboarding-to-Trial experience for Opennote.
+/// Calm, four-step first-run journey: welcome, personalize, superpowers and a
+/// transparent, zero-pressure free trial.
 class OpennoteOnboardingFlow extends StatefulWidget {
   /// Creates the 4-step onboarding flow widget.
   const OpennoteOnboardingFlow({
@@ -31,31 +35,35 @@ class OpennoteOnboardingFlow extends StatefulWidget {
     this.onRestorePurchases,
     this.onOpenTerms,
     this.onOpenPrivacy,
+    this.pricing,
   });
 
-  /// Default persona pre-selected on Step 2.
+  /// Persona pre-selected on Step 2.
   final OnboardingPersona initialPersona;
 
   /// Invoked with the final [OnboardingCompletionResult] when the flow finishes.
   final ValueChanged<OnboardingCompletionResult>? onCompleted;
 
-  /// Optional async handler for initiating the selected trial/plan SKU.
+  /// Optional async handler for starting the selected plan SKU.
   final OnboardingTrialStarter? onStartTrial;
 
   /// Optional async handler for restoring previous store purchases.
   final OnboardingPurchaseRestorer? onRestorePurchases;
 
-  /// Optional callback for viewing Terms of Service.
+  /// Optional callback for viewing the Terms of Use.
   final VoidCallback? onOpenTerms;
 
   /// Optional callback for viewing the Privacy Policy.
   final VoidCallback? onOpenPrivacy;
 
+  /// Live localized pricing; defaults to [OnboardingTrialPricing.fallback].
+  final OnboardingTrialPricing? pricing;
+
   /// Total number of steps in the onboarding flow.
   static const stepCount = 4;
 
-  /// Presents [OpennoteOnboardingFlow] responsively as a full-screen view on
-  /// phones and a centered modal dialog on tablets and desktops.
+  /// Presents the flow full-screen on phones and as a centered sheet on
+  /// tablets and desktops.
   static Future<OnboardingCompletionResult?> show(
     BuildContext context, {
     OnboardingPersona initialPersona = OnboardingPersona.engineeringDiagrams,
@@ -63,13 +71,13 @@ class OpennoteOnboardingFlow extends StatefulWidget {
     OnboardingPurchaseRestorer? onRestorePurchases,
     VoidCallback? onOpenTerms,
     VoidCallback? onOpenPrivacy,
+    OnboardingTrialPricing? pricing,
   }) {
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final isPhone = screenWidth < 600;
+    final isPhone = MediaQuery.sizeOf(context).width < 600;
 
     return showDialog<OnboardingCompletionResult>(
       context: context,
-      barrierDismissible: true,
+      barrierDismissible: !isPhone,
       builder: (dialogContext) {
         final flow = OpennoteOnboardingFlow(
           initialPersona: initialPersona,
@@ -77,6 +85,7 @@ class OpennoteOnboardingFlow extends StatefulWidget {
           onRestorePurchases: onRestorePurchases,
           onOpenTerms: onOpenTerms,
           onOpenPrivacy: onOpenPrivacy,
+          pricing: pricing,
           onCompleted: (result) {
             if (Navigator.of(dialogContext).canPop()) {
               Navigator.of(dialogContext).pop(result);
@@ -84,17 +93,15 @@ class OpennoteOnboardingFlow extends StatefulWidget {
           },
         );
 
-        if (isPhone) {
-          return Dialog.fullscreen(child: flow);
-        }
+        if (isPhone) return Dialog.fullscreen(child: flow);
 
         return Dialog(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(28),
           ),
           clipBehavior: Clip.antiAlias,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680, maxHeight: 760),
+            constraints: const BoxConstraints(maxWidth: 640, maxHeight: 820),
             child: flow,
           ),
         );
@@ -109,9 +116,11 @@ class OpennoteOnboardingFlow extends StatefulWidget {
 class _OpennoteOnboardingFlowState extends State<OpennoteOnboardingFlow> {
   final _pageController = PageController();
   var _currentStep = 0;
-  late OnboardingPersona _selectedPersona = widget.initialPersona;
+  late var _selectedPersona = widget.initialPersona;
   var _selectedPlanSku = OnboardingPlanSku.annual;
   var _isBusy = false;
+
+  bool get _isLastStep => _currentStep == OpennoteOnboardingFlow.stepCount - 1;
 
   @override
   void dispose() {
@@ -121,33 +130,46 @@ class _OpennoteOnboardingFlowState extends State<OpennoteOnboardingFlow> {
 
   void _goToStep(int index) {
     if (index < 0 || index >= OpennoteOnboardingFlow.stepCount) return;
+    if (OnboardingMotion.reduceMotion(context)) {
+      _pageController.jumpToPage(index);
+      return;
+    }
     _pageController.animateToPage(
       index,
-      duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
+      duration: OnboardingMotion.pageDuration,
+      curve: OnboardingMotion.pageCurve,
     );
+  }
+
+  void _advance() {
+    AppleHaptics.light();
+    _goToStep(_currentStep + 1);
   }
 
   void _complete(OnboardingCompletionResult result) {
     widget.onCompleted?.call(result);
   }
 
-  Future<void> _handleStartTrial() async {
-    if (_isBusy) return;
+  Future<bool> _runBusy(Future<bool> Function()? action) async {
+    if (action == null) return true;
     setState(() => _isBusy = true);
-    var succeeded = true;
     try {
-      if (widget.onStartTrial != null) {
-        succeeded = await widget.onStartTrial!(
-          _selectedPlanSku,
-          _selectedPersona,
-        );
-      }
+      return await action();
     } finally {
       if (mounted) setState(() => _isBusy = false);
     }
+  }
 
+  Future<void> _handleStartTrial() async {
+    if (_isBusy) return;
+    final starter = widget.onStartTrial;
+    final succeeded = await _runBusy(
+      starter == null
+          ? null
+          : () => starter(_selectedPlanSku, _selectedPersona),
+    );
     if (!mounted || !succeeded) return;
+    AppleHaptics.success();
     _complete(
       OnboardingCompletionResult(
         persona: _selectedPersona,
@@ -159,17 +181,11 @@ class _OpennoteOnboardingFlowState extends State<OpennoteOnboardingFlow> {
 
   Future<void> _handleRestorePurchases() async {
     if (_isBusy) return;
-    setState(() => _isBusy = true);
-    var restored = false;
-    try {
-      if (widget.onRestorePurchases != null) {
-        restored = await widget.onRestorePurchases!();
-      }
-    } finally {
-      if (mounted) setState(() => _isBusy = false);
-    }
-
+    final restorer = widget.onRestorePurchases;
+    if (restorer == null) return;
+    final restored = await _runBusy(restorer);
     if (!mounted || !restored) return;
+    AppleHaptics.success();
     _complete(
       OnboardingCompletionResult(
         persona: _selectedPersona,
@@ -180,6 +196,7 @@ class _OpennoteOnboardingFlowState extends State<OpennoteOnboardingFlow> {
   }
 
   void _handleContinueFree() {
+    AppleHaptics.light();
     _complete(
       OnboardingCompletionResult(
         persona: _selectedPersona,
@@ -189,6 +206,7 @@ class _OpennoteOnboardingFlowState extends State<OpennoteOnboardingFlow> {
   }
 
   void _handleSkip() {
+    AppleHaptics.light();
     _complete(
       OnboardingCompletionResult(
         persona: _selectedPersona,
@@ -200,63 +218,58 @@ class _OpennoteOnboardingFlowState extends State<OpennoteOnboardingFlow> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isLastStep = _currentStep == OpennoteOnboardingFlow.stepCount - 1;
-
     return ColoredBox(
-      color: colorScheme.surface,
+      color: Theme.of(context).colorScheme.surface,
       child: SafeArea(
         child: Column(
           children: [
             _OnboardingTopBar(
               currentStep: _currentStep,
-              stepCount: OpennoteOnboardingFlow.stepCount,
               onBack: _currentStep > 0
                   ? () => _goToStep(_currentStep - 1)
                   : null,
               onSkip: _handleSkip,
+              onClose: _handleContinueFree,
             ),
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                onPageChanged: (index) => setState(() => _currentStep = index),
-                children: [
-                  const OnboardingWelcomeStep(),
-                  OnboardingPersonaStep(
-                    selectedPersona: _selectedPersona,
-                    onPersonaSelected: (persona) {
-                      setState(() => _selectedPersona = persona);
-                    },
-                  ),
-                  OnboardingSuperpowersStep(persona: _selectedPersona),
-                  OnboardingTrialStep(
-                    persona: _selectedPersona,
-                    selectedPlanSku: _selectedPlanSku,
-                    onPlanSelected: (sku) {
-                      setState(() => _selectedPlanSku = sku);
-                    },
-                    onStartTrial: _handleStartTrial,
-                    onContinueFree: _handleContinueFree,
-                    onRestorePurchases: _handleRestorePurchases,
-                    onOpenTerms: widget.onOpenTerms,
-                    onOpenPrivacy: widget.onOpenPrivacy,
-                    isBusy: _isBusy,
-                  ),
-                ],
-              ),
-            ),
-            if (!isLastStep)
-              _OnboardingBottomBar(
-                currentStep: _currentStep,
-                onBack: _currentStep > 0
-                    ? () => _goToStep(_currentStep - 1)
-                    : null,
-                onContinue: () => _goToStep(_currentStep + 1),
+            Expanded(child: _buildPages()),
+            if (!_isLastStep)
+              _OnboardingContinueBar(
+                isFirstStep: _currentStep == 0,
+                onContinue: _advance,
               ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildPages() {
+    return PageView(
+      controller: _pageController,
+      physics: const BouncingScrollPhysics(),
+      onPageChanged: (index) => setState(() => _currentStep = index),
+      children: [
+        const OnboardingWelcomeStep(),
+        OnboardingPersonaStep(
+          selectedPersona: _selectedPersona,
+          onPersonaSelected: (persona) {
+            setState(() => _selectedPersona = persona);
+          },
+        ),
+        OnboardingSuperpowersStep(persona: _selectedPersona),
+        OnboardingTrialStep(
+          persona: _selectedPersona,
+          selectedPlanSku: _selectedPlanSku,
+          pricing: widget.pricing,
+          onPlanSelected: (sku) => setState(() => _selectedPlanSku = sku),
+          onStartTrial: _handleStartTrial,
+          onContinueFree: _handleContinueFree,
+          onRestorePurchases: _handleRestorePurchases,
+          onOpenTerms: widget.onOpenTerms,
+          onOpenPrivacy: widget.onOpenPrivacy,
+          isBusy: _isBusy,
+        ),
+      ],
     );
   }
 }
@@ -264,143 +277,143 @@ class _OpennoteOnboardingFlowState extends State<OpennoteOnboardingFlow> {
 class _OnboardingTopBar extends StatelessWidget {
   const _OnboardingTopBar({
     required this.currentStep,
-    required this.stepCount,
     required this.onSkip,
+    required this.onClose,
     this.onBack,
   });
 
   final int currentStep;
-  final int stepCount;
   final VoidCallback? onBack;
   final VoidCallback onSkip;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isLastStep = currentStep == stepCount - 1;
+    final isLastStep = currentStep == OpennoteOnboardingFlow.stepCount - 1;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              if (isLastStep && onBack != null)
-                IconButton(
-                  onPressed: onBack,
-                  tooltip: t.onboarding.flow.back,
-                  icon: const Icon(Icons.arrow_back_rounded, size: 20),
-                )
-              else
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    child: Text(
-                      'Opennote',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: colorScheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w700,
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+      child: SizedBox(
+        height: 48,
+        child: Row(
+          children: [
+            SizedBox(
+              width: 88,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: onBack == null
+                    ? null
+                    : IconButton(
+                        onPressed: onBack,
+                        tooltip: t.onboarding.flow.back,
+                        icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                        iconSize: 20,
                       ),
-                    ),
-                  ),
-                ),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  'Step ${currentStep + 1} of $stepCount',
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
               ),
-              const Spacer(),
-              TextButton(
-                onPressed: onSkip,
-                child: Text(t.onboarding.flow.skip),
+            ),
+            Expanded(child: _StepDots(currentStep: currentStep)),
+            SizedBox(
+              width: 88,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: isLastStep
+                    ? IconButton(
+                        onPressed: onClose,
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).closeButtonLabel,
+                        icon: const Icon(Icons.close_rounded),
+                      )
+                    : TextButton(
+                        onPressed: onSkip,
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(44, 44),
+                        ),
+                        child: Text(t.onboarding.flow.skip),
+                      ),
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              for (var i = 0; i < stepCount; i++) ...[
-                if (i > 0) const SizedBox(width: 6),
-                Expanded(
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 240),
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: i <= currentStep
-                          ? colorScheme.primary
-                          : colorScheme.outlineVariant.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StepDots extends StatelessWidget {
+  const _StepDots({required this.currentStep});
+
+  final int currentStep;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    const count = OpennoteOnboardingFlow.stepCount;
+
+    return Semantics(
+      label: 'Step ${currentStep + 1} of $count',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < count; i++)
+            AnimatedContainer(
+              duration: OnboardingMotion.quick,
+              curve: Curves.easeOutCubic,
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: i == currentStep ? 20 : 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: i <= currentStep
+                    ? colorScheme.primary
+                    : colorScheme.outlineVariant,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-class _OnboardingBottomBar extends StatelessWidget {
-  const _OnboardingBottomBar({
-    required this.currentStep,
+class _OnboardingContinueBar extends StatelessWidget {
+  const _OnboardingContinueBar({
+    required this.isFirstStep,
     required this.onContinue,
-    this.onBack,
   });
 
-  final int currentStep;
-  final VoidCallback? onBack;
+  final bool isFirstStep;
   final VoidCallback onContinue;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: OnboardingMotion.contentMaxWidth,
           ),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-        child: Row(
-          children: [
-            if (onBack != null)
-              OutlinedButton(
-                onPressed: onBack,
-                child: Text(t.onboarding.flow.back),
-              ),
-            const Spacer(),
-            FilledButton(
-              onPressed: onContinue,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(currentStep == 0 ? 'Get Started' : 'Continue'),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.arrow_forward_rounded, size: 16),
-                ],
+          child: FilledButton(
+            onPressed: onContinue,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
             ),
-          ],
+            child: AnimatedSwitcher(
+              duration: OnboardingMotion.quick,
+              child: Text(
+                isFirstStep ? 'Get Started' : 'Continue',
+                key: ValueKey(isFirstStep),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

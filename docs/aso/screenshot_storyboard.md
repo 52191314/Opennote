@@ -69,7 +69,7 @@
 ### Slide 7 — Local-First Privacy & Sync
 - **Kicker:** `ZERO-KNOWLEDGE PRIVACY`
 - **Headline (3 words):** **Local-First Encrypted Sync**
-- **Subhead:** Works 100% offline with zero ads, zero trackers, and optional end-to-end encrypted sync.
+- **Subhead:** Works 100% offline with zero ads, zero ad trackers, and optional end-to-end encrypted sync.
 - **Visual Focal Point:** Clean privacy/settings/sync surface (`phoneScreenshots/7_settings.png` / `iphoneScreenshots/4_settings.png` / `ipadScreenshots/4_settings.png`) — framed with clear privacy benefit copy (replacing the raw legacy login screen).
 - **Studio Palette:** Canvas `#F8FAFC`, Grid `#E2E8F0`, Headline `#0F172A`, Subhead `#475569`, Accent `#16A34A` (Forest Green).
 - **Conversion Goal:** Convert privacy-sensitive engineers, researchers, and users fatigued by cloud lock-in.

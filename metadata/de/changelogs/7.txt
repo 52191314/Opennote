@@ -1,0 +1,4 @@
+• Linke HUD-Leiste & vertikale Toolbar erneuert: Android-Gestenabstände, keine versehentlichen Striche
+• Alle 7 Schnellsteuerungen behoben: Zoom-, 1-Finger- & Achsen-Sperre, durchzeichenbarer Winkelmesser & Raster/Winkel/ISO-Snap
+• Neues Studio-Design, 4-Schritte-Onboarding & Opennote Pro mit Google Play Billing
+• Schnellerer Canvas, besseres Ebenen-Panel sowie Fixes für SVG, Präsentation, PDF/PNG-Export & Sync

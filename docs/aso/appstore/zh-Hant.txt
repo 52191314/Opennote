@@ -1,0 +1,69 @@
+LOCALE: zh-Hant
+ASC_LOCALE: Chinese (Traditional)
+=== NAME ===
+Opennote：手寫筆記
+=== SUBTITLE ===
+PDF註記與無限畫布
+=== PROMOTIONAL_TEXT ===
+用Apple Pencil在安靜的無限畫布上自然書寫。無需帳號，離線可用，重視隱私。Opennote Pro可免費試用7天，隨時取消。
+=== KEYWORDS ===
+記事本,觸控筆,學習,背誦,製圖,圖表,數學,閃卡,康乃爾,離線,隱私,教材
+=== DESCRIPTION ===
+Opennote是一款安靜、私密的筆記本，為手握筆思考的你而設計，給想法足夠寬敞的空間。
+
+用Apple Pencil自然書寫
+• 向量墨跡，無論放大多少倍都清晰銳利
+• 鋼筆、螢光筆、橡皮擦，還有塗抹即清除，修改更快速
+• 在支援的iPad Pro和iPhone Pro機型上，享受120Hz ProMotion的跟手書寫
+• 支援Apple Pencil Pro雙指按壓快捷選單、點兩下切換工具與懸浮筆尖預覽（相容iPad機型）
+• 放大書寫視窗，小字也能寫得工整，不打斷思緒
+
+無限畫布，或整齊分頁
+• 在無邊界的畫布上鋪開靈感，需要時隨時切換到結構化筆記本
+• 橫線、方格、點陣、等軸測和毫米方格紙，適合筆記、數學與圖表
+• 用資料夾整理，一切都能搜尋和重新排列
+
+Study Tape主動回想
+• 用Study Tape遮住答案，輕點即可逐一揭開
+• 把課堂筆記和手寫題目變成快速自我測驗
+
+註記PDF
+• 匯入教材、論文和簡報，用墨跡和螢光標示隨心註記
+• 匯出清晰的PDF和圖片，方便分享或列印
+
+為iPad和iPhone而生
+• 支援iPad分割檢視和Slide Over，資料與筆記並排呈現
+• 柔和的深色模式，深夜學習也不刺眼
+• 輕巧、流暢、省電
+
+隱私至上的設計
+• 無需帳號，沒有廣告，不做追蹤
+• 離線優先：資料儲存在你的裝置上，沒有網路也能使用
+• 透過個人iCloud雲碟在iPhone與iPad間私密同步，亦支援端對端加密連接Nextcloud或WebDAV伺服器
+• 以GPLv3開源
+
+OPENNOTE PRO（選用）
+Opennote可免費開始使用。Opennote Pro解鎖工程範本、精密製圖工具、向量SVG與批次PDF匯出，以及不限量的加密同步。即使不訂閱Pro，你也可以隨時開啟並匯出自己的筆記。
+• Pro年度訂閱：每年$9.99，新訂閱使用者可享7天免費試用
+• Pro月度訂閱：每月$1.69
+• Pro學生年度訂閱：每年$4.99，適用於學生和教育工作者，含7天免費試用
+• Pro終身版：一次性付費$23.99，無需訂閱
+價格以美元顯示，可能因地區和稅費而異。
+
+訂閱說明
+確認購買時，或免費試用結束時，費用將從你的Apple帳號扣款。訂閱會自動續訂，除非在目前訂閱期結束前至少24小時取消。續訂費用將在訂閱期結束前24小時內扣款。你可以隨時前往「設定」>「你的姓名」>「訂閱項目」管理或取消。免費試用期的未使用部分，將在你購買訂閱時作廢。
+
+使用條款：https://52191314.github.io/Opennote/terms.html
+Apple標準EULA：https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+隱私權政策：https://52191314.github.io/Opennote/privacy-policy.html
+=== WHATS_NEW ===
+Opennote現已登場iPhone和iPad！
+• 在支援裝置上享受120Hz ProMotion，並支援Apple Pencil Pro按壓選單、點兩下與懸浮預覽
+• 透過個人iCloud雲碟在iPhone與iPad間私密同步
+• 內建互動歡迎筆記本，開啟即可體驗向量墨跡與Study Tape
+• 無限畫布與分頁筆記本，合而為一
+• 幫助記憶的Study Tape，以及舒適的深色模式
+• 支援iPad分割檢視和Slide Over
+• 可選的Opennote Pro，含7天免費試用；「回復購買項目」和「管理訂閱」就在設定裡
+• 隱私至上：無需帳號，沒有廣告，不做追蹤
+感謝你的使用。歡迎告訴我們你的想法和建議。

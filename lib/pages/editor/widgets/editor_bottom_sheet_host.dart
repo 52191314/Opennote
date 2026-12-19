@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
 
 import 'dart:async';
@@ -99,85 +100,85 @@ class EditorBottomSheetHost extends StatelessWidget {
     final invert =
         stows.editorAutoInvert.value &&
         Theme.brightnessOf(context) == Brightness.dark;
+    final coordinator = MonetizationCoordinator.instance;
 
-    return EditorBottomSheet(
-      invert: invert,
-      coreInfo: coreInfo,
-      currentPageIndex: currentPageIndex,
-      setBackgroundPattern: (pattern) => onRefreshUi(() {
-        if (coreInfo.readOnly) return;
-        final previous = coreInfo.backgroundPattern;
-        coreInfo.backgroundPattern = pattern;
-        stows.lastBackgroundPattern.value = pattern;
-        history.recordChange(
-          EditorHistoryItem(
-            type: EditorHistoryItemType.backgroundPattern,
-            pageIndex: currentPageIndex,
-            backgroundPatternChange: Change(
-              previous: previous,
-              current: pattern,
+    return ListenableBuilder(
+      listenable: coordinator.entitlementService,
+      builder: (context, _) => EditorBottomSheet(
+        invert: invert,
+        coreInfo: coreInfo,
+        currentPageIndex: currentPageIndex,
+        setBackgroundPattern: (pattern) => onRefreshUi(() {
+          if (coreInfo.readOnly) return;
+          final previous = coreInfo.backgroundPattern;
+          coreInfo.backgroundPattern = pattern;
+          stows.lastBackgroundPattern.value = pattern;
+          history.recordChange(
+            EditorHistoryItem(
+              type: EditorHistoryItemType.backgroundPattern,
+              pageIndex: currentPageIndex,
+              backgroundPatternChange: Change(
+                previous: previous,
+                current: pattern,
+              ),
+              strokes: [],
+              images: [],
             ),
-            strokes: [],
-            images: [],
-          ),
-        );
-        onAutosaveAfterDelay();
-      }),
-      setLineHeight: (lineHeight) => onRefreshUi(() {
-        if (coreInfo.readOnly) return;
-        coreInfo.lineHeight = lineHeight;
-        stows.lastLineHeight.value = lineHeight;
-        onAutosaveUntracked();
-      }),
-      setLineThickness: (lineThickness) => onRefreshUi(() {
-        if (coreInfo.readOnly) return;
-        coreInfo.lineThickness = lineThickness;
-        stows.lastLineThickness.value = lineThickness;
-        onAutosaveUntracked();
-      }),
-      setPageSize: (Size newSize) => onRefreshUi(() {
-        if (coreInfo.readOnly || currentPageIndex >= coreInfo.pages.length) {
-          return;
-        }
-        final page = coreInfo.pages[currentPageIndex];
-        page.size = newSize;
-        page.redrawStrokes();
-        onAutosaveUntracked();
-      }),
-      setInfiniteCanvas: onSetInfiniteCanvas,
-      onFitContent: onFitContent,
-      removeBackgroundImage: () => onRefreshUi(() {
-        if (coreInfo.readOnly) return;
-        final page = coreInfo.pages[currentPageIndex];
-        if (page.backgroundImage == null) return;
-        page.images.add(page.backgroundImage!);
-        page.backgroundImage = null;
-        onAutosaveUntracked();
-      }),
-      redrawImage: () => onRefreshUi(),
-      clearPage: onClearPage,
-      clearAllPages: onClearAllPages,
-      redrawAndSave: () => onRefreshUi(() {
-        if (coreInfo.readOnly) return;
-        onAutosaveUntracked();
-      }),
-      pickPhotos: onPickPhotos,
-      importPdf: onImportPdf,
-      canRasterPdf: canRasterPdf,
-      addStickyNote: onAddStickyNote,
-      addSticker: onAddSticker,
-      getIsWatchingServer: getIsWatchingServer,
-      setIsWatchingServer: setIsWatchingServer,
-      onOpenPresentation: () => _openPresentation(context),
-      onOpenFlashcards: () =>
-          _openPresentation(context, mode: DisplayMode.flashcard),
-      onExport: onExport,
-      isPro: MonetizationCoordinator.instance.isPro,
-      onProFeatureRequested: (featureId) => unawaited(
-        MonetizationCoordinator.instance.handleFeatureRequest(
-          context,
-          featureId,
-        ),
+          );
+          onAutosaveAfterDelay();
+        }),
+        setLineHeight: (lineHeight) => onRefreshUi(() {
+          if (coreInfo.readOnly) return;
+          coreInfo.lineHeight = lineHeight;
+          stows.lastLineHeight.value = lineHeight;
+          onAutosaveUntracked();
+        }),
+        setLineThickness: (lineThickness) => onRefreshUi(() {
+          if (coreInfo.readOnly) return;
+          coreInfo.lineThickness = lineThickness;
+          stows.lastLineThickness.value = lineThickness;
+          onAutosaveUntracked();
+        }),
+        setPageSize: (Size newSize) => onRefreshUi(() {
+          if (coreInfo.readOnly || currentPageIndex >= coreInfo.pages.length) {
+            return;
+          }
+          final page = coreInfo.pages[currentPageIndex];
+          page.size = newSize;
+          page.redrawStrokes();
+          onAutosaveUntracked();
+        }),
+        setInfiniteCanvas: onSetInfiniteCanvas,
+        onFitContent: onFitContent,
+        removeBackgroundImage: () => onRefreshUi(() {
+          if (coreInfo.readOnly) return;
+          final page = coreInfo.pages[currentPageIndex];
+          if (page.backgroundImage == null) return;
+          page.images.add(page.backgroundImage!);
+          page.backgroundImage = null;
+          onAutosaveUntracked();
+        }),
+        redrawImage: () => onRefreshUi(),
+        clearPage: onClearPage,
+        clearAllPages: onClearAllPages,
+        redrawAndSave: () => onRefreshUi(() {
+          if (coreInfo.readOnly) return;
+          onAutosaveUntracked();
+        }),
+        pickPhotos: onPickPhotos,
+        importPdf: onImportPdf,
+        canRasterPdf: canRasterPdf,
+        addStickyNote: onAddStickyNote,
+        addSticker: onAddSticker,
+        getIsWatchingServer: getIsWatchingServer,
+        setIsWatchingServer: setIsWatchingServer,
+        onOpenPresentation: () => _openPresentation(context),
+        onOpenFlashcards: () =>
+            _openPresentation(context, mode: DisplayMode.flashcard),
+        onExport: onExport,
+        isPro: coordinator.isPro,
+        onProFeatureRequested: (featureId) =>
+            unawaited(coordinator.handleFeatureRequest(context, featureId)),
       ),
     );
   }

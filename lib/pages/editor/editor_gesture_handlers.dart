@@ -1,7 +1,20 @@
 /// 🤖 Generated wholely or partially with Google Antigravity
+/// 🤖 Modified with Claude Opus / Google Antigravity
 part of 'editor.dart';
 
 extension EditorGestureHandlers on EditorState {
+  /// Whether single-finger hand scroll mode is currently active.
+  bool get isHandScrollMode => _isHandScrollOnlyMode;
+
+  /// Updates single-finger hand scroll mode and refreshes the editor UI.
+  void setHandScrollMode(bool enabled) {
+    if (_isHandScrollOnlyMode == enabled) return;
+    _refreshUi(() => _isHandScrollOnlyMode = enabled);
+  }
+
+  /// Whether the currently open note is read-only.
+  bool get isReadOnly => coreInfo.readOnly;
+
   int? onWhichPageIsFocalPoint(Offset focalPoint) {
     if (coreInfo.isInfiniteCanvas && coreInfo.pages.isNotEmpty) {
       return 0;
@@ -80,9 +93,23 @@ extension EditorGestureHandlers on EditorState {
 
     if (currentTool == Tool.textEditing) {
       return false;
-    } else if (stows.editorFingerDrawing.value || isStylus) {
+    } else if (isStylus) {
+      _recordStylusDetected();
       return true;
     } else {
+      final isFingerTouch = currentPointerKind == PointerDeviceKind.touch;
+      final pencilOnlyActive =
+          isFingerTouch &&
+          ((_stylusDetectedInEditorSession &&
+                  ApplePencilService.instance.isAutoPencilModeEnabled) ||
+              ApplePencilService
+                  .instance
+                  .capabilities
+                  .value
+                  .prefersPencilOnlyDrawing);
+      if (stows.editorFingerDrawing.value && !pencilOnlyActive) {
+        return true;
+      }
       log.fine('Non-stylus found, rejected stroke');
       return false;
     }
@@ -90,6 +117,10 @@ extension EditorGestureHandlers on EditorState {
 
   void onDrawStart(ScaleStartDetails details) {
     _recordedDrawInCurrentTouch = false;
+    _pencilHoverNotifier.value = null;
+    if (_squeezePaletteOpen) {
+      _refreshUi(() => _squeezePaletteOpen = false);
+    }
     if (dragPageIndex == null || dragPageIndex! >= coreInfo.pages.length)
       return;
     final page = coreInfo.pages[dragPageIndex!];
@@ -250,6 +281,10 @@ extension EditorGestureHandlers on EditorState {
   void updatePointerData(PointerDeviceKind kind, double? pressure) {
     currentPointerKind = kind;
     currentPressure = pressure;
+    if (kind == PointerDeviceKind.stylus ||
+        kind == PointerDeviceKind.invertedStylus) {
+      _recordStylusDetected();
+    }
   }
 
   void onHovering() {
@@ -258,6 +293,349 @@ extension EditorGestureHandlers on EditorState {
 
   void onHoveringEnd() {
     isHovering = false;
+    _pencilHoverNotifier.value = null;
+  }
+
+  void _recordStylusDetected() {
+    _stylusDetectedInEditorSession = true;
+    ApplePencilService.instance.markStylusDetected();
+  }
+
+  void _onFingerDrawingPrefChanged() {
+    if (stows.editorFingerDrawing.value) {
+      _stylusDetectedInEditorSession = false;
+    }
+  }
+
+  void _attachApplePencil() {
+    stows.editorFingerDrawing.addListener(_onFingerDrawingPrefChanged);
+    _applePencilSubscription = ApplePencilService.instance.events.listen(
+      _handleApplePencilEvent,
+    );
+    unawaited(ApplePencilService.instance.refreshCapabilities());
+  }
+
+  void _detachApplePencil() {
+    stows.editorFingerDrawing.removeListener(_onFingerDrawingPrefChanged);
+  }
+
+  void _handleApplePencilEvent(ApplePencilEvent event) {
+    if (!mounted || coreInfo.readOnly) return;
+    _recordStylusDetected();
+
+    switch (event) {
+      case ApplePencilDoubleTapEvent(:final preferredAction):
+        _applyApplePencilAction(preferredAction, anchor: null);
+      case ApplePencilSqueezeEvent(
+        :final phase,
+        :final preferredAction,
+        :final hoverPosition,
+      ):
+        if (phase != ApplePencilSqueezePhase.ended) return;
+        if (preferredAction == ApplePencilPreferredAction.ignore) return;
+        unawaited(AppleHaptics.light());
+        _toggleSqueezePalette(anchor: hoverPosition);
+    }
+  }
+
+  void _applyApplePencilAction(
+    ApplePencilPreferredAction action, {
+    Offset? anchor,
+  }) {
+    switch (action) {
+      case ApplePencilPreferredAction.ignore:
+        return;
+      case ApplePencilPreferredAction.switchEraser:
+        unawaited(AppleHaptics.selection());
+        _refreshUi(() {
+          _squeezePaletteOpen = false;
+          if (currentTool is Eraser) {
+            currentTool = _lastNonEraserTool;
+          } else {
+            currentTool = Eraser(size: stows.eraserSize.value);
+          }
+        });
+      case ApplePencilPreferredAction.switchPrevious:
+        unawaited(AppleHaptics.selection());
+        _refreshUi(() {
+          _squeezePaletteOpen = false;
+          final target = _previousTool;
+          if (target != null && !identical(target, currentTool)) {
+            currentTool = target;
+          } else if (currentTool is Eraser) {
+            currentTool = _lastNonEraserTool;
+          } else {
+            currentTool = Eraser(size: stows.eraserSize.value);
+          }
+        });
+      case ApplePencilPreferredAction.showColorPalette:
+      case ApplePencilPreferredAction.showInkAttributes:
+        unawaited(AppleHaptics.light());
+        _toggleSqueezePalette(anchor: anchor);
+    }
+  }
+
+  void _toggleSqueezePalette({Offset? anchor}) {
+    _refreshUi(() {
+      if (_squeezePaletteOpen) {
+        _squeezePaletteOpen = false;
+      } else {
+        _squeezePaletteOpen = true;
+        _squeezePaletteAnchor = anchor ?? _pencilHoverNotifier.value?.position;
+      }
+    });
+  }
+
+  void _updateStylusHover(PointerHoverEvent event, BuildContext context) {
+    if (event.kind != PointerDeviceKind.stylus &&
+        event.kind != PointerDeviceKind.invertedStylus) {
+      return;
+    }
+    _recordStylusDetected();
+    if (coreInfo.readOnly || !ApplePencilService.instance.isHoverEnabled) {
+      if (_pencilHoverNotifier.value != null) {
+        _pencilHoverNotifier.value = null;
+      }
+      return;
+    }
+
+    final rawScale = currentScale;
+    final scale = (rawScale.isFinite && rawScale > 0) ? rawScale : 1.0;
+    final tool = currentTool;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    late final double nibDiameter;
+    late final Color color;
+    var isEraser = false;
+    var isHighlighter = false;
+
+    if (tool is Eraser) {
+      isEraser = true;
+      nibDiameter = tool.size * 2.0 * scale;
+      color = colorScheme.onSurface;
+    } else if (tool is Pen) {
+      isHighlighter = tool is Highlighter;
+      nibDiameter = tool.options.size * scale;
+      color = tool.color;
+    } else {
+      nibDiameter = 12.0;
+      color = colorScheme.primary;
+    }
+
+    _pencilHoverNotifier.value = PencilHoverState(
+      position: event.localPosition,
+      nibDiameter: nibDiameter,
+      color: color,
+      isEraser: isEraser,
+      isHighlighter: isHighlighter,
+      tilt: event.tilt,
+      orientation: event.orientation,
+    );
+  }
+
+  Widget _wrapWithApplePencilLayer(BuildContext context, Widget child) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerHover: (event) => _updateStylusHover(event, context),
+      onPointerDown: (_) {
+        if (_pencilHoverNotifier.value != null) {
+          _pencilHoverNotifier.value = null;
+        }
+      },
+      onPointerCancel: (_) {
+        if (_pencilHoverNotifier.value != null) {
+          _pencilHoverNotifier.value = null;
+        }
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          child,
+          Positioned.fill(
+            child: PencilHoverCursorOverlay(hoverState: _pencilHoverNotifier),
+          ),
+          if (_squeezePaletteOpen && !coreInfo.readOnly)
+            _buildApplePencilSqueezeOverlay(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildApplePencilSqueezeOverlay(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
+    final isApple =
+        theme.platform == TargetPlatform.iOS ||
+        theme.platform == TargetPlatform.macOS;
+    final viewport = MediaQuery.sizeOf(context);
+    final safePadding = MediaQuery.paddingOf(context);
+    const paletteWidth = 264.0;
+    const paletteHeight = 112.0;
+
+    final desired =
+        _squeezePaletteAnchor ??
+        Offset(viewport.width * 0.5, viewport.height * 0.42);
+    final minLeft = safePadding.left + 12.0;
+    final maxLeft = math.max(
+      minLeft,
+      viewport.width - safePadding.right - paletteWidth - 12.0,
+    );
+    final minTop = safePadding.top + 64.0;
+    final maxTop = math.max(
+      minTop,
+      viewport.height - safePadding.bottom - paletteHeight - 24.0,
+    );
+    final left = (desired.dx - paletteWidth / 2).clamp(minLeft, maxLeft);
+    final top = (desired.dy - paletteHeight - 16.0).clamp(minTop, maxTop);
+
+    const swatchColors = <Color>[
+      Color(0xFF1C1C1E),
+      Color(0xFF3B5BDB),
+      Color(0xFFE03131),
+      Color(0xFF2F9E44),
+      Color(0xFFD97706),
+      Color(0xFF7048E8),
+    ];
+
+    final activeColor = currentTool is Pen
+        ? (currentTool as Pen).color
+        : Pen.currentPen.color;
+
+    void selectToolAndClose(Tool tool) {
+      unawaited(AppleHaptics.selection());
+      _refreshUi(() {
+        currentTool = tool;
+        _squeezePaletteOpen = false;
+      });
+    }
+
+    void selectColorAndClose(Color color) {
+      unawaited(AppleHaptics.selection());
+      if (currentTool is! Pen) {
+        currentTool = Pen.currentPen;
+      }
+      _setToolColor(color);
+      _refreshUi(() => _squeezePaletteOpen = false);
+    }
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => _refreshUi(() => _squeezePaletteOpen = false),
+          ),
+        ),
+        Positioned(
+          left: left,
+          top: top,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: OpennoteTokens.borderRadiusLg,
+              boxShadow: OpennoteTokens.floatingShadow(colorScheme.brightness),
+            ),
+            child: ClipRRect(
+              borderRadius: OpennoteTokens.borderRadiusLg,
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: Container(
+                  key: const ValueKey('apple_pencil_squeeze_palette'),
+                  width: paletteWidth,
+                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+                  decoration: BoxDecoration(
+                    color: OpennoteTokens.elevatedSurface(
+                      colorScheme.brightness,
+                    ).withValues(alpha: isDark ? 0.88 : 0.94),
+                    borderRadius: OpennoteTokens.borderRadiusLg,
+                    border: Border.fromBorderSide(
+                      OpennoteTokens.hairlineBorder(colorScheme, alpha: 0.90),
+                    ),
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _SqueezeToolButton(
+                              icon: Icons.edit_rounded,
+                              tooltip: t.editor.pens.fountainPen,
+                              selected: identical(currentTool, Pen.currentPen),
+                              isApple: isApple,
+                              onTap: () => selectToolAndClose(Pen.currentPen),
+                            ),
+                            _SqueezeToolButton(
+                              icon: Icons.border_color_rounded,
+                              tooltip: t.editor.pens.highlighter,
+                              selected: identical(
+                                currentTool,
+                                Highlighter.currentHighlighter,
+                              ),
+                              isApple: isApple,
+                              onTap: () => selectToolAndClose(
+                                Highlighter.currentHighlighter,
+                              ),
+                            ),
+                            _SqueezeToolButton(
+                              icon: Icons.create_outlined,
+                              tooltip: t.editor.pens.pencil,
+                              selected: identical(
+                                currentTool,
+                                Pencil.currentPencil,
+                              ),
+                              isApple: isApple,
+                              onTap: () =>
+                                  selectToolAndClose(Pencil.currentPencil),
+                            ),
+                            _SqueezeToolButton(
+                              icon: Icons.auto_fix_normal_rounded,
+                              tooltip: t.editor.toolbar.toggleEraser,
+                              selected: currentTool is Eraser,
+                              isApple: isApple,
+                              onTap: () => selectToolAndClose(
+                                Eraser(size: stows.eraserSize.value),
+                              ),
+                            ),
+                            _SqueezeToolButton(
+                              icon: Icons.gesture_rounded,
+                              tooltip: t.editor.toolbar.select,
+                              selected: identical(
+                                currentTool,
+                                Select.currentSelect,
+                              ),
+                              isApple: isApple,
+                              onTap: () =>
+                                  selectToolAndClose(Select.currentSelect),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            for (final swatch in swatchColors)
+                              _SqueezeColorDot(
+                                color: swatch,
+                                selected:
+                                    activeColor.toARGB32() == swatch.toARGB32(),
+                                isApple: isApple,
+                                onTap: () => selectColorAndClose(swatch),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   void onStylusButtonChanged(bool buttonIsPressed) {
@@ -307,5 +685,110 @@ extension EditorGestureHandlers on EditorState {
       coreInfo.pages[image.pageIndex].images.remove(image);
     });
     autosaveAfterDelay();
+  }
+}
+
+class _SqueezeToolButton extends StatelessWidget {
+  const _SqueezeToolButton({
+    required this.icon,
+    required this.tooltip,
+    required this.selected,
+    required this.isApple,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final bool selected;
+  final bool isApple;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
+    const radius = BorderRadius.all(Radius.circular(12));
+
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: selected
+            ? colorScheme.primaryContainer.withValues(
+                alpha: isDark ? 0.85 : 0.94,
+              )
+            : Colors.transparent,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          borderRadius: radius,
+          splashFactory: isApple ? NoSplash.splashFactory : null,
+          splashColor: isApple ? Colors.transparent : null,
+          highlightColor: colorScheme.primary.withValues(alpha: 0.12),
+          onTap: onTap,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(
+              icon,
+              size: 20,
+              color: selected
+                  ? colorScheme.onPrimaryContainer
+                  : colorScheme.onSurface,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SqueezeColorDot extends StatelessWidget {
+  const _SqueezeColorDot({
+    required this.color,
+    required this.selected,
+    required this.isApple,
+    required this.onTap,
+  });
+
+  final Color color;
+  final bool selected;
+  final bool isApple;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        splashFactory: isApple ? NoSplash.splashFactory : null,
+        splashColor: isApple ? Colors.transparent : null,
+        onTap: onTap,
+        child: SizedBox(
+          width: 34,
+          height: 34,
+          child: Center(
+            child: AnimatedContainer(
+              duration: OpennoteTokens.durationFast,
+              width: selected ? 24 : 20,
+              height: selected ? 24 : 20,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected
+                      ? colorScheme.primary
+                      : colorScheme.outline.withValues(alpha: 0.40),
+                  width: selected ? 2.5 : 1.0,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

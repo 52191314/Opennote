@@ -2,6 +2,8 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:saber/components/design_system/opennote_apple_tokens.dart';
+import 'package:saber/components/design_system/opennote_surfaces.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
 
 /// A clean bordered studio card with smooth hover and press elevation.
@@ -9,6 +11,9 @@ import 'package:saber/components/design_system/opennote_tokens.dart';
 /// Uses a `1px` neutral hairline border and pure/elevated surface tier from
 /// [OpennoteTokens]. When [onTap] or [onLongPress] is provided, hovering or
 /// pressing animates the elevation and border subtly for tactile feedback.
+///
+/// On iOS/macOS the card follows Apple grouped styling: continuous corners,
+/// a `0.5px` separator, ultra-soft diffused shadow, and silent press feedback.
 class OpennoteCard extends StatefulWidget {
   /// Creates an [OpennoteCard].
   const OpennoteCard({
@@ -77,37 +82,17 @@ class _OpennoteCardState extends State<OpennoteCard> {
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
     final brightness = colorScheme.brightness;
+    final isApple = OpennoteAppleTokens.isAppleStyle(context);
     final resolvedRadius = widget.borderRadius ?? OpennoteTokens.borderRadiusMd;
 
-    final baseBg =
-        widget.backgroundColor ?? OpennoteTokens.cardSurface(brightness);
+    final baseBg = widget.backgroundColor ?? OpennoteSurfaces.card(context);
     final resolvedBg = widget.selected
         ? Color.alphaBlend(colorScheme.primary.withValues(alpha: 0.05), baseBg)
         : baseBg;
 
-    final BorderSide resolvedBorder;
-    if (widget.selected) {
-      resolvedBorder = OpennoteTokens.focusBorder(colorScheme);
-    } else if (widget.borderColor != null) {
-      resolvedBorder = BorderSide(
-        color: widget.borderColor!,
-        width: OpennoteTokens.hairlineWidth,
-      );
-    } else {
-      resolvedBorder = OpennoteTokens.hairlineBorder(
-        colorScheme,
-        alpha: _hovered ? 1.0 : 0.85,
-      );
-    }
-
-    final List<BoxShadow>? shadows;
-    if (!widget.elevated) {
-      shadows = null;
-    } else if (_hovered && !_pressed && _isInteractive) {
-      shadows = OpennoteTokens.hoverCardShadow(brightness);
-    } else {
-      shadows = OpennoteTokens.cardShadow(brightness);
-    }
+    final resolvedBorder = _resolveBorder(context, colorScheme);
+    final shadows = _resolveShadows(context, brightness, isApple);
+    final shape = _resolveShape(resolvedRadius, resolvedBorder, isApple);
 
     Widget content = widget.child;
     if (widget.padding != null) {
@@ -116,33 +101,44 @@ class _OpennoteCardState extends State<OpennoteCard> {
 
     if (_isInteractive) {
       content = InkWell(
-        borderRadius: resolvedRadius,
+        customBorder: shape,
         onTap: widget.onTap,
         onLongPress: widget.onLongPress,
         onHover: (hovered) => setState(() => _hovered = hovered),
         onHighlightChanged: (pressed) => setState(() => _pressed = pressed),
+        splashFactory: OpennoteSurfaces.splashFactory(context),
+        highlightColor: colorScheme.onSurface.withValues(
+          alpha: isApple ? 0.04 : 0.06,
+        ),
         hoverColor: colorScheme.onSurface.withValues(alpha: 0.025),
-        splashColor: colorScheme.primary.withValues(alpha: 0.06),
+        splashColor: isApple
+            ? Colors.transparent
+            : colorScheme.primary.withValues(alpha: 0.06),
         child: content,
       );
     }
 
     Widget card = AnimatedScale(
-      scale: _pressed && _isInteractive ? 0.992 : 1.0,
-      duration: OpennoteTokens.durationInstant,
-      curve: OpennoteTokens.curveStandard,
+      scale: _pressed && _isInteractive
+          ? (isApple ? OpennoteAppleTokens.cardPressScale : 0.992)
+          : 1.0,
+      duration: isApple
+          ? OpennoteAppleTokens.durationPress
+          : OpennoteTokens.durationInstant,
+      curve: isApple
+          ? OpennoteAppleTokens.curveSettle
+          : OpennoteTokens.curveStandard,
       child: AnimatedContainer(
         duration: OpennoteTokens.durationFast,
         curve: OpennoteTokens.curveStandard,
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: resolvedBg,
-          borderRadius: resolvedRadius,
-          border: Border.fromBorderSide(resolvedBorder),
-          boxShadow: shadows,
+          shape: shape,
+          shadows: shadows,
         ),
         child: Material(
           type: MaterialType.transparency,
-          borderRadius: resolvedRadius,
+          shape: shape,
           clipBehavior: widget.clipBehavior,
           child: content,
         ),
@@ -163,5 +159,41 @@ class _OpennoteCardState extends State<OpennoteCard> {
     }
 
     return card;
+  }
+
+  BorderSide _resolveBorder(BuildContext context, ColorScheme colorScheme) {
+    if (widget.selected) return OpennoteTokens.focusBorder(colorScheme);
+    final width = OpennoteAppleTokens.isAppleStyle(context)
+        ? OpennoteAppleTokens.hairlineWidth
+        : OpennoteTokens.hairlineWidth;
+    if (widget.borderColor != null) {
+      return BorderSide(color: widget.borderColor!, width: width);
+    }
+    return OpennoteSurfaces.hairline(context, alpha: _hovered ? 1.0 : 0.85);
+  }
+
+  List<BoxShadow>? _resolveShadows(
+    BuildContext context,
+    Brightness brightness,
+    bool isApple,
+  ) {
+    if (!widget.elevated) return null;
+    if (_hovered && !_pressed && _isInteractive) {
+      return isApple
+          ? OpennoteAppleTokens.floatingShadow(brightness)
+          : OpennoteTokens.hoverCardShadow(brightness);
+    }
+    return OpennoteSurfaces.cardShadow(context);
+  }
+
+  OutlinedBorder _resolveShape(
+    BorderRadius radius,
+    BorderSide side,
+    bool isApple,
+  ) {
+    if (isApple) {
+      return RoundedSuperellipseBorder(borderRadius: radius, side: side);
+    }
+    return RoundedRectangleBorder(borderRadius: radius, side: side);
   }
 }

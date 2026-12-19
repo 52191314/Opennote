@@ -1,5 +1,9 @@
+/// 🤖 Modified with Claude Opus 4.6; Google Antigravity
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:saber/components/home/home_studio_ergonomics.dart';
 import 'package:saber/components/home/preview_card.dart';
 import 'package:saber/data/extensions/change_notifier_extensions.dart';
 import 'package:saber/data/prefs.dart';
@@ -58,15 +62,20 @@ class _MasonryFilesState extends State<MasonryFiles> {
   @override
   Widget build(BuildContext context) {
     isAnythingSelected.value = widget.selectedFiles.value.isNotEmpty;
+    final width = MediaQuery.sizeOf(context).width;
+    final horizontalPadding = HomeStudioErgonomics.horizontalPaddingForWidth(
+      width,
+    );
+    final spacing = HomeStudioErgonomics.gridSpacingForWidth(width);
 
     return SliverPadding(
-      padding: const .symmetric(horizontal: 16, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 8),
       sliver: stows.simplifiedHomeLayout.value
           ? SliverGrid.builder(
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: widget.crossAxisCount,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
+                mainAxisSpacing: spacing,
+                crossAxisSpacing: spacing,
                 // This aspect ratio was chosen to fit an A4 page and
                 // two lines for the title.
                 childAspectRatio: 0.60,
@@ -76,8 +85,8 @@ class _MasonryFilesState extends State<MasonryFiles> {
             )
           : SliverMasonryGrid.count(
               crossAxisCount: widget.crossAxisCount,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
+              mainAxisSpacing: spacing,
+              crossAxisSpacing: spacing,
               childCount: widget.files.length,
               itemBuilder: itemBuilder,
             ),

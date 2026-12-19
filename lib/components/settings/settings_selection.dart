@@ -1,8 +1,13 @@
+/// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
+library;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:saber/components/settings/settings_dropdown.dart';
 import 'package:saber/components/theming/adaptive_toggle_buttons.dart';
+import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/components/theming/uni_icon.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/pages/home/settings.dart';
 import 'package:stow/stow.dart';
 
@@ -68,71 +73,95 @@ class _SettingsSelectionState<T extends num>
     }
 
     final expSelectionWidth = widget.options.length * widget.optionsWidth;
-    final useDropdownInstead =
-        MediaQuery.sizeOf(context).width * 0.48 < expSelectionWidth;
-    if (useDropdownInstead) {
-      // Use dropdown if there isn't enough horizontal space
-      return SettingsDropdown<T>(
-        pref: widget.pref,
-        options: widget.options,
-        title: widget.title,
-        subtitle: widget.subtitle,
-        icon: widget.icon,
-        iconBuilder: widget.iconBuilder,
-        afterChange: widget.afterChange,
-      );
-    }
+    final colorScheme = ColorScheme.of(context);
+    final cupertino = Theme.of(context).platform.isCupertino;
+    final Object icon =
+        widget.icon ??
+        widget.iconBuilder?.call(widget.pref.value) ??
+        Icons.settings;
+    final hasSubtitle = widget.subtitle != null && widget.subtitle!.isNotEmpty;
 
-    var icon = widget.icon;
-    icon ??= widget.iconBuilder?.call(widget.pref.value);
-    icon ??= Icons.settings;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final useDropdownInstead = availableWidth * 0.48 < expSelectionWidth;
+        if (useDropdownInstead) {
+          // Use dropdown if there isn't enough horizontal space
+          return SettingsDropdown<T>(
+            pref: widget.pref,
+            options: widget.options,
+            title: widget.title,
+            subtitle: widget.subtitle,
+            icon: widget.icon,
+            iconBuilder: widget.iconBuilder,
+            afterChange: widget.afterChange,
+          );
+        }
 
-    return ListTile(
-      onTap: () {
-        // cycle through options
-        final int i = widget.options.indexWhere(
-          (ToggleButtonsOption option) => option.value == widget.pref.value,
-        );
-        widget.pref.value =
-            widget.options[(i + 1) % widget.options.length].value;
-      },
-      onLongPress: () {
-        SettingsPage.showResetDialog(
-          context: context,
-          pref: widget.pref,
-          prefTitle: widget.title,
-        );
-      },
-      contentPadding: const .symmetric(vertical: 4, horizontal: 16),
-      leading: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 100),
-        child: UniIcon(icon, key: ValueKey(icon)),
-      ),
-      title: Text(
-        widget.title,
-        style: TextStyle(
-          fontSize: 18,
-          fontStyle: widget.pref.value != widget.pref.defaultValue
-              ? FontStyle.italic
+        return ListTile(
+          minTileHeight: 48,
+          splashColor: cupertino ? Colors.transparent : null,
+          onTap: () {
+            // cycle through options
+            AppleHaptics.selection();
+            final int i = widget.options.indexWhere(
+              (ToggleButtonsOption option) => option.value == widget.pref.value,
+            );
+            widget.pref.value =
+                widget.options[(i + 1) % widget.options.length].value;
+          },
+          onLongPress: () {
+            SettingsPage.showResetDialog(
+              context: context,
+              pref: widget.pref,
+              prefTitle: widget.title,
+            );
+          },
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: 4,
+            horizontal: 16,
+          ),
+          leading: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 120),
+            child: UniIcon(icon, key: ValueKey(icon)),
+          ),
+          title: Text(
+            widget.title,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: colorScheme.onSurface,
+              fontStyle: widget.pref.value != widget.pref.defaultValue
+                  ? FontStyle.italic
+                  : null,
+            ),
+          ),
+          subtitle: hasSubtitle
+              ? Text(
+                  widget.subtitle!,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                )
               : null,
-        ),
-      ),
-      subtitle: Text(
-        widget.subtitle ?? '',
-        style: const TextStyle(fontSize: 13),
-      ),
-      trailing: AdaptiveToggleButtons(
-        value: widget.pref.value,
-        options: widget.options,
-        onChange: (T? value) {
-          // setState is automatically called when the pref changes
-          if (value != null) {
-            widget.pref.value = value;
-          }
-        },
-        optionsWidth: widget.optionsWidth,
-        optionsHeight: widget.optionsHeight,
-      ),
+          trailing: AdaptiveToggleButtons(
+            value: widget.pref.value,
+            options: widget.options,
+            onChange: (T? value) {
+              // setState is automatically called when the pref changes
+              if (value != null) {
+                AppleHaptics.selection();
+                widget.pref.value = value;
+              }
+            },
+            optionsWidth: widget.optionsWidth,
+            optionsHeight: widget.optionsHeight,
+          ),
+        );
+      },
     );
   }
 

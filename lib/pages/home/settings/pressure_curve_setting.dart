@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
 import 'package:flutter/material.dart';
@@ -38,7 +39,9 @@ class _PressureCurveSettingState extends State<PressureCurveSetting> {
                 Text(
                   t.settings.prefLabels.penPressureCurve,
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: colorScheme.onSurface,
                     fontStyle:
                         stows.penPressureCurve.value !=
                             stows.penPressureCurve.defaultValue
@@ -49,7 +52,10 @@ class _PressureCurveSettingState extends State<PressureCurveSetting> {
                 const SizedBox(height: 2),
                 Text(
                   t.settings.prefDescriptions.penPressureCurve,
-                  style: const TextStyle(fontSize: 13),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -64,7 +70,7 @@ class _PressureCurveSettingState extends State<PressureCurveSetting> {
           ),
           SizedBox(
             width: 150,
-            child: Slider(
+            child: Slider.adaptive(
               value: stows.penPressureCurve.value,
               min: 0.3,
               max: 3.0,

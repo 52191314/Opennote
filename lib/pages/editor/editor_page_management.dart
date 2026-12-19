@@ -40,21 +40,31 @@ extension EditorPageManagement on EditorState {
         stows.editorAutoInvert.value && brightness == Brightness.dark;
     showDialog<void>(
       context: context,
-      builder: (_) => TemplatePickerDialog(
-        coreInfo: coreInfo,
-        currentPageIndex: currentPageIndex,
-        invert: invert,
-        onTemplateSelected: (template) {
-          final index = currentPageIndex;
-          insertPageAfter(index, template: template);
-          if (!mounted) return;
-          CanvasGestureDetector.scrollToPage(
-            pageIndex: index + 1,
-            pages: coreInfo.pages,
-            screenWidth: _effectiveCanvasWidth,
-            transformationController: _transformationController,
-          );
-        },
+      builder: (_) => ListenableBuilder(
+        listenable: MonetizationCoordinator.instance.entitlementService,
+        builder: (dialogContext, _) => TemplatePickerDialog(
+          coreInfo: coreInfo,
+          currentPageIndex: currentPageIndex,
+          invert: invert,
+          isPro: MonetizationCoordinator.instance.isPro,
+          onProFeatureRequested: (featureId) => unawaited(
+            MonetizationCoordinator.instance.handleFeatureRequest(
+              dialogContext,
+              featureId,
+            ),
+          ),
+          onTemplateSelected: (template) {
+            final index = currentPageIndex;
+            insertPageAfter(index, template: template);
+            if (!mounted) return;
+            CanvasGestureDetector.scrollToPage(
+              pageIndex: index + 1,
+              pages: coreInfo.pages,
+              screenWidth: _effectiveCanvasWidth,
+              transformationController: _transformationController,
+            );
+          },
+        ),
       ),
     );
   }

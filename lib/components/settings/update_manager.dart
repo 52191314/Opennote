@@ -1,4 +1,5 @@
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
+/// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
 import 'dart:convert';
@@ -45,6 +46,8 @@ abstract class UpdateManager {
     BuildContext context, {
     bool userTriggered = false,
   }) async {
+    // App Store Guideline 2.5.2 forbids external app update checks on iOS.
+    if (!kIsWeb && Platform.isIOS) return;
     if (!userTriggered) {
       if (status.value == .upToDate) {
         // check for updates if not already done

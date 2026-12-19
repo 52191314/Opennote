@@ -1,0 +1,4 @@
+• Přepracovaná levá HUD lišta a svislý panel s bezpečnými okraji pro gesta Androidu bez nechtěných tahů
+• Opraveno všech 7 ovládacích prvků: zámky zoomu, posunu 1 prstem a os, úhloměr a přichytávání k mřížce/úhlům/ISO
+• Nové Studio rozhraní, 4krokové nastavení a Opennote Pro s Google Play Billing
+• Rychlejší nekonečné plátno, vylepšené vrstvy a opravy SVG, prezentace, exportu PDF/PNG a synchronizace

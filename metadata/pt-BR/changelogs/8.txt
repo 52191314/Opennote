@@ -1,0 +1,4 @@
+• Barra HUD esquerda e barra vertical renovadas com margens seguras para gestos Android e zero tinta acidental
+• Corrigidos os 7 controles rápidos: travas de Zoom, pan 1 dedo e eixos, transferidor desenhável e snap de grade/ângulo/ISO
+• Nova interface Studio, onboarding em 4 etapas e Opennote Pro com Google Play Billing
+• Tela infinita mais rápida, painel de camadas aprimorado e correções em SVG, Apresentação, PDF/PNG e sincronização

@@ -3,23 +3,32 @@ library;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:saber/components/design_system/opennote_apple_tokens.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:sbn/font_fallbacks.dart';
 
 abstract class SaberTheme {
   /// Builds the flagship Opennote Studio [ThemeData] from [colorScheme] and [platform].
+  ///
+  /// On iOS/macOS this applies Apple HIG styling: alabaster paper and OLED
+  /// grouped surfaces, `0.5px` separators, continuous corners, SF Pro
+  /// optical tracking, Cupertino page transitions, and splash-free taps.
   static ThemeData createTheme(
     ColorScheme colorScheme,
     TargetPlatform platform,
   ) {
     colorScheme = _adjustColorScheme(colorScheme, platform);
     final brightness = colorScheme.brightness;
-    final scaffoldBg = Color.lerp(
-      colorScheme.surface,
-      OpennoteTokens.studioSurface(brightness),
-      0.72,
-    )!;
+    final isApple = platform.isCupertino;
+    final scaffoldBg = isApple
+        ? colorScheme.surface
+        : Color.lerp(
+            colorScheme.surface,
+            OpennoteTokens.studioSurface(brightness),
+            0.72,
+          )!;
     final textTheme = _Components.textTheme(platform, colorScheme);
 
     return ThemeData(
@@ -28,20 +37,37 @@ abstract class SaberTheme {
       scaffoldBackgroundColor: scaffoldBg,
       textTheme: textTheme,
       platform: platform,
+      splashFactory: isApple ? NoSplash.splashFactory : null,
+      splashColor: isApple ? Colors.transparent : null,
+      highlightColor: isApple
+          ? colorScheme.onSurface.withValues(alpha: 0.05)
+          : null,
+      pageTransitionsTheme: _Components.pageTransitionsTheme,
       progressIndicatorTheme: _Components.progressIndicatorTheme,
-      cardColor: OpennoteTokens.cardSurface(brightness),
-      cardTheme: _Components.cardTheme(colorScheme),
-      dialogTheme: _Components.dialogTheme(colorScheme),
-      bottomSheetTheme: _Components.bottomSheetTheme(colorScheme),
+      cardColor: isApple
+          ? OpennoteAppleTokens.card(brightness)
+          : OpennoteTokens.cardSurface(brightness),
+      cardTheme: _Components.cardTheme(colorScheme, isApple),
+      dialogTheme: _Components.dialogTheme(colorScheme, isApple),
+      bottomSheetTheme: _Components.bottomSheetTheme(colorScheme, isApple),
       navigationRailTheme: _Components.navigationRailTheme(colorScheme),
       cupertinoOverrideTheme: _Components.cupertinoOverrideTheme,
-      appBarTheme: _Components.appBarTheme(colorScheme, textTheme),
-      inputDecorationTheme: _Components.inputDecorationTheme(colorScheme),
-      chipTheme: _Components.chipTheme(colorScheme, textTheme),
-      filledButtonTheme: _Components.filledButtonTheme(colorScheme),
-      outlinedButtonTheme: _Components.outlinedButtonTheme(colorScheme),
-      textButtonTheme: _Components.textButtonTheme(colorScheme),
-      dividerTheme: _Components.dividerTheme(colorScheme),
+      appBarTheme: _Components.appBarTheme(colorScheme, textTheme, isApple),
+      inputDecorationTheme: _Components.inputDecorationTheme(
+        colorScheme,
+        isApple,
+      ),
+      chipTheme: _Components.chipTheme(colorScheme, textTheme, isApple),
+      filledButtonTheme: _Components.filledButtonTheme(colorScheme, isApple),
+      outlinedButtonTheme: _Components.outlinedButtonTheme(
+        colorScheme,
+        isApple,
+      ),
+      textButtonTheme: _Components.textButtonTheme(colorScheme, isApple),
+      dividerTheme: _Components.dividerTheme(colorScheme, isApple),
+      popupMenuTheme: isApple ? _Components.popupMenuTheme(colorScheme) : null,
+      menuTheme: isApple ? _Components.menuTheme(colorScheme) : null,
+      snackBarTheme: isApple ? _Components.snackBarTheme(colorScheme) : null,
     );
   }
 
@@ -74,28 +100,30 @@ abstract class SaberTheme {
     return _applyCupertinoSurfaces(base);
   }
 
-  /// Applies studio-harmonized Cupertino grouped surface hierarchy colors.
+  /// Applies the Apple HIG grouped surface hierarchy and neutral label inks.
   static ColorScheme _applyCupertinoSurfaces(ColorScheme colorScheme) {
-    final isDark = colorScheme.brightness == Brightness.dark;
+    final brightness = colorScheme.brightness;
+    final isDark = brightness == Brightness.dark;
     return colorScheme.copyWith(
-      surface: isDark
-          ? OpennoteTokens.studioDarkSurface
-          : OpennoteTokens.studioLightSurface,
+      surface: OpennoteAppleTokens.paper(brightness),
+      onSurface: OpennoteAppleTokens.label(brightness),
+      onSurfaceVariant: OpennoteAppleTokens.secondaryLabel(brightness),
+      surfaceTint: Colors.transparent,
       surfaceContainerLowest: isDark
-          ? OpennoteTokens.studioDarkSurface
-          : OpennoteTokens.cardLightSurface,
-      surfaceContainerLow: isDark
-          ? OpennoteTokens.cardDarkSurface
-          : OpennoteTokens.cardLightSurface,
+          ? OpennoteAppleTokens.paperDark
+          : OpennoteAppleTokens.cardLight,
+      surfaceContainerLow: OpennoteAppleTokens.card(brightness),
       surfaceContainer: isDark
-          ? OpennoteTokens.elevatedDarkSurface
-          : OpennoteTokens.subtleLightSurface,
+          ? OpennoteAppleTokens.cardDark
+          : OpennoteAppleTokens.groupedBackgroundLight,
       surfaceContainerHigh: isDark
-          ? OpennoteTokens.hoverDarkSurface
-          : OpennoteTokens.hoverLightSurface,
-      outlineVariant: isDark
-          ? OpennoteTokens.hairlineDark
-          : OpennoteTokens.hairlineLight,
+          ? OpennoteAppleTokens.elevatedDark
+          : const Color(0xFFEBEBF0),
+      surfaceContainerHighest: isDark
+          ? const Color(0xFF3A3A3C)
+          : OpennoteAppleTokens.separatorLight,
+      outline: isDark ? const Color(0xFF636366) : const Color(0xFFC7C7CC),
+      outlineVariant: OpennoteAppleTokens.separator(brightness),
     );
   }
 
@@ -135,49 +163,98 @@ abstract class _Components {
     final base = colorScheme.brightness == Brightness.dark
         ? typography.white
         : typography.black;
+    final geometry = typography.englishLike;
+    final isApple = platform.isCupertino;
+    final displayFallback = isApple
+        ? OpennoteAppleTokens.displayFontFallback
+        : null;
+    final textFallback = isApple ? OpennoteAppleTokens.textFontFallback : null;
 
+    TextStyle? display(
+      TextStyle? style,
+      TextStyle? size,
+      FontWeight weight,
+      double height,
+    ) => _optical(style, size)?.copyWith(
+      fontWeight: weight,
+      height: height,
+      fontFamilyFallback: displayFallback,
+    );
+
+    TextStyle? text(
+      TextStyle? style,
+      TextStyle? size, {
+      FontWeight? weight,
+      double? height,
+    }) {
+      final tracked = isApple ? _optical(style, size) : style;
+      return tracked?.copyWith(
+        fontWeight: weight,
+        height: height,
+        fontFamilyFallback: textFallback,
+      );
+    }
+
+    final g = geometry;
     final refined = base.copyWith(
-      displaySmall: base.displaySmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.6,
-        height: 1.15,
+      displayLarge: display(
+        base.displayLarge,
+        g.displayLarge,
+        FontWeight.w700,
+        1.1,
       ),
-      headlineMedium: base.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.45,
-        height: 1.2,
+      displayMedium: display(
+        base.displayMedium,
+        g.displayMedium,
+        FontWeight.w700,
+        1.12,
       ),
-      headlineSmall: base.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.35,
-        height: 1.25,
+      displaySmall: display(
+        base.displaySmall,
+        g.displaySmall,
+        FontWeight.w700,
+        1.15,
       ),
-      titleLarge: base.titleLarge?.copyWith(
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.3,
-        height: 1.28,
+      headlineLarge: display(
+        base.headlineLarge,
+        g.headlineLarge,
+        FontWeight.w700,
+        1.18,
       ),
-      titleMedium: base.titleMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.2,
-        height: 1.32,
+      headlineMedium: display(
+        base.headlineMedium,
+        g.headlineMedium,
+        FontWeight.w700,
+        1.2,
       ),
-      titleSmall: base.titleSmall?.copyWith(
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.1,
-        height: 1.35,
+      headlineSmall: display(
+        base.headlineSmall,
+        g.headlineSmall,
+        FontWeight.w600,
+        1.25,
       ),
-      bodyLarge: base.bodyLarge?.copyWith(height: 1.45),
-      bodyMedium: base.bodyMedium?.copyWith(height: 1.45),
-      bodySmall: base.bodySmall?.copyWith(height: 1.4),
-      labelLarge: base.labelLarge?.copyWith(
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.05,
+      titleLarge: display(base.titleLarge, g.titleLarge, FontWeight.w600, 1.28),
+      titleMedium: display(
+        base.titleMedium,
+        g.titleMedium,
+        FontWeight.w600,
+        1.32,
       ),
-      labelMedium: base.labelMedium?.copyWith(
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.05,
+      titleSmall: display(base.titleSmall, g.titleSmall, FontWeight.w600, 1.35),
+      bodyLarge: text(base.bodyLarge, g.bodyLarge, height: 1.5),
+      bodyMedium: text(base.bodyMedium, g.bodyMedium, height: 1.47),
+      bodySmall: text(base.bodySmall, g.bodySmall, height: 1.45),
+      labelLarge: text(
+        base.labelLarge?.copyWith(letterSpacing: -0.05),
+        g.labelLarge,
+        weight: FontWeight.w600,
       ),
+      labelMedium: text(
+        base.labelMedium?.copyWith(letterSpacing: 0.05),
+        g.labelMedium,
+        weight: FontWeight.w500,
+      ),
+      labelSmall: text(base.labelSmall, g.labelSmall),
     );
 
     if (stows.hyperlegibleFont.value) {
@@ -189,30 +266,81 @@ abstract class _Components {
     return refined;
   }
 
+  /// Applies [OpennoteAppleTokens.opticalTracking] to [style] using the font
+  /// size from the localized-geometry-independent [size] style.
+  static TextStyle? _optical(TextStyle? style, TextStyle? size) {
+    final fontSize = size?.fontSize;
+    if (style == null || fontSize == null) return style;
+    return style.copyWith(
+      letterSpacing: OpennoteAppleTokens.opticalTracking(fontSize),
+    );
+  }
+
+  static final pageTransitionsTheme = PageTransitionsTheme(
+    builders: {
+      ...const PageTransitionsTheme().builders,
+      TargetPlatform.iOS: const CupertinoPageTransitionsBuilder(),
+      TargetPlatform.macOS: const CupertinoPageTransitionsBuilder(),
+    },
+  );
+
   static const progressIndicatorTheme = ProgressIndicatorThemeData(
     // ignore: deprecated_member_use
     year2023: false,
     stopIndicatorColor: Colors.transparent,
   );
 
-  static CardThemeData cardTheme(ColorScheme colorScheme) {
+  static BorderSide _hairline(ColorScheme colorScheme, bool isApple) => isApple
+      ? OpennoteAppleTokens.hairlineSide(colorScheme.brightness)
+      : OpennoteTokens.hairlineBorder(colorScheme);
+
+  static OutlinedBorder _shape(
+    double radius,
+    bool isApple, {
+    BorderSide side = BorderSide.none,
+  }) {
+    if (isApple) return OpennoteAppleTokens.continuousShape(radius, side: side);
+    return RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(radius)),
+      side: side,
+    );
+  }
+
+  static CardThemeData cardTheme(ColorScheme colorScheme, bool isApple) {
+    final brightness = colorScheme.brightness;
     return CardThemeData(
       elevation: 0,
-      color: OpennoteTokens.cardSurface(colorScheme.brightness),
+      color: isApple
+          ? OpennoteAppleTokens.card(brightness)
+          : OpennoteTokens.cardSurface(brightness),
       surfaceTintColor: Colors.transparent,
       shadowColor: Colors.transparent,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: OpennoteTokens.borderRadiusMd,
-        side: OpennoteTokens.hairlineBorder(colorScheme),
+      shape: _shape(
+        isApple ? OpennoteAppleTokens.radiusCard : OpennoteTokens.radiusMd,
+        isApple,
+        side: _hairline(colorScheme, isApple),
       ),
     );
   }
 
-  static DialogThemeData dialogTheme(ColorScheme colorScheme) {
+  static DialogThemeData dialogTheme(ColorScheme colorScheme, bool isApple) {
+    final brightness = colorScheme.brightness;
+    if (isApple) {
+      return DialogThemeData(
+        elevation: 16,
+        shadowColor: Colors.black.withValues(alpha: 0.22),
+        backgroundColor: OpennoteAppleTokens.elevated(brightness),
+        surfaceTintColor: Colors.transparent,
+        barrierColor: Colors.black.withValues(
+          alpha: brightness == Brightness.dark ? 0.48 : 0.22,
+        ),
+        shape: OpennoteAppleTokens.continuousShape(OpennoteTokens.radiusLg),
+      );
+    }
     return DialogThemeData(
       elevation: 4,
-      backgroundColor: OpennoteTokens.cardSurface(colorScheme.brightness),
+      backgroundColor: OpennoteTokens.cardSurface(brightness),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: OpennoteTokens.borderRadiusLg,
@@ -221,14 +349,36 @@ abstract class _Components {
     );
   }
 
-  static BottomSheetThemeData bottomSheetTheme(ColorScheme colorScheme) {
+  static BottomSheetThemeData bottomSheetTheme(
+    ColorScheme colorScheme,
+    bool isApple,
+  ) {
+    final brightness = colorScheme.brightness;
+    if (isApple) {
+      return BottomSheetThemeData(
+        elevation: 0,
+        backgroundColor: OpennoteAppleTokens.elevated(brightness),
+        surfaceTintColor: Colors.transparent,
+        clipBehavior: Clip.antiAlias,
+        dragHandleColor: OpennoteAppleTokens.grabber(brightness),
+        dragHandleSize: OpennoteAppleTokens.grabberSize,
+        modalBarrierColor: Colors.black.withValues(
+          alpha: brightness == Brightness.dark ? 0.48 : 0.22,
+        ),
+        shape: const RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(OpennoteAppleTokens.radiusSheet),
+          ),
+        ),
+      );
+    }
     return BottomSheetThemeData(
       elevation: 4,
-      backgroundColor: OpennoteTokens.cardSurface(colorScheme.brightness),
+      backgroundColor: OpennoteTokens.cardSurface(brightness),
       surfaceTintColor: Colors.transparent,
       clipBehavior: Clip.antiAlias,
       dragHandleColor: colorScheme.onSurfaceVariant.withValues(alpha: 0.28),
-      dragHandleSize: const Size(36, 4),
+      dragHandleSize: OpennoteAppleTokens.grabberSize,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(OpennoteTokens.radiusLg),
@@ -266,7 +416,16 @@ abstract class _Components {
     applyThemeToAll: true,
   );
 
-  static AppBarTheme appBarTheme(ColorScheme colorScheme, TextTheme textTheme) {
+  static AppBarTheme appBarTheme(
+    ColorScheme colorScheme,
+    TextTheme textTheme,
+    bool isApple,
+  ) {
+    final isDark = colorScheme.brightness == Brightness.dark;
+    final titleStyle = textTheme.titleLarge?.copyWith(
+      color: colorScheme.onSurface,
+      fontWeight: FontWeight.w600,
+    );
     return AppBarTheme(
       centerTitle: false,
       elevation: 0,
@@ -275,15 +434,20 @@ abstract class _Components {
       surfaceTintColor: Colors.transparent,
       foregroundColor: colorScheme.onSurface,
       iconTheme: IconThemeData(color: colorScheme.onSurface, size: 22),
-      titleTextStyle: textTheme.titleLarge?.copyWith(
-        color: colorScheme.onSurface,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.25,
-      ),
+      systemOverlayStyle:
+          (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+              .copyWith(statusBarColor: Colors.transparent),
+      titleTextStyle: isApple
+          ? titleStyle
+          : titleStyle?.copyWith(letterSpacing: -0.25),
     );
   }
 
-  static InputDecorationTheme inputDecorationTheme(ColorScheme colorScheme) {
+  static InputDecorationTheme inputDecorationTheme(
+    ColorScheme colorScheme,
+    bool isApple,
+  ) {
+    if (isApple) return _appleInputDecorationTheme(colorScheme);
     final hairline = OpennoteTokens.hairlineBorder(colorScheme);
     final errorBorder = BorderSide(
       color: colorScheme.error,
@@ -320,17 +484,59 @@ abstract class _Components {
     );
   }
 
-  static ChipThemeData chipTheme(ColorScheme colorScheme, TextTheme textTheme) {
+  static InputDecorationTheme _appleInputDecorationTheme(
+    ColorScheme colorScheme,
+  ) {
+    const radius = BorderRadius.all(Radius.circular(10));
+    const none = OutlineInputBorder(
+      borderRadius: radius,
+      borderSide: BorderSide.none,
+    );
+    return InputDecorationTheme(
+      filled: true,
+      fillColor: OpennoteAppleTokens.fill(colorScheme.brightness),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: OpennoteTokens.s3 + 2,
+        vertical: OpennoteTokens.s3,
+      ),
+      border: none,
+      enabledBorder: none,
+      focusedBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide(
+          color: colorScheme.primary.withValues(alpha: 0.7),
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide(
+          color: colorScheme.error,
+          width: OpennoteAppleTokens.hairlineWidth,
+        ),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide(color: colorScheme.error),
+      ),
+      hintStyle: TextStyle(color: colorScheme.onSurfaceVariant),
+    );
+  }
+
+  static ChipThemeData chipTheme(
+    ColorScheme colorScheme,
+    TextTheme textTheme,
+    bool isApple,
+  ) {
     return ChipThemeData(
       elevation: 0,
       pressElevation: 0,
-      backgroundColor: OpennoteTokens.cardSurface(colorScheme.brightness),
+      backgroundColor: isApple
+          ? OpennoteAppleTokens.card(colorScheme.brightness)
+          : OpennoteTokens.cardSurface(colorScheme.brightness),
       selectedColor: colorScheme.primary.withValues(alpha: 0.14),
       surfaceTintColor: Colors.transparent,
-      side: OpennoteTokens.hairlineBorder(colorScheme),
-      shape: const RoundedRectangleBorder(
-        borderRadius: OpennoteTokens.borderRadiusSm,
-      ),
+      side: _hairline(colorScheme, isApple),
+      shape: _shape(OpennoteTokens.radiusSm, isApple),
       labelStyle: textTheme.labelMedium?.copyWith(
         color: colorScheme.onSurface,
         fontWeight: FontWeight.w500,
@@ -346,72 +552,139 @@ abstract class _Components {
     );
   }
 
-  static FilledButtonThemeData filledButtonTheme(ColorScheme colorScheme) {
+  static double _buttonRadius(bool isApple) =>
+      isApple ? OpennoteAppleTokens.radiusControl : OpennoteTokens.radiusSm;
+
+  static TextStyle _buttonTextStyle(bool isApple) => TextStyle(
+    fontWeight: FontWeight.w600,
+    letterSpacing: isApple ? OpennoteAppleTokens.opticalTracking(15) : -0.1,
+  );
+
+  static FilledButtonThemeData filledButtonTheme(
+    ColorScheme colorScheme,
+    bool isApple,
+  ) {
     return FilledButtonThemeData(
       style: FilledButton.styleFrom(
         elevation: 0,
-        minimumSize: const Size(0, 44),
+        minimumSize: const Size(0, OpennoteAppleTokens.minTapTarget),
         padding: const EdgeInsets.symmetric(
           horizontal: OpennoteTokens.s4,
           vertical: OpennoteTokens.s2 + 2,
         ),
-        shape: const RoundedRectangleBorder(
-          borderRadius: OpennoteTokens.borderRadiusSm,
-        ),
-        textStyle: const TextStyle(
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.1,
-        ),
+        splashFactory: isApple ? NoSplash.splashFactory : null,
+        shape: _shape(_buttonRadius(isApple), isApple),
+        textStyle: _buttonTextStyle(isApple),
       ),
     );
   }
 
-  static OutlinedButtonThemeData outlinedButtonTheme(ColorScheme colorScheme) {
+  static OutlinedButtonThemeData outlinedButtonTheme(
+    ColorScheme colorScheme,
+    bool isApple,
+  ) {
     return OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         elevation: 0,
-        minimumSize: const Size(0, 44),
+        minimumSize: const Size(0, OpennoteAppleTokens.minTapTarget),
         foregroundColor: colorScheme.onSurface,
         padding: const EdgeInsets.symmetric(
           horizontal: OpennoteTokens.s4,
           vertical: OpennoteTokens.s2 + 2,
         ),
-        side: OpennoteTokens.hairlineBorder(colorScheme),
-        shape: const RoundedRectangleBorder(
-          borderRadius: OpennoteTokens.borderRadiusSm,
-        ),
-        textStyle: const TextStyle(
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.1,
-        ),
+        side: _hairline(colorScheme, isApple),
+        splashFactory: isApple ? NoSplash.splashFactory : null,
+        shape: _shape(_buttonRadius(isApple), isApple),
+        textStyle: _buttonTextStyle(isApple),
       ),
     );
   }
 
-  static TextButtonThemeData textButtonTheme(ColorScheme colorScheme) {
+  static TextButtonThemeData textButtonTheme(
+    ColorScheme colorScheme,
+    bool isApple,
+  ) {
     return TextButtonThemeData(
       style: TextButton.styleFrom(
-        minimumSize: const Size(0, 40),
+        minimumSize: Size(0, isApple ? OpennoteAppleTokens.minTapTarget : 40),
         padding: const EdgeInsets.symmetric(
           horizontal: OpennoteTokens.s3,
           vertical: OpennoteTokens.s2,
         ),
-        shape: const RoundedRectangleBorder(
-          borderRadius: OpennoteTokens.borderRadiusSm,
+        splashFactory: isApple ? NoSplash.splashFactory : null,
+        shape: _shape(_buttonRadius(isApple), isApple),
+        textStyle: _buttonTextStyle(isApple),
+      ),
+    );
+  }
+
+  static DividerThemeData dividerTheme(ColorScheme colorScheme, bool isApple) {
+    if (isApple) {
+      return DividerThemeData(
+        color: OpennoteAppleTokens.separator(colorScheme.brightness),
+        thickness: OpennoteAppleTokens.hairlineWidth,
+        space: 1,
+      );
+    }
+    return DividerThemeData(
+      color: OpennoteTokens.hairlineColor(colorScheme),
+      thickness: OpennoteTokens.hairlineWidth,
+      space: 1,
+    );
+  }
+
+  static PopupMenuThemeData popupMenuTheme(ColorScheme colorScheme) {
+    final brightness = colorScheme.brightness;
+    return PopupMenuThemeData(
+      color: OpennoteAppleTokens.elevated(brightness),
+      surfaceTintColor: Colors.transparent,
+      elevation: 10,
+      shadowColor: Colors.black.withValues(alpha: 0.2),
+      shape: OpennoteAppleTokens.continuousShape(
+        13,
+        side: OpennoteAppleTokens.hairlineSide(brightness),
+      ),
+    );
+  }
+
+  static MenuThemeData menuTheme(ColorScheme colorScheme) {
+    final brightness = colorScheme.brightness;
+    return MenuThemeData(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(
+          OpennoteAppleTokens.elevated(brightness),
         ),
-        textStyle: const TextStyle(
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.1,
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(10),
+        shadowColor: WidgetStatePropertyAll(
+          Colors.black.withValues(alpha: 0.2),
+        ),
+        shape: WidgetStatePropertyAll(
+          OpennoteAppleTokens.continuousShape(
+            13,
+            side: OpennoteAppleTokens.hairlineSide(brightness),
+          ),
         ),
       ),
     );
   }
 
-  static DividerThemeData dividerTheme(ColorScheme colorScheme) {
-    return DividerThemeData(
-      color: OpennoteTokens.hairlineColor(colorScheme),
-      thickness: OpennoteTokens.hairlineWidth,
-      space: 1,
+  static SnackBarThemeData snackBarTheme(ColorScheme colorScheme) {
+    final isDark = colorScheme.brightness == Brightness.dark;
+    return SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      elevation: 0,
+      backgroundColor: isDark
+          ? OpennoteAppleTokens.elevatedDark
+          : const Color(0xF21D1D1F),
+      contentTextStyle: const TextStyle(
+        color: OpennoteAppleTokens.labelDark,
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+      ),
+      shape: OpennoteAppleTokens.continuousShape(
+        OpennoteAppleTokens.radiusCard,
+      ),
     );
   }
 }

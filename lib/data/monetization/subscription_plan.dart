@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus 4.5; Google Antigravity
 library;
 
 import 'package:meta/meta.dart';
@@ -134,7 +135,7 @@ class SubscriptionPlan {
   /// Currency symbol used when [localizedPrice] is not supplied by the store.
   final String currencySymbol;
 
-  /// Store-provided localized price string (e.g. "€29,99" or "$29.99").
+  /// Store-provided localized price string (e.g. "€9,99" or "$9.99").
   final String? localizedPrice;
 
   /// Introductory free trial duration in days (0 when no trial applies).
@@ -149,11 +150,11 @@ class SubscriptionPlan {
   /// Whether this plan includes an introductory free trial.
   bool get hasFreeTrial => trialDays > 0;
 
-  /// Formatted base price without billing suffix (e.g. "$29.99").
+  /// Formatted base price without billing suffix (e.g. "$9.99").
   String get formattedPrice =>
       localizedPrice ?? '$currencySymbol${priceUsd.toStringAsFixed(2)}';
 
-  /// Formatted price including billing cadence (e.g. "$29.99/yr").
+  /// Formatted price including billing cadence (e.g. "$9.99/yr").
   String get formattedPriceWithPeriod =>
       '$formattedPrice${billingPeriod.shortSuffix}';
 
@@ -164,7 +165,7 @@ class SubscriptionPlan {
     return priceUsd / months;
   }
 
-  /// Formatted monthly equivalent price (e.g. "$2.50/mo"), or null if non-recurring.
+  /// Formatted monthly equivalent price (e.g. "$0.83/mo"), or null if non-recurring.
   String? get formattedMonthlyEquivalent {
     final monthly = monthlyEquivalentPrice;
     if (monthly == null) return null;
@@ -271,16 +272,16 @@ abstract final class OpennoteSubscriptionCatalog {
   /// StoreKit / Play Billing subscription group identifier.
   static const subscriptionGroupId = 'com.opennote.pro.group';
 
-  /// Monthly auto-renewing subscription SKU ($4.99/mo).
+  /// Monthly auto-renewing subscription SKU ($1.69/mo).
   static const monthlySkuId = 'com.opennote.pro.monthly';
 
-  /// Annual auto-renewing subscription SKU ($29.99/yr, 7-day free trial).
+  /// Annual auto-renewing subscription SKU ($9.99/yr, 7-day free trial).
   static const annualSkuId = 'com.opennote.pro.annual';
 
-  /// Student annual auto-renewing subscription SKU ($14.99/yr, 7-day free trial).
+  /// Student annual auto-renewing subscription SKU ($4.99/yr, 7-day free trial).
   static const studentAnnualSkuId = 'com.opennote.pro.student.annual';
 
-  /// Permanent one-time non-consumable IAP SKU ($69.99).
+  /// Permanent one-time non-consumable IAP SKU ($23.99).
   static const lifetimeSkuId = 'com.opennote.pro.lifetime';
 
   /// Default monthly plan definition.
@@ -289,7 +290,7 @@ abstract final class OpennoteSubscriptionCatalog {
     tier: SubscriptionTier.proMonthly,
     displayName: 'Pro Monthly',
     tagline: 'Flexible month-to-month access. Cancel anytime.',
-    priceUsd: 4.99,
+    priceUsd: 1.69,
     billingPeriod: BillingPeriod.monthly,
   );
 
@@ -299,7 +300,7 @@ abstract final class OpennoteSubscriptionCatalog {
     tier: SubscriptionTier.proAnnual,
     displayName: 'Pro Annual',
     tagline: '7-day free trial, then billed annually.',
-    priceUsd: 29.99,
+    priceUsd: 9.99,
     billingPeriod: BillingPeriod.annual,
     trialDays: 7,
     isRecommended: true,
@@ -312,7 +313,7 @@ abstract final class OpennoteSubscriptionCatalog {
     tier: SubscriptionTier.proStudentAnnual,
     displayName: 'Student Annual',
     tagline: '7-day free trial with verified academic discount.',
-    priceUsd: 14.99,
+    priceUsd: 4.99,
     billingPeriod: BillingPeriod.annual,
     trialDays: 7,
     badgeText: 'STUDENT · SAVE 75%',
@@ -324,7 +325,7 @@ abstract final class OpennoteSubscriptionCatalog {
     tier: SubscriptionTier.proLifetime,
     displayName: 'Pro Lifetime',
     tagline: 'One-time purchase. Own Opennote Pro forever.',
-    priceUsd: 69.99,
+    priceUsd: 23.99,
     billingPeriod: BillingPeriod.lifetime,
     badgeText: 'PAY ONCE',
   );
@@ -359,4 +360,13 @@ abstract final class OpennoteSubscriptionCatalog {
     }
     return null;
   }
+
+  /// Normalizes legacy or paywall-default SKU aliases to canonical store SKUs.
+  static String canonicalizeSkuId(String skuId) => switch (skuId) {
+    'opennote_pro_annual' => annualSkuId,
+    'opennote_pro_monthly' => monthlySkuId,
+    'opennote_pro_student_annual' => studentAnnualSkuId,
+    'opennote_pro_lifetime' => lifetimeSkuId,
+    _ => skuId,
+  };
 }

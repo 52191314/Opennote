@@ -1,0 +1,6 @@
+• Interface Studio repensée : Accueil, Bibliothèque, barre d'outils, panneau inférieur et Paramètres Bento
+• Nouvel accueil en 4 étapes et abonnement Opennote Pro via Google Play Billing
+• Toile infinie plus rapide avec arrière-plans optimisés et traits plus fluides
+• Correctifs : formes, SVG, rapporteur, sélection au cercle, calques verrouillés et images
+• Correctifs : Mode Présentation, flashcards et export PDF/PNG
+• Synchronisation, galerie et stabilité améliorées

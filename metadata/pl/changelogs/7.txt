@@ -1,0 +1,4 @@
+• Odświeżony lewy pasek HUD i pionowy pasek narzędzi z bezpiecznymi marginesami gestów Androida bez przypadkowych kresek
+• Naprawiono 7 przycisków: blokady powiększenia, przesuwania 1 palcem i osi, kątomierz oraz przyciąganie siatki/kąta/ISO
+• Nowy interfejs Studio, 4-etapowe wprowadzenie i Opennote Pro z Google Play Billing
+• Szybsze nieskończone płótno, ulepszone Warstwy oraz poprawki SVG, Prezentacji, eksportu PDF/PNG i synchronizacji

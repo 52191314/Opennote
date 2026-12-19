@@ -242,7 +242,7 @@ jobs:
         if: ${{ matrix.foss == false }}
         run: |
           flutter build appbundle --no-pub \
-            --target-platform android-arm64 \
+            --target-platform android-arm,android-arm64,android-x64 \
             --split-debug-info=build/debug-info/android \
             --obfuscate \
             --tree-shake-icons \

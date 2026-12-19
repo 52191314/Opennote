@@ -5,7 +5,7 @@ part of '../canvas_gesture_detector.dart';
 extension CanvasGestureNavigationControls on CanvasGestureDetectorState {
   /// Zooms in centered on the current viewport bounds.
   void zoomIn() {
-    if (!mounted) return;
+    if (!mounted || zoomLockedValue != null) return;
     final oldScale = widget._transformationController.value.maxScale2D;
     final delta = oldScale < 0.2 ? max(0.02, oldScale * 0.5) : 0.1;
     final minScale = CanvasGestureDetector.minScaleFor(
@@ -23,7 +23,7 @@ extension CanvasGestureNavigationControls on CanvasGestureDetectorState {
 
   /// Zooms out centered on the current viewport bounds.
   void zoomOut() {
-    if (!mounted) return;
+    if (!mounted || zoomLockedValue != null) return;
     final oldScale = widget._transformationController.value.maxScale2D;
     final delta = oldScale <= 0.15 ? -oldScale * 0.25 : -0.1;
     final minScale = CanvasGestureDetector.minScaleFor(
@@ -41,7 +41,7 @@ extension CanvasGestureNavigationControls on CanvasGestureDetectorState {
 
   /// Resets the zoom level to 1.0x.
   void resetZoom() {
-    if (!mounted) return;
+    if (!mounted || zoomLockedValue != null) return;
     final transformation = widget._transformationController.value;
     final scale = transformation.maxScale2D;
     if (scale == 1) return;

@@ -1,6 +1,11 @@
+/// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
+library;
+
 import 'package:flutter/material.dart';
 import 'package:saber/components/theming/adaptive_switch_list_tile.dart';
+import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/components/theming/uni_icon.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/pages/home/settings.dart';
 import 'package:stow/stow.dart';
 
@@ -44,9 +49,12 @@ class _SettingsSwitchState extends State<SettingsSwitch> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = ColorScheme.of(context);
+    final cupertino = Theme.of(context).platform.isCupertino;
     var icon = widget.icon;
     icon ??= widget.iconBuilder?.call(widget.pref.value);
     icon ??= Icons.settings;
+    final hasSubtitle = widget.subtitle != null && widget.subtitle!.isNotEmpty;
 
     return GestureDetector(
       onLongPress: () {
@@ -57,26 +65,35 @@ class _SettingsSwitchState extends State<SettingsSwitch> {
         );
       },
       child: AdaptiveSwitchListTile(
-        contentPadding: const .symmetric(vertical: 4, horizontal: 16),
+        contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
         secondary: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 100),
+          duration: const Duration(milliseconds: 120),
           child: UniIcon(icon, key: ValueKey(icon)),
         ),
         title: Text(
           widget.title,
           style: TextStyle(
-            fontSize: 18,
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: colorScheme.onSurface,
             fontStyle: widget.pref.value != widget.pref.defaultValue
                 ? FontStyle.italic
                 : null,
           ),
         ),
-        subtitle: Text(
-          widget.subtitle ?? '',
-          style: const TextStyle(fontSize: 13),
-        ),
+        subtitle: hasSubtitle
+            ? Text(
+                widget.subtitle!,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              )
+            : null,
+        splashRadius: cupertino ? 0 : null,
         value: widget.pref.value,
         onChanged: (bool value) {
+          AppleHaptics.selection();
           widget.pref.value = value;
         },
       ),

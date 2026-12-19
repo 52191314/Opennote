@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Google Antigravity (storekit-dart-bridge agent)
 library;
 
 /// Broad functional categories for Opennote Pro features.
@@ -102,10 +103,10 @@ enum ProFeature {
   unlimitedCloudSync(
     displayTitle: 'Unlimited Cloud Sync',
     valueProposition:
-        'End-to-end encrypted sync across iPad, phone, and desktop with zero caps.',
+        'Private iCloud Drive & encrypted sync across iPad, iPhone, and desktop with zero caps.',
     benefitBullets: [
-      'Automatic background sync across all your devices',
-      'End-to-end encrypted storage with conflict protection',
+      'Automatic iCloud Drive & background sync across your Apple devices',
+      'Private user-owned storage with automatic conflict protection',
       'Seamless offline editing that reconciles when reconnected',
     ],
     iconName: 'cloud_sync',

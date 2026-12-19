@@ -25,6 +25,8 @@ class QuickActionsBentoSection extends StatelessWidget {
     this.onOpenFlashcards,
     this.onFitContent,
     this.onExport,
+    this.isPro = true,
+    this.onProFeatureRequested,
   });
 
   final EditorCoreInfo coreInfo;
@@ -37,6 +39,8 @@ class QuickActionsBentoSection extends StatelessWidget {
   final VoidCallback? onOpenFlashcards;
   final VoidCallback? onFitContent;
   final VoidCallback? onExport;
+  final bool isPro;
+  final void Function(String featureId)? onProFeatureRequested;
 
   @override
   Widget build(BuildContext context) {
@@ -80,8 +84,12 @@ class QuickActionsBentoSection extends StatelessWidget {
                   if (page == null) return;
                   showDialog(
                     context: context,
-                    builder: (_) =>
-                        LayerManager(page: page, onChanged: redrawAndSave),
+                    builder: (_) => LayerManager(
+                      page: page,
+                      onChanged: redrawAndSave,
+                      isPro: isPro,
+                      onProFeatureRequested: onProFeatureRequested,
+                    ),
                   );
                 },
               ),

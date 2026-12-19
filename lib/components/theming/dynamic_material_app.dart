@@ -1,4 +1,4 @@
-/// 🤖 Generated wholely or partially with Google Antigravity
+/// 🤖 Generated wholely or partially with Google Antigravity; Gemini 4 Neon (Medium)
 library;
 
 import 'package:dynamic_color/dynamic_color.dart';
@@ -9,6 +9,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:go_router/go_router.dart';
+import 'package:saber/components/design_system/opennote_apple_tokens.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/prefs.dart';
@@ -188,7 +189,28 @@ class ExplicitlyThemedApp extends StatelessWidget {
       darkTheme: darkTheme,
       highContrastTheme: highContrastTheme,
       highContrastDarkTheme: highContrastDarkTheme,
+      themeAnimationDuration: OpennoteAppleTokens.durationSettle,
+      themeAnimationCurve: OpennoteAppleTokens.curveSettle,
+      scrollBehavior: const _OpennoteScrollBehavior(),
       debugShowCheckedModeBanner: false,
+    );
+  }
+}
+
+/// Scroll behavior that guarantees iOS rubber-band physics whenever the
+/// active theme targets an Apple platform, keeping Material stretch elsewhere.
+class _OpennoteScrollBehavior extends MaterialScrollBehavior {
+  const _OpennoteScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    final platform = getPlatform(context);
+    if (!platform.isCupertino) return super.getScrollPhysics(context);
+    return BouncingScrollPhysics(
+      decelerationRate: platform == TargetPlatform.macOS
+          ? ScrollDecelerationRate.fast
+          : ScrollDecelerationRate.normal,
+      parent: const RangeMaintainingScrollPhysics(),
     );
   }
 }

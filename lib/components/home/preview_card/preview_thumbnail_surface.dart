@@ -1,10 +1,12 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
 
 import 'package:flutter/material.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/inner_canvas.dart';
 import 'package:saber/components/canvas/invert_widget.dart';
+import 'package:saber/components/home/home_studio_ergonomics.dart';
 import 'package:saber/components/home/preview_card/preview_thumbnail_state.dart';
 import 'package:saber/data/extensions/color_extensions.dart';
 import 'package:saber/data/prefs.dart';
@@ -30,10 +32,15 @@ class PreviewThumbnailSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final topCorner = (cardRadius - borderWidth).clamp(0.0, cardRadius);
     final innerRadius = BorderRadius.only(
-      topLeft: Radius.circular(cardRadius - borderWidth),
-      topRight: Radius.circular(cardRadius - borderWidth),
+      topLeft: Radius.circular(topCorner),
+      topRight: Radius.circular(topCorner),
     );
+    final paperMat = isDark
+        ? HomeStudioErgonomics.warmPaperDark
+        : HomeStudioErgonomics.warmPaperLight;
 
     return Stack(
       children: [
@@ -42,18 +49,21 @@ class PreviewThumbnailSurface extends StatelessWidget {
           left: borderWidth,
           right: borderWidth,
           child: ColoredBox(
-            color: InnerCanvas.defaultBackgroundColor.withInversion(invert),
+            color: thumbnail.doesImageExist
+                ? InnerCanvas.defaultBackgroundColor.withInversion(invert)
+                : paperMat,
           ),
         ),
         ListenableBuilder(
           listenable: thumbnail,
           builder: (context, _) => AnimatedSwitcher(
-            duration: const Duration(milliseconds: 260),
+            duration: const Duration(milliseconds: 240),
+            switchInCurve: Curves.easeOutCubic,
             child: ConstrainedBox(
               key: ValueKey(thumbnail.updateCount),
               constraints: const BoxConstraints(
                 minWidth: double.infinity,
-                minHeight: 124,
+                minHeight: 132,
               ),
               child: Padding(
                 padding: EdgeInsets.only(
@@ -63,19 +73,39 @@ class PreviewThumbnailSurface extends StatelessWidget {
                 ),
                 child: ClipRRect(
                   borderRadius: innerRadius,
-                  child: InvertWidget(
-                    invert: invert,
-                    child: thumbnail.doesImageExist
-                        ? Image(
-                            image: thumbnail.image!,
-                            alignment: Alignment.topCenter,
-                            fit: BoxFit.cover,
-                            gaplessPlayback: true,
-                          )
-                        : PreviewFallbackCover(
-                            filePath: filePath,
-                            topRadius: cardRadius - borderWidth,
+                  child: Stack(
+                    fit: StackFit.passthrough,
+                    children: [
+                      InvertWidget(
+                        invert: invert,
+                        child: thumbnail.doesImageExist
+                            ? ColoredBox(
+                                color: paperMat,
+                                child: Image(
+                                  image: thumbnail.image!,
+                                  alignment: Alignment.topCenter,
+                                  fit: BoxFit.cover,
+                                  gaplessPlayback: true,
+                                ),
+                              )
+                            : PreviewFallbackCover(
+                                filePath: filePath,
+                                topRadius: topCorner,
+                              ),
+                      ),
+                      if (thumbnail.doesImageExist)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: 0,
+                          height: 1,
+                          child: ColoredBox(
+                            color: Colors.white.withValues(
+                              alpha: isDark ? 0.08 : 0.65,
+                            ),
                           ),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -108,16 +138,20 @@ class PreviewFallbackCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!stows.opennoteUiMode.value || filePath == null) {
-      return ColoredBox(
-        color: InnerCanvas.defaultBackgroundColor,
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: HomeStudioErgonomics.warmPaperLight,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(topRadius)),
+        ),
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 22),
             child: Text(
               t.home.noPreviewAvailable,
-              style: TextTheme.of(context).bodyMedium?.copyWith(
-                color: Stroke.defaultColor.withValues(alpha: 0.68),
+              style: TextTheme.of(context).bodySmall?.copyWith(
+                color: Stroke.defaultColor.withValues(alpha: 0.56),
                 fontStyle: FontStyle.italic,
+                letterSpacing: -0.1,
               ),
               textAlign: TextAlign.center,
             ),
@@ -136,9 +170,9 @@ class PreviewFallbackCover extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color.lerp(coverColor, Colors.white, 0.06)!,
+            Color.lerp(coverColor, Colors.white, 0.08)!,
             coverColor,
-            Color.lerp(coverColor, Colors.black, 0.14)!,
+            Color.lerp(coverColor, Colors.black, 0.16)!,
           ],
         ),
         borderRadius: BorderRadius.vertical(top: Radius.circular(topRadius)),
@@ -154,33 +188,59 @@ class PreviewFallbackCover extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    Colors.black.withValues(alpha: 0.30),
-                    Colors.black.withValues(alpha: 0.12),
+                    Colors.black.withValues(alpha: 0.28),
+                    Colors.black.withValues(alpha: 0.10),
+                    Colors.white.withValues(alpha: 0.12),
                   ],
                 ),
                 border: Border(
                   right: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    width: 1,
+                    color: Colors.white.withValues(alpha: 0.16),
+                    width: 0.5,
                   ),
                 ),
               ),
             ),
           ),
+          // Warm cream paper-stack edge along the right side of the cover.
+          Positioned(
+            top: 4,
+            bottom: 2,
+            right: 0,
+            width: 4,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFE7DFD0), Color(0xFFFBF8F1)],
+                ),
+                borderRadius: BorderRadius.only(
+                  topRight: Radius.circular(topRadius > 2 ? topRadius - 2 : 0),
+                ),
+              ),
+            ),
+          ),
+          // Subtle specular top gleam.
+          Positioned(
+            top: 0,
+            left: 14,
+            right: 4,
+            height: 0.5,
+            child: ColoredBox(color: Colors.white.withValues(alpha: 0.24)),
+          ),
           Positioned(
             top: 0,
             right: 18,
-            width: 11,
+            width: 10,
             height: 20,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: const Color(0xFFE0A42B),
+                color: const Color(0xFFE4AE3C),
                 borderRadius: const BorderRadius.vertical(
                   bottom: Radius.circular(2.5),
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.22),
+                    color: Colors.black.withValues(alpha: 0.20),
                     blurRadius: 3,
                     offset: const Offset(0, 1),
                   ),
@@ -190,15 +250,15 @@ class PreviewFallbackCover extends StatelessWidget {
           ),
           Center(
             child: Container(
-              margin: const EdgeInsets.fromLTRB(22, 18, 14, 18),
+              margin: const EdgeInsets.fromLTRB(22, 18, 16, 18),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
                 color: const Color(0xFFFDFBF7),
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(color: const Color(0xFFDCD6CA), width: 0.75),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: const Color(0xFFDCD6CA), width: 0.5),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.16),
+                    color: Colors.black.withValues(alpha: 0.14),
                     blurRadius: 6,
                     offset: const Offset(0, 2),
                   ),
@@ -211,9 +271,10 @@ class PreviewFallbackCover extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF2C2A29),
-                  letterSpacing: 0.2,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF282624),
+                  letterSpacing: -0.1,
+                  height: 1.2,
                 ),
               ),
             ),

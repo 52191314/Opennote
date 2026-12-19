@@ -1,14 +1,25 @@
+/// 🤖 Modified with Claude Opus 4.6; Google Antigravity
+library;
+
+import 'dart:async';
+import 'dart:ui';
+
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'package:go_router/go_router.dart';
-import 'package:saber/components/navbar/horizontal_navbar.dart';
+import 'package:saber/components/design_system/opennote_tokens.dart';
+import 'package:saber/components/home/home_studio_ergonomics.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 
+/// Floating primary "+" studio action button for creating a new notebook or
+/// importing an existing `.sbn2` / `.sbn` / `.sba` / `.pdf` file.
 class NewNoteButton extends StatefulWidget {
   const NewNoteButton({super.key, required this.cupertino, this.path});
 
@@ -23,47 +34,150 @@ class _NewNoteButtonState extends State<NewNoteButton> {
   final ValueNotifier<bool> isDialOpen = ValueNotifier(false);
 
   @override
+  void dispose() {
+    isDialOpen.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    const materialBorderRadius = BorderRadius.all(.circular(16));
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final platform = theme.platform;
+    final isCupertino = widget.cupertino || platform.isCupertino;
+    final isDark = colorScheme.brightness == Brightness.dark;
+    const materialBorderRadius = BorderRadius.all(Radius.circular(18));
+
+    final childLabelBg = isDark
+        ? OpennoteTokens.elevatedDarkSurface
+        : OpennoteTokens.cardLightSurface;
+
     return SpeedDial(
-      spacing: 3,
+      spacing: 8,
       mini: true,
       openCloseDial: isDialOpen,
-      childPadding: const .all(5),
-      spaceBetweenChildren: 4,
-      switchLabelPosition: Directionality.of(context) == .rtl,
-      shape: widget.cupertino
+      overlayColor: Colors.black,
+      overlayOpacity: isDark ? 0.42 : 0.20,
+      childPadding: const EdgeInsets.all(6),
+      spaceBetweenChildren: 8,
+      switchLabelPosition: Directionality.of(context) == TextDirection.rtl,
+      shape: isCupertino
           ? const CircleBorder()
           : const RoundedRectangleBorder(borderRadius: materialBorderRadius),
       dialRoot: (context, open, toggleChildren) {
-        final platform = Theme.of(context).platform;
-        return GlassyContainer(
-          height: 56,
-          borderRadius: platform.isCupertino ? null : materialBorderRadius,
-          child: AspectRatio(
-            aspectRatio: 1,
-            child: IconButton(
-              onPressed: toggleChildren,
-              tooltip: t.home.tooltips.newNote,
-              visualDensity: VisualDensity.compact,
-              style: IconButton.styleFrom(
-                padding: .zero,
-                shape: platform.isCupertino
-                    ? const CircleBorder()
-                    : const RoundedRectangleBorder(
-                        borderRadius: materialBorderRadius,
+        final radius = isCupertino
+            ? BorderRadius.circular(OpennoteTokens.radiusPill)
+            : materialBorderRadius;
+        return TactilePressScale(
+          pressedScale: 0.93,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              boxShadow: [
+                BoxShadow(
+                  color: colorScheme.primary.withValues(
+                    alpha: isDark ? 0.36 : 0.28,
+                  ),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.08),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: radius,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color.lerp(
+                          colorScheme.primary,
+                          Colors.white,
+                          isDark ? 0.08 : 0.14,
+                        )!,
+                        colorScheme.primary,
+                      ],
+                    ),
+                    borderRadius: radius,
+                    border: Border.all(
+                      color: Colors.white.withValues(
+                        alpha: isDark ? 0.22 : 0.34,
                       ),
+                      width: HomeStudioErgonomics.cupertinoHairlineWidth,
+                    ),
+                  ),
+                  child: SizedBox(
+                    width: 56,
+                    height: 56,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        onTap: () {
+                          unawaited(AppleHaptics.light());
+                          toggleChildren();
+                        },
+                        splashFactory: HomeStudioErgonomics.splashFactoryFor(
+                          platform,
+                        ),
+                        borderRadius: radius,
+                        child: Tooltip(
+                          message: t.home.tooltips.newNote,
+                          child: Center(
+                            child: AnimatedRotation(
+                              turns: open ? 0.125 : 0.0,
+                              duration: OpennoteTokens.durationFast,
+                              curve: OpennoteTokens.curveStandard,
+                              child: Icon(
+                                isCupertino
+                                    ? CupertinoIcons.add
+                                    : Icons.add_rounded,
+                                size: 26,
+                                color: colorScheme.onPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              icon: const Center(child: Icon(Icons.add)),
             ),
           ),
         );
       },
       children: [
         SpeedDialChild(
-          child: const Icon(Icons.create),
+          backgroundColor: childLabelBg,
+          foregroundColor: colorScheme.primary,
+          elevation: 2,
+          shape: isCupertino
+              ? const CircleBorder()
+              : const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(14)),
+                ),
+          labelBackgroundColor: childLabelBg,
+          labelStyle: TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.15,
+            color: colorScheme.onSurface,
+          ),
+          child: Icon(
+            isCupertino ? CupertinoIcons.square_pencil : Icons.create_rounded,
+            size: 20,
+          ),
           label: t.home.create.newNote,
           onTap: () async {
+            unawaited(AppleHaptics.medium());
             if (widget.path == null) {
               context.push(RoutePaths.edit);
             } else {
@@ -76,9 +190,28 @@ class _NewNoteButtonState extends State<NewNoteButton> {
           },
         ),
         SpeedDialChild(
-          child: const Icon(Icons.note_add),
+          backgroundColor: childLabelBg,
+          foregroundColor: colorScheme.primary,
+          elevation: 2,
+          shape: isCupertino
+              ? const CircleBorder()
+              : const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(14)),
+                ),
+          labelBackgroundColor: childLabelBg,
+          labelStyle: TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.15,
+            color: colorScheme.onSurface,
+          ),
+          child: Icon(
+            isCupertino ? CupertinoIcons.doc_on_doc : Icons.note_add_rounded,
+            size: 20,
+          ),
           label: t.home.create.importNote,
           onTap: () async {
+            unawaited(AppleHaptics.light());
             final result = await FilePicker.pickFiles(
               type: FileType.any,
               allowMultiple: false,

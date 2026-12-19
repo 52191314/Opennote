@@ -1,18 +1,67 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
+/// 🤖 Modified with Claude Opus 4.5; Google Antigravity
+/// 🤖 Modified with Google Antigravity (storekit-dart-bridge agent)
 library;
 
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:saber/components/home/quick_template_strip.dart';
 import 'package:saber/components/monetization/monetization_ui.dart';
 import 'package:saber/components/onboarding/welcome_onboarding_dialog.dart';
+import 'package:saber/components/settings/app_info.dart';
+import 'package:saber/data/is_this_a_test.dart';
 import 'package:saber/data/monetization/conversion_analytics.dart';
 import 'package:saber/data/monetization/entitlement_service.dart';
+import 'package:saber/data/monetization/purchase_gateway.dart';
 import 'package:saber/data/monetization/review_prompt_service.dart';
+import 'package:saber/data/monetization/storekit_purchase_gateway.dart';
 import 'package:saber/data/monetization/subscription_plan.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/data/prefs/stow_helpers.dart';
 import 'package:sbn/canvas_background_pattern.dart';
+import 'package:stow_plain/stow_plain.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// Why [MonetizationCoordinator.evaluateSoftPaywall] allowed or blocked an
+/// automatic (non-user-initiated) paywall.
+enum PaywallComfortDecision {
+  show,
+  alreadyPro,
+  userIsDrawing,
+  tooEarly,
+  recentError,
+  inCooldown,
+  impressionCap,
+}
+
+/// Comfort-first limits for automatic paywall presentation.
+///
+/// User-initiated taps (Upgrade banner, Settings) always bypass these.
+@immutable
+class PaywallComfortPolicy {
+  const PaywallComfortPolicy({
+    this.minNotesBeforeSoftPaywall = 2,
+    this.softPaywallCooldown = const Duration(days: 3),
+    this.postErrorQuietPeriod = const Duration(minutes: 30),
+    this.maxAutomaticImpressions = 6,
+  });
+
+  /// Notes the user must have created before any automatic paywall appears.
+  final int minNotesBeforeSoftPaywall;
+
+  /// Minimum gap between automatic paywalls.
+  final Duration softPaywallCooldown;
+
+  /// Quiet time after a user-visible error.
+  final Duration postErrorQuietPeriod;
+
+  /// Lifetime cap of paywall impressions before automatic ones stop.
+  final int maxAutomaticImpressions;
+}
 
 /// Application-wide coordinator binding [EntitlementService],
 /// [ReviewPromptService], `stows` growth preferences, and monetization UI
@@ -23,7 +72,10 @@ class MonetizationCoordinator {
   MonetizationCoordinator({
     EntitlementService? entitlementService,
     ReviewPromptService? reviewPromptService,
-  }) : entitlementService =
+    this.comfortPolicy = const PaywallComfortPolicy(),
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now,
+       entitlementService =
            entitlementService ?? _createStowBoundEntitlementService(),
        reviewPromptService =
            reviewPromptService ?? _createStowBoundReviewPromptService();
@@ -52,7 +104,23 @@ class MonetizationCoordinator {
   /// Smart ASO rating velocity & Aha-moment review prompt engine.
   final ReviewPromptService reviewPromptService;
 
+  /// Default snooze window when a free user dismisses the Home Pro banner.
+  static const homeBannerSnoozeDuration = Duration(days: 7);
+
+  static final _homeBannerSnoozedUntilEpochMs = PlainStow<int>(
+    'homeProBannerSnoozedUntilEpochMs',
+    0,
+    volatile: StowIsolate.isVolatile,
+  );
+
+  /// Limits applied to automatic paywall presentation.
+  final PaywallComfortPolicy comfortPolicy;
+
+  final DateTime Function() _clock;
   var _initialized = false;
+  var _isCanvasInteractionActive = false;
+  DateTime? _lastSoftPaywallAt;
+  DateTime? _lastErrorAt;
 
   /// Whether the user currently holds an active Opennote Pro entitlement.
   bool get isPro => entitlementService.isPro;
@@ -98,6 +166,7 @@ class MonetizationCoordinator {
       stows.lastReviewPromptEpochMs,
       stows.hasRatedApp,
       stows.paywallImpressionsCount,
+      _homeBannerSnoozedUntilEpochMs,
     ];
     await Future.wait([
       for (final stow in growthStows)
@@ -106,6 +175,111 @@ class MonetizationCoordinator {
 
     _hydrateReviewStateFromStows();
     await entitlementService.initialize(verifyStore: verifyStore);
+  }
+
+  /// Re-verifies active store entitlements (e.g. when returning to the app
+  /// after managing subscriptions or approving a pending Google Play purchase).
+  Future<void> refreshEntitlements() async {
+    if (!_initialized) return;
+    await entitlementService.verifyWithStore(notifyOnUnchanged: false);
+  }
+
+  /// Store-localized price for [skuId] (e.g. "€9,99"), or null if unknown.
+  String? localizedPriceFor(String skuId) => _planFor(skuId)?.formattedPrice;
+
+  /// Store-localized price with cadence for [skuId] (e.g. "$9.99/yr").
+  String? localizedPriceWithPeriodFor(String skuId) =>
+      _planFor(skuId)?.formattedPriceWithPeriod;
+
+  /// Transparent trial disclosure for [skuId], or null when the account has no
+  /// trial available (e.g. already used) or the plan has none.
+  String? introTrialSummaryFor(String skuId) {
+    final plan = _planFor(skuId);
+    if (plan == null || !plan.hasFreeTrial) return null;
+    final period = switch (plan.billingPeriod) {
+      BillingPeriod.annual => 'year',
+      BillingPeriod.monthly => 'month',
+      BillingPeriod.lifetime || BillingPeriod.none => null,
+    };
+    if (period == null) return null;
+    return '${plan.trialDays}-day free trial, then '
+        '${plan.formattedPrice} per $period. Cancel anytime in Settings.';
+  }
+
+  SubscriptionPlan? _planFor(String skuId) {
+    final canonical = OpennoteSubscriptionCatalog.canonicalizeSkuId(skuId);
+    for (final plan in entitlementService.catalog) {
+      if (plan.skuId == canonical) return plan;
+    }
+    return OpennoteSubscriptionCatalog.planForSku(canonical);
+  }
+
+  /// Restores purchases from the store and classifies the outcome (no UI).
+  Future<RestoreOutcome> restorePurchases() async {
+    final results = await entitlementService.restorePurchases();
+    return RestoreOutcome.fromResults(results, alreadyPro: isPro);
+  }
+
+  /// Opens native subscription management (App Store sheet on iOS).
+  Future<bool> openManageSubscriptions() =>
+      entitlementService.openManageSubscriptions();
+
+  /// Presents Apple's offer-code redemption sheet (iOS only).
+  Future<bool> presentOfferCodeRedeemSheet() =>
+      entitlementService.presentOfferCodeRedeemSheet();
+
+  /// Whether the user is mid-stroke or otherwise interacting with the canvas.
+  bool get isCanvasInteractionActive => _isCanvasInteractionActive;
+
+  /// Canvas/editor code calls this on stroke start/end so no automatic
+  /// paywall or review prompt ever interrupts drawing.
+  void setCanvasInteractionActive({required bool active}) {
+    _isCanvasInteractionActive = active;
+    reviewPromptService.isUserDrawing = active;
+  }
+
+  /// Records a user-visible error to keep automatic prompts quiet afterwards.
+  void recordUserVisibleError() {
+    _lastErrorAt = _clock().toUtc();
+    unawaited(reviewPromptService.recordError());
+  }
+
+  /// Evaluates whether an *automatic* paywall may appear right now.
+  PaywallComfortDecision evaluateSoftPaywall() {
+    final now = _clock().toUtc();
+    if (isPro) return PaywallComfortDecision.alreadyPro;
+    if (_isCanvasInteractionActive) return PaywallComfortDecision.userIsDrawing;
+    if (stows.notesCreatedCount.value <
+        comfortPolicy.minNotesBeforeSoftPaywall) {
+      return PaywallComfortDecision.tooEarly;
+    }
+    final errorAt = _lastErrorAt;
+    if (errorAt != null &&
+        now.difference(errorAt) < comfortPolicy.postErrorQuietPeriod) {
+      return PaywallComfortDecision.recentError;
+    }
+    final last = _lastSoftPaywallAt;
+    if (last != null &&
+        now.difference(last) < comfortPolicy.softPaywallCooldown) {
+      return PaywallComfortDecision.inCooldown;
+    }
+    if (stows.paywallImpressionsCount.value >=
+        comfortPolicy.maxAutomaticImpressions) {
+      return PaywallComfortDecision.impressionCap;
+    }
+    return PaywallComfortDecision.show;
+  }
+
+  /// Shows the paywall for a soft, value-aligned trigger only when comfort
+  /// guardrails allow it. Returns whether the paywall was presented.
+  Future<bool> showPaywallIfComfortable(
+    BuildContext context, {
+    required PaywallTriggerContext trigger,
+  }) async {
+    if (evaluateSoftPaywall() != PaywallComfortDecision.show) return false;
+    _lastSoftPaywallAt = _clock().toUtc();
+    await showPaywall(context, trigger: trigger);
+    return true;
   }
 
   /// Maps the active [EntitlementService.catalog] into paywall view models.
@@ -154,25 +328,124 @@ class MonetizationCoordinator {
         : viewModels;
   }
 
+  /// Whether a free user has temporarily snoozed the Home Pro banner.
+  bool get isHomeProBannerSnoozed {
+    if (isPro) return false;
+    final untilMs = _homeBannerSnoozedUntilEpochMs.value;
+    return untilMs > _clock().toUtc().millisecondsSinceEpoch;
+  }
+
+  /// Snoozes the Home Pro banner for [duration] (default 7 days) so free
+  /// users can dismiss it without guilt.
+  void snoozeHomeProBanner({Duration duration = homeBannerSnoozeDuration}) {
+    _homeBannerSnoozedUntilEpochMs.value = _clock()
+        .toUtc()
+        .add(duration)
+        .millisecondsSinceEpoch;
+  }
+
+  /// Clears any active Home Pro banner snooze (for tests).
+  @visibleForTesting
+  static void resetHomeProBannerSnoozeForTesting() {
+    _homeBannerSnoozedUntilEpochMs.value = 0;
+  }
+
   /// Builds a reactive [ProUpgradeBanner] suitable for Home/Browse slots.
+  ///
+  /// Free users can dismiss the banner to snooze it for 7 days without guilt.
   Widget buildHomeProBanner(BuildContext context) {
     return ListenableBuilder(
-      listenable: entitlementService,
-      builder: (context, _) => ProUpgradeBanner(
-        isPro: isPro,
-        trialDaysRemaining: trialDaysRemainingOrNull,
-        activePlanLabel: planSummary,
-        isCompact: true,
-        onTap: () => unawaited(
-          isPro
-              ? entitlementService.openManageSubscriptions()
-              : showPaywall(
-                  context,
-                  trigger: PaywallTriggerContext.generalUpgrade,
-                ),
-        ),
-      ),
+      listenable: Listenable.merge([
+        entitlementService,
+        _homeBannerSnoozedUntilEpochMs,
+      ]),
+      builder: (context, _) {
+        if (isHomeProBannerSnoozed) return const SizedBox.shrink();
+        return ProUpgradeBanner(
+          isPro: isPro,
+          trialDaysRemaining: trialDaysRemainingOrNull,
+          activePlanLabel: planSummary,
+          isCompact: true,
+          onTap: () => unawaited(
+            isPro
+                ? openManageSubscriptionsWithFeedback(context)
+                : showPaywall(
+                    context,
+                    trigger: PaywallTriggerContext.generalUpgrade,
+                  ),
+          ),
+          onDismiss: isPro ? null : snoozeHomeProBanner,
+        );
+      },
     );
+  }
+
+  /// Opens the canonical Terms of Use page in the external browser.
+  Future<bool> openTermsOfUse() {
+    if (isThisATest) return Future.value(true);
+    return launchUrl(
+      AppInfo.termsOfUseUrl,
+      mode: LaunchMode.externalApplication,
+    );
+  }
+
+  /// Opens the canonical Privacy Policy page in the external browser.
+  Future<bool> openPrivacyPolicy() {
+    if (isThisATest) return Future.value(true);
+    return launchUrl(
+      AppInfo.privacyPolicyUrl,
+      mode: LaunchMode.externalApplication,
+    );
+  }
+
+  /// Opens native subscription management, falling back to store subscription
+  /// URLs or user guidance if unavailable or for permanent Lifetime unlocks.
+  Future<bool> openManageSubscriptionsWithFeedback(BuildContext context) async {
+    if (entitlementService.state.tier.isLifetime) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text(
+                'You own Opennote Pro Lifetime — no recurring subscription to manage.',
+              ),
+            ),
+          );
+      }
+      return true;
+    }
+
+    final openedNative = await entitlementService.openManageSubscriptions();
+    if (openedNative) return true;
+
+    if (!isThisATest &&
+        (Platform.isAndroid || Platform.isIOS || Platform.isMacOS)) {
+      final fallbackUri = (Platform.isIOS || Platform.isMacOS)
+          ? Uri.parse('https://apps.apple.com/account/subscriptions')
+          : Uri.parse('https://play.google.com/store/account/subscriptions');
+      try {
+        if (await launchUrl(
+          fallbackUri,
+          mode: LaunchMode.externalApplication,
+        )) {
+          return true;
+        }
+      } catch (_) {
+        // Fall through to user-facing guidance snackbar.
+      }
+    }
+
+    if (context.mounted) {
+      final storeGuidance =
+          (!isThisATest && (Platform.isIOS || Platform.isMacOS))
+          ? 'Manage your subscription in Settings → Apple Account → Subscriptions.'
+          : 'Manage your subscription in Google Play Store → Payments & subscriptions.';
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(storeGuidance)));
+    }
+    return false;
   }
 
   /// Presents the flagship [OpennotePaywallSheet] bound to [entitlementService].
@@ -192,23 +465,31 @@ class MonetizationCoordinator {
     );
 
     final paywallContext = PaywallContext.forTrigger(trigger);
-    final plans = buildPlanViewModels();
+    unawaited(entitlementService.loadCatalog());
     final screenWidth = MediaQuery.sizeOf(context).width;
 
     Widget buildReactiveSheet(BuildContext sheetContext) {
       return _LivePaywallSheetHost(
         entitlementService: entitlementService,
         paywallContext: paywallContext,
-        plans: plans,
+        plansBuilder: buildPlanViewModels,
         initialSelectedPlanId: initialSelectedPlanId,
         onDismiss: () {
           entitlementService.analytics.log(
             ConversionEventType.paywallDismissed,
             properties: {'trigger': trigger.name},
           );
-          Navigator.of(sheetContext).maybePop();
+          if (sheetContext.mounted && Navigator.of(sheetContext).canPop()) {
+            Navigator.of(sheetContext).pop();
+          }
         },
-        onUnlocked: () => Navigator.of(sheetContext).maybePop(),
+        onUnlocked: () {
+          if (sheetContext.mounted && Navigator.of(sheetContext).canPop()) {
+            Navigator.of(sheetContext).pop();
+          }
+        },
+        onOpenTerms: () => unawaited(openTermsOfUse()),
+        onOpenPrivacy: () => unawaited(openPrivacyPolicy()),
       );
     }
 
@@ -256,10 +537,21 @@ class MonetizationCoordinator {
       properties: {'trigger': trigger.name},
     );
 
+    final plans = buildPlanViewModels();
+    final recommended = plans.firstWhere(
+      (p) => p.isRecommended,
+      orElse: () => plans.first,
+    );
+    final ctaLabel = recommended.hasFreeTrial
+        ? 'Try Pro Free for ${recommended.freeTrialDays} Days'
+        : recommended.ctaLabel;
+
     var openFullPaywall = false;
     await ProFeatureGateSheet.show(
       context,
       paywallContext: PaywallContext.forTrigger(trigger),
+      ctaLabel: ctaLabel,
+      trialDisclosure: recommended.effectiveFootnote,
       onTryPro: () => openFullPaywall = true,
       onComparePlans: () => openFullPaywall = true,
     );
@@ -361,23 +653,78 @@ class MonetizationCoordinator {
     return result.isSuccess || isPro;
   }
 
+  /// Handles Step-4 trial start and surfaces pending/failure alerts above the
+  /// onboarding dialog so users never see silent failures.
+  Future<bool> startTrialFromOnboardingWithFeedback(
+    BuildContext context,
+    String onboardingSku,
+    OnboardingPersona persona,
+  ) async {
+    final skuId = _mapOnboardingSkuToCatalogSku(onboardingSku);
+    final result = await entitlementService.purchasePlan(skuId);
+    if (result.isSuccess || isPro) return true;
+    if (result.status == PurchaseStatus.cancelled || !context.mounted) {
+      return false;
+    }
+
+    final title = result.status == PurchaseStatus.pending
+        ? 'Purchase Pending'
+        : 'Subscription Unavailable';
+    final message = result.status == PurchaseStatus.pending
+        ? (result.errorMessage ?? _pendingApprovalCopy())
+        : (result.errorMessage ??
+              'Could not start subscription. Please try again.');
+    await _showFeedbackDialog(context, title: title, message: message);
+    return false;
+  }
+
   /// Restores purchases and shows user-friendly confirmation feedback.
-  Future<bool> restorePurchasesWithFeedback(BuildContext context) async {
-    final results = await entitlementService.restorePurchases();
-    final restored = results.any((r) => r.isSuccess) || isPro;
+  ///
+  /// Pass [presentAsDialog] `true` when invoked from inside a full-screen modal
+  /// such as [OpennoteOnboardingFlow] where a root [SnackBar] would be hidden.
+  Future<bool> restorePurchasesWithFeedback(
+    BuildContext context, {
+    bool presentAsDialog = false,
+  }) async {
+    final outcome = await restorePurchases();
+    final restored = outcome.didRestore;
     if (!context.mounted) return restored;
 
-    final firstError = results
-        .where((r) => !r.isSuccess && r.errorMessage != null)
-        .map((r) => r.errorMessage!)
-        .firstOrNull;
     final message = restored
         ? 'Opennote Pro purchases restored!'
-        : (firstError ?? 'No previous Pro purchases found.');
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+        : outcome.message;
+    if (presentAsDialog) {
+      await _showFeedbackDialog(
+        context,
+        title: restored ? 'Purchases Restored' : 'Restore Purchases',
+        message: message,
+      );
+    } else {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    }
     return restored;
+  }
+
+  Future<void> _showFeedbackDialog(
+    BuildContext context, {
+    required String title,
+    required String message,
+  }) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Records a completed note milestone and triggers [ReviewPromptSheet] if
@@ -389,6 +736,19 @@ class MonetizationCoordinator {
       await showReviewPrompt(context);
     }
   }
+
+  /// Records a completed study session (a positive comfort milestone) and
+  /// requests a review only if every guardrail passes.
+  Future<void> recordStudySessionCompleted(BuildContext context) async {
+    await reviewPromptService.recordStudySessionCompleted();
+    if (reviewPromptService.shouldPromptReview() && context.mounted) {
+      await showReviewPrompt(context);
+    }
+  }
+
+  /// Records a successfully exported note (a positive comfort milestone).
+  Future<void> recordNoteExported(BuildContext context) =>
+      recordPdfExportCompleted(context);
 
   /// Records a completed PDF export milestone and triggers [ReviewPromptSheet]
   /// when eligible.
@@ -407,6 +767,11 @@ class MonetizationCoordinator {
   }) async {
     if (!force && !reviewPromptService.shouldPromptReview()) return;
 
+    if (_isIos) {
+      await _requestIosReview(force: force);
+      return;
+    }
+
     await reviewPromptService.recordPromptShown();
     if (!context.mounted) return;
 
@@ -414,6 +779,16 @@ class MonetizationCoordinator {
       context,
       onRequestStoreReview: () {
         unawaited(reviewPromptService.recordUserRated());
+        if (!isThisATest) {
+          final storeUri = Platform.isIOS
+              ? AppInfo.appStoreUrlOrNull
+              : AppInfo.playStoreUrl;
+          if (storeUri != null) {
+            unawaited(
+              launchUrl(storeUri, mode: LaunchMode.externalApplication),
+            );
+          }
+        }
       },
       onSubmitFeedback: (message, topics) {
         if (!context.mounted) return;
@@ -424,6 +799,25 @@ class MonetizationCoordinator {
         );
       },
     );
+  }
+
+  bool get _isIos => defaultTargetPlatform == TargetPlatform.iOS;
+
+  Future<void> _requestIosReview({required bool force}) async {
+    if (!force) {
+      await reviewPromptService.requestNativeReviewIfEligible();
+      return;
+    }
+    final appStoreUrl = AppInfo.appStoreUrlOrNull;
+    if (appStoreUrl == null) {
+      await reviewPromptService.requestNativeReviewIfEligible();
+      return;
+    }
+    if (isThisATest) return;
+    final writeReview = appStoreUrl.replace(
+      queryParameters: {'action': 'write-review'},
+    );
+    await launchUrl(writeReview, mode: LaunchMode.externalApplication);
   }
 
   void _hydrateReviewStateFromStows() {
@@ -467,11 +861,19 @@ class MonetizationCoordinator {
           if (tierKey.isEmpty || tierKey == SubscriptionTier.free.storageKey) {
             return null;
           }
+          final tier = SubscriptionTier.fromStorageKey(tierKey);
           final expiresMs = stows.proExpirationEpochMs.value;
           final trialStartMs = stows.proTrialStartEpochMs.value;
           return {
             'tier': tierKey,
+            'activeSkuId': OpennoteSubscriptionCatalog.planForTier(tier)?.skuId,
             'isInTrial': trialStartMs > 0,
+            'trialStartedAt': trialStartMs > 0
+                ? DateTime.fromMillisecondsSinceEpoch(
+                    trialStartMs,
+                    isUtc: true,
+                  ).toIso8601String()
+                : null,
             'expiresAt': expiresMs > 0
                 ? DateTime.fromMillisecondsSinceEpoch(
                     expiresMs,
@@ -484,11 +886,20 @@ class MonetizationCoordinator {
           stows.proTierCached.value =
               (json['tier'] as String?) ?? SubscriptionTier.free.storageKey;
           final isTrial = json['isInTrial'] as bool? ?? false;
-          if (isTrial && stows.proTrialStartEpochMs.value == 0) {
-            stows.proTrialStartEpochMs.value = DateTime.now()
-                .toUtc()
-                .millisecondsSinceEpoch;
-          } else if (!isTrial) {
+          if (isTrial) {
+            final trialStartIso = json['trialStartedAt'] as String?;
+            final trialStart = trialStartIso == null
+                ? null
+                : DateTime.tryParse(trialStartIso)?.toUtc();
+            if (trialStart != null) {
+              stows.proTrialStartEpochMs.value =
+                  trialStart.millisecondsSinceEpoch;
+            } else if (stows.proTrialStartEpochMs.value == 0) {
+              stows.proTrialStartEpochMs.value = DateTime.now()
+                  .toUtc()
+                  .millisecondsSinceEpoch;
+            }
+          } else {
             stows.proTrialStartEpochMs.value = 0;
           }
           final expiresIso = json['expiresAt'] as String?;
@@ -522,22 +933,30 @@ class MonetizationCoordinator {
   }
 }
 
+String _pendingApprovalCopy() => defaultTargetPlatform == TargetPlatform.iOS
+    ? StoreKitCopy.pending
+    : 'Purchase is pending approval in Google Play. Pro unlocks automatically once confirmed.';
+
 class _LivePaywallSheetHost extends StatefulWidget {
   const _LivePaywallSheetHost({
     required this.entitlementService,
     required this.paywallContext,
-    required this.plans,
+    required this.plansBuilder,
     this.initialSelectedPlanId,
     required this.onDismiss,
     required this.onUnlocked,
+    required this.onOpenTerms,
+    required this.onOpenPrivacy,
   });
 
   final EntitlementService entitlementService;
   final PaywallContext paywallContext;
-  final List<PaywallPlanViewModel> plans;
+  final List<PaywallPlanViewModel> Function() plansBuilder;
   final String? initialSelectedPlanId;
   final VoidCallback onDismiss;
   final VoidCallback onUnlocked;
+  final VoidCallback onOpenTerms;
+  final VoidCallback onOpenPrivacy;
 
   @override
   State<_LivePaywallSheetHost> createState() => _LivePaywallSheetHostState();
@@ -545,28 +964,98 @@ class _LivePaywallSheetHost extends StatefulWidget {
 
 class _LivePaywallSheetHostState extends State<_LivePaywallSheetHost> {
   var _purchaseState = PaywallPurchaseState.idle;
+  var _didNotifyUnlocked = false;
   String? _errorMessage;
 
-  Future<void> _handlePurchase(PaywallPlanViewModel plan) async {
+  @override
+  void initState() {
+    super.initState();
+    widget.entitlementService.addListener(_handleEntitlementChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _LivePaywallSheetHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.entitlementService != widget.entitlementService) {
+      oldWidget.entitlementService.removeListener(_handleEntitlementChanged);
+      widget.entitlementService.addListener(_handleEntitlementChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.entitlementService.removeListener(_handleEntitlementChanged);
+    super.dispose();
+  }
+
+  void _handleEntitlementChanged() {
+    if (!mounted || _didNotifyUnlocked || !widget.entitlementService.isPro) {
+      return;
+    }
+    if (_purchaseState == PaywallPurchaseState.purchasing ||
+        _purchaseState == PaywallPurchaseState.restoring) {
+      return;
+    }
+    _markUnlocked();
+  }
+
+  void _markUnlocked() {
+    if (_didNotifyUnlocked) return;
+    _didNotifyUnlocked = true;
+    setState(() {
+      _purchaseState = PaywallPurchaseState.success;
+      _errorMessage = null;
+    });
+    widget.onUnlocked();
+  }
+
+  Future<void> _runPurchase(
+    String skuId, {
+    required String pendingFallback,
+    required String errorFallback,
+  }) async {
     setState(() {
       _purchaseState = PaywallPurchaseState.purchasing;
       _errorMessage = null;
     });
 
-    final result = await widget.entitlementService.purchasePlan(plan.id);
+    final result = await widget.entitlementService.purchasePlan(
+      OpennoteSubscriptionCatalog.canonicalizeSkuId(skuId),
+    );
     if (!mounted) return;
 
     if (result.isSuccess || widget.entitlementService.isPro) {
-      setState(() => _purchaseState = PaywallPurchaseState.success);
-      widget.onUnlocked();
+      _markUnlocked();
+      return;
+    }
+
+    if (result.status == PurchaseStatus.cancelled) {
+      setState(() {
+        _purchaseState = PaywallPurchaseState.idle;
+        _errorMessage = null;
+      });
+      return;
+    }
+
+    if (result.status == PurchaseStatus.pending) {
+      setState(() {
+        _purchaseState = PaywallPurchaseState.idle;
+        _errorMessage = result.errorMessage ?? pendingFallback;
+      });
       return;
     }
 
     setState(() {
       _purchaseState = PaywallPurchaseState.error;
-      _errorMessage = result.errorMessage ?? 'Purchase could not be completed.';
+      _errorMessage = result.errorMessage ?? errorFallback;
     });
   }
+
+  Future<void> _handlePurchase(PaywallPlanViewModel plan) => _runPurchase(
+    plan.id,
+    pendingFallback: _pendingApprovalCopy(),
+    errorFallback: 'Purchase could not be completed.',
+  );
 
   Future<void> _handleRestore() async {
     setState(() {
@@ -580,8 +1069,7 @@ class _LivePaywallSheetHostState extends State<_LivePaywallSheetHost> {
     final restored =
         results.any((r) => r.isSuccess) || widget.entitlementService.isPro;
     if (restored) {
-      setState(() => _purchaseState = PaywallPurchaseState.success);
-      widget.onUnlocked();
+      _markUnlocked();
       return;
     }
 
@@ -596,48 +1084,35 @@ class _LivePaywallSheetHostState extends State<_LivePaywallSheetHost> {
     });
   }
 
-  Future<void> _handleStudentDiscount() async {
-    setState(() {
-      _purchaseState = PaywallPurchaseState.purchasing;
-      _errorMessage = null;
-    });
-
-    final result = await widget.entitlementService.purchasePlan(
-      OpennoteSubscriptionCatalog.studentAnnualSkuId,
-    );
-    if (!mounted) return;
-
-    if (result.isSuccess || widget.entitlementService.isPro) {
-      setState(() => _purchaseState = PaywallPurchaseState.success);
-      widget.onUnlocked();
-      return;
-    }
-
-    setState(() {
-      _purchaseState = PaywallPurchaseState.error;
-      _errorMessage =
-          result.errorMessage ?? 'Student plan could not be activated.';
-    });
-  }
+  Future<void> _handleStudentDiscount() => _runPurchase(
+    OpennoteSubscriptionCatalog.studentAnnualSkuId,
+    pendingFallback: _pendingApprovalCopy(),
+    errorFallback: 'Student plan could not be activated.',
+  );
 
   @override
   Widget build(BuildContext context) {
-    return OpennotePaywallSheet(
-      paywallContext: widget.paywallContext,
-      plans: widget.plans,
-      initialSelectedPlanId: widget.initialSelectedPlanId,
-      purchaseState: _purchaseState,
-      errorMessage: _errorMessage,
-      onSelectPlan: (plan) {
-        widget.entitlementService.analytics.log(
-          ConversionEventType.planSelected,
-          properties: {'skuId': plan.id},
-        );
-      },
-      onPurchase: _handlePurchase,
-      onRestore: _handleRestore,
-      onDismiss: widget.onDismiss,
-      onStudentDiscount: _handleStudentDiscount,
+    return ListenableBuilder(
+      listenable: widget.entitlementService,
+      builder: (context, _) => OpennotePaywallSheet(
+        paywallContext: widget.paywallContext,
+        plans: widget.plansBuilder(),
+        initialSelectedPlanId: widget.initialSelectedPlanId,
+        purchaseState: _purchaseState,
+        errorMessage: _errorMessage,
+        onSelectPlan: (plan) {
+          widget.entitlementService.analytics.log(
+            ConversionEventType.planSelected,
+            properties: {'skuId': plan.id},
+          );
+        },
+        onPurchase: _handlePurchase,
+        onRestore: _handleRestore,
+        onDismiss: widget.onDismiss,
+        onOpenTerms: widget.onOpenTerms,
+        onOpenPrivacy: widget.onOpenPrivacy,
+        onStudentDiscount: _handleStudentDiscount,
+      ),
     );
   }
 }

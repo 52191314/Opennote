@@ -4,6 +4,7 @@
 /// 🤖 Modified with Claude Code (Claude Sonnet 5.5)
 /// 🤖 Modified with Grok 4.7
 /// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Claude Opus / Google Antigravity
 library;
 
 import 'dart:async';
@@ -24,6 +25,7 @@ import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 import 'package:saber/components/canvas/_asset_cache.dart';
 import 'package:saber/components/canvas/_canvas_painter.dart';
+import 'package:saber/components/canvas/_pencil_hover_cursor_painter.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/_tape_stroke.dart';
 import 'package:saber/components/canvas/canvas_gesture_detector.dart';
@@ -33,6 +35,7 @@ import 'package:saber/components/canvas/lasso_screenshot_dialog.dart';
 import 'package:saber/components/canvas/save_indicator.dart';
 import 'package:saber/components/canvas/shape_library_dialog.dart';
 import 'package:saber/components/canvas/zoom_window_view.dart';
+import 'package:saber/components/design_system/opennote_tokens.dart';
 import 'package:saber/components/editor/page_grid_overview.dart';
 import 'package:saber/components/editor/template_picker_dialog.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
@@ -59,6 +62,8 @@ import 'package:saber/data/editor/zoom_window.dart';
 import 'package:saber/data/extensions/matrix4_extensions.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/file_manager/note_paths.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
+import 'package:saber/data/input/apple_pencil_service.dart';
 import 'package:saber/data/monetization/monetization_coordinator.dart';
 import 'package:saber/data/nextcloud/saber_syncer.dart';
 import 'package:saber/data/prefs.dart';
@@ -225,6 +230,9 @@ class EditorState extends State<Editor>
         image.cropMode = false;
       }
     }
+    if (!identical(_currentTool, tool)) {
+      _previousTool = _currentTool;
+    }
     _currentTool = tool;
     if (tool is! Eraser) _lastNonEraserTool = tool;
     stows.lastTool.value = tool.toolId;
@@ -246,6 +254,25 @@ class EditorState extends State<Editor>
 
   /// The last non-Eraser [currentTool] value.
   late Tool _lastNonEraserTool = Pen.currentPen;
+
+  /// The most recently used tool before [currentTool], used by Apple Pencil
+  /// Double-Tap ("Switch to Last Tool") while preserving singleton identity.
+  Tool? _previousTool;
+
+  /// Live Apple Pencil Hover cursor state (updated at 120Hz without full rebuilds).
+  final _pencilHoverNotifier = ValueNotifier<PencilHoverState?>(null);
+
+  /// Subscription to native Apple Pencil Double-Tap and Squeeze events.
+  StreamSubscription<ApplePencilEvent>? _applePencilSubscription;
+
+  /// Whether a hardware stylus has interacted with this editor instance.
+  var _stylusDetectedInEditorSession = false;
+
+  /// Whether the Apple Pencil Pro squeeze quick palette overlay is visible.
+  var _squeezePaletteOpen = false;
+
+  /// Anchor position (in editor coordinates) for the Apple Pencil quick palette.
+  Offset? _squeezePaletteAnchor;
 
   /// If the stylus button is pressed, or was pressed, during the current draw gesture.
   ///
@@ -308,6 +335,7 @@ class EditorState extends State<Editor>
   void initState() {
     DynamicMaterialApp.addFullscreenListener(_setState);
     WidgetsBinding.instance.addObserver(this);
+    _attachApplePencil();
 
     _initAsync();
     _assignKeybindings();
@@ -352,7 +380,8 @@ class EditorState extends State<Editor>
   );
 
   @override
-  Widget build(BuildContext context) => _buildEditor(context);
+  Widget build(BuildContext context) =>
+      _wrapWithApplePencilLayer(context, _buildEditor(context));
 
   @override
   void dispose() {
@@ -360,6 +389,9 @@ class EditorState extends State<Editor>
 
     DynamicMaterialApp.removeFullscreenListener(_setState);
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_applePencilSubscription?.cancel());
+    _applePencilSubscription = null;
+    _detachApplePencil();
 
     _delayedSaveTimer?.cancel();
     _watchServerTimer?.cancel();
@@ -368,6 +400,7 @@ class EditorState extends State<Editor>
     _removeKeybindings();
     _zoomWindow.dispose();
     _activeStrokeNotifier.dispose();
+    _pencilHoverNotifier.dispose();
 
     // manually save pen properties since the listeners don't fire if a property is changed
     stows.lastFountainPenOptions.notifyListeners();

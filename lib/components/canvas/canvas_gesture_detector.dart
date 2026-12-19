@@ -23,6 +23,7 @@ import 'package:saber/data/prefs.dart';
 import 'package:saber/data/shortcuts/mobile_keybinder.dart';
 import 'package:saber/data/tools/palm_rejection.dart';
 import 'package:saber/pages/editor/editor.dart';
+import 'package:sbn/tool_id.dart';
 import 'package:vector_math/vector_math_64.dart';
 
 export 'gesture_detector/canvas_transform_cache.dart';
@@ -66,6 +67,9 @@ class CanvasGestureDetector extends StatefulWidget {
     this.onLayersChanged,
     this.isInfiniteCanvas = false,
     this.onFitContent,
+    this.isDrafting,
+    this.isHandScrollMode,
+    this.readOnly,
     TransformationController? transformationController,
   }) : _ownsTransformationController = transformationController == null,
        _transformationController =
@@ -114,6 +118,9 @@ class CanvasGestureDetector extends StatefulWidget {
   final VoidCallback? onLayersChanged;
   final bool isInfiniteCanvas;
   final VoidCallback? onFitContent;
+  final bool? isDrafting;
+  final bool? isHandScrollMode;
+  final bool? readOnly;
 
   final bool _ownsTransformationController;
   late final TransformationController _transformationController;
@@ -129,6 +136,13 @@ class CanvasGestureDetector extends StatefulWidget {
   /// Returns the interactive minimum zoom scale for [isInfiniteCanvas].
   static double minScaleFor({required bool isInfiniteCanvas}) =>
       CanvasZoomPhysics.minScaleFor(isInfiniteCanvas: isInfiniteCanvas);
+
+  /// Returns whether [toolId] is a drafting tool that keeps the HUD rail active.
+  static bool isDraftingToolId(ToolId toolId) =>
+      toolId == ToolId.ruler ||
+      toolId == ToolId.arrow ||
+      toolId == ToolId.dimension ||
+      toolId == ToolId.shapePen;
 
   /// Returns the vertical offset of the top of [pageIndex] in the paged column.
   static double getTopOfPage({
@@ -173,8 +187,13 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
 
   /// If zooming is locked, this is the zoom level; otherwise `null`.
   late double? zoomLockedValue = stows.lastZoomLock.value
-      ? widget._transformationController.value.maxScale2D
+      ? _safeCurrentScale()
       : null;
+
+  double _safeCurrentScale() {
+    final scale = widget._transformationController.value.maxScale2D;
+    return scale.isFinite && scale > 0 ? scale : 1.0;
+  }
 
   /// Whether single-finger panning is locked. Two-finger panning stays enabled.
   late bool singleFingerPanLock = stows.lastSingleFingerPanLock.value;
@@ -255,7 +274,10 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
                 _buildInteractiveViewer(containerBounds),
           ),
         ),
-        if (showProtractor) const ProtractorOverlay(),
+        if (showProtractor)
+          ProtractorOverlay(
+            onClose: () => setState(() => showProtractor = false),
+          ),
         _buildHudOverlay(),
         if (widget.activePage != null) _buildFloatingLayersOverlay(),
       ],

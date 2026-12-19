@@ -1,7 +1,13 @@
+/// 🤖 Modified with Claude Opus 4.6; Google Antigravity
+library;
+
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/data/nextcloud/saber_syncer.dart';
 import 'package:saber/data/prefs.dart';
 
@@ -25,6 +31,7 @@ class SyncingButton extends HookWidget {
 
   void onPressed() {
     assert(stows.loggedIn);
+    unawaited(AppleHaptics.light());
 
     // Don't refresh if we're already refreshing.
     if (syncer.downloader.isRefreshing) return;
@@ -54,39 +61,46 @@ class SyncingButton extends HookWidget {
 
     final percentage = getPercentage();
 
+    final isActive = stows.loggedIn || debugForceButtonActive;
+
     return IconButton(
       onPressed: stows.loggedIn
           ? onPressed
           : (debugForceButtonActive ? () {} : null),
+      tooltip: 'Sync',
       padding: const .all(4),
       constraints: const BoxConstraints(
         minWidth: kMinInteractiveDimension,
         minHeight: kMinInteractiveDimension,
       ),
-      icon: Stack(
-        alignment: .center,
-        children: [
-          Positioned.fill(
-            child: AnimatedOpacity(
-              opacity: (stows.loggedIn && (percentage ?? 0) < 1) ? 1 : 0,
-              duration: const Duration(milliseconds: 200),
-              child: _AnimatedCircularProgressIndicator(
+      icon: AnimatedOpacity(
+        opacity: isActive ? 1.0 : 0.48,
+        duration: const Duration(milliseconds: 200),
+        child: Stack(
+          alignment: .center,
+          children: [
+            Positioned.fill(
+              child: AnimatedOpacity(
+                opacity: (stows.loggedIn && (percentage ?? 0) < 1) ? 1 : 0,
                 duration: const Duration(milliseconds: 200),
-                percentage: percentage,
+                child: _AnimatedCircularProgressIndicator(
+                  duration: const Duration(milliseconds: 200),
+                  percentage: percentage,
+                ),
               ),
             ),
-          ),
-          const Padding(
-            padding: .all(4),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: AdaptiveIcon(
-                icon: Icons.sync,
-                cupertinoIcon: CupertinoIcons.arrow_2_circlepath,
+            const Padding(
+              padding: .all(4),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: AdaptiveIcon(
+                  icon: Icons.sync,
+                  cupertinoIcon: CupertinoIcons.arrow_2_circlepath,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -1,10 +1,15 @@
 /// 🤖 Generated wholely or partially with Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:saber/components/design_system/opennote_tokens.dart';
 import 'package:saber/components/theming/adaptive_toggle_buttons.dart';
+import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/components/theming/uni_icon.dart';
+import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/pages/home/settings.dart';
 import 'package:stow/stow.dart';
 
@@ -65,12 +70,16 @@ class _SettingsDropdownState<T> extends State<SettingsDropdown<T>> {
       widget.pref.value = widget.options.first.value;
     }
 
+    final colorScheme = ColorScheme.of(context);
+    final cupertino = Theme.of(context).platform.isCupertino;
     var icon = widget.icon;
     icon ??= widget.iconBuilder?.call(widget.pref.value);
     icon ??= Icons.settings;
+    final hasSubtitle = widget.subtitle != null && widget.subtitle!.isNotEmpty;
 
     return MergeSemantics(
       child: ListTile(
+        minTileHeight: 48,
         onLongPress: () {
           SettingsPage.showResetDialog(
             context: context,
@@ -78,27 +87,37 @@ class _SettingsDropdownState<T> extends State<SettingsDropdown<T>> {
             prefTitle: widget.title,
           );
         },
-        contentPadding: const .symmetric(vertical: 4, horizontal: 16),
+        contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
         leading: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 100),
+          duration: const Duration(milliseconds: 120),
           child: UniIcon(icon, key: ValueKey(icon)),
         ),
         title: Text(
           widget.title,
           style: TextStyle(
-            fontSize: 18,
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: colorScheme.onSurface,
             fontStyle: widget.pref.value != widget.pref.defaultValue
                 ? FontStyle.italic
                 : null,
           ),
         ),
-        subtitle: Text(
-          widget.subtitle ?? '',
-          style: const TextStyle(fontSize: 13),
-        ),
+        subtitle: hasSubtitle
+            ? Text(
+                widget.subtitle!,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              )
+            : null,
         trailing: PopupMenuButton<T>(
           initialValue: widget.pref.value,
-          onSelected: (value) => widget.pref.value = value,
+          onSelected: (value) {
+            AppleHaptics.selection();
+            widget.pref.value = value;
+          },
           itemBuilder: (context) => [
             for (final option in widget.options)
               PopupMenuItem(
@@ -108,17 +127,21 @@ class _SettingsDropdownState<T> extends State<SettingsDropdown<T>> {
                     maxWidth: MediaQuery.sizeOf(context).width * 0.45,
                   ),
                   child: Padding(
-                    padding: const .symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: option.widget,
                   ),
                 ),
               ),
           ],
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(
-              borderRadius: const .all(.circular(8)),
-              border: Border.all(color: ColorScheme.of(context).outlineVariant),
+              color: OpennoteTokens.subtleSurface(colorScheme.brightness),
+              borderRadius: BorderRadius.circular(OpennoteTokens.radiusSm),
+              border: Border.all(
+                color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+                width: 0.5,
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -127,7 +150,13 @@ class _SettingsDropdownState<T> extends State<SettingsDropdown<T>> {
                     .firstWhere((option) => option.value == widget.pref.value)
                     .widget,
                 const SizedBox(width: 4),
-                const Icon(Icons.arrow_drop_down, size: 18),
+                Icon(
+                  cupertino
+                      ? CupertinoIcons.chevron_up_chevron_down
+                      : Icons.arrow_drop_down,
+                  size: cupertino ? 15 : 18,
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ],
             ),
           ),

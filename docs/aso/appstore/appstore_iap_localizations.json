@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0.0",
+  "note": "App Store Connect in-app purchase / subscription localizations. Display Name <= 30 chars, Description <= 45 chars. Subscription group display name stays 'Opennote Pro' in every locale (brand name).",
+  "group": {"id": "com.opennote.pro.group", "appStoreConnectGroupName": "Opennote Pro", "appStoreConnectGroupId": "21584001"},
+  "products": {
+    "com.opennote.pro.annual": "annual",
+    "com.opennote.pro.monthly": "monthly",
+    "com.opennote.pro.student.annual": "studentAnnual",
+    "com.opennote.pro.lifetime": "lifetime"
+  },
+  "locales": {
+    "en-US": {"annual": "Opennote Pro Annual", "monthly": "Opennote Pro Monthly", "studentAnnual": "Opennote Pro Student Annual", "lifetime": "Opennote Pro Lifetime", "description": "Unlock every Opennote Pro tool."},
+    "ja": {"annual": "Opennote Pro 年間", "monthly": "Opennote Pro 月額", "studentAnnual": "Opennote Pro 学生年間", "lifetime": "Opennote Pro 買い切り", "description": "Opennote Proの全機能を解放します。"},
+    "zh-Hans": {"annual": "Opennote Pro 年度订阅", "monthly": "Opennote Pro 月度订阅", "studentAnnual": "Opennote Pro 学生年度订阅", "lifetime": "Opennote Pro 终身版", "description": "解锁Opennote Pro的全部功能。"},
+    "zh-Hant": {"annual": "Opennote Pro 年度訂閱", "monthly": "Opennote Pro 月度訂閱", "studentAnnual": "Opennote Pro 學生年度訂閱", "lifetime": "Opennote Pro 終身版", "description": "解鎖Opennote Pro的全部功能。"},
+    "de": {"annual": "Opennote Pro Jahresabo", "monthly": "Opennote Pro Monatsabo", "studentAnnual": "Opennote Pro Studenten-Jahr", "lifetime": "Opennote Pro Lifetime", "description": "Alle Opennote-Pro-Werkzeuge freischalten."},
+    "fr": {"annual": "Opennote Pro annuel", "monthly": "Opennote Pro mensuel", "studentAnnual": "Opennote Pro étudiant annuel", "lifetime": "Opennote Pro à vie", "description": "Débloquez tous les outils Opennote Pro."},
+    "es-ES": {"annual": "Opennote Pro anual", "monthly": "Opennote Pro mensual", "studentAnnual": "Opennote Pro anual estudiantes", "lifetime": "Opennote Pro de por vida", "description": "Desbloquea todas las funciones Pro."},
+    "ko": {"annual": "Opennote Pro 연간", "monthly": "Opennote Pro 월간", "studentAnnual": "Opennote Pro 학생 연간", "lifetime": "Opennote Pro 평생", "description": "Opennote Pro의 모든 기능을 이용하세요."},
+    "vi": {"annual": "Opennote Pro theo năm", "monthly": "Opennote Pro theo tháng", "studentAnnual": "Opennote Pro sinh viên/năm", "lifetime": "Opennote Pro trọn đời", "description": "Mở khóa mọi công cụ Opennote Pro."},
+    "ar": {"annual": "Opennote Pro السنوي", "monthly": "Opennote Pro الشهري", "studentAnnual": "Opennote Pro للطلاب سنويًا", "lifetime": "Opennote Pro مدى الحياة", "description": "افتح كل أدوات Opennote Pro."}
+  }
+}

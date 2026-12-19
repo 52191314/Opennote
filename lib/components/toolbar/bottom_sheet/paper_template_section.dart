@@ -261,8 +261,15 @@ class _PaperTemplateSectionState extends State<PaperTemplateSection> {
                   selected: {widget.coreInfo.isInfiniteCanvas},
                   onSelectionChanged: !widget.coreInfo.readOnly
                       ? (newSelection) {
+                          final wantInfinite = newSelection.first;
+                          if (wantInfinite &&
+                              !widget.isPro &&
+                              widget.onProFeatureRequested != null) {
+                            widget.onProFeatureRequested!('infinite_canvas');
+                            return;
+                          }
                           setState(() {
-                            widget.setInfiniteCanvas(newSelection.first);
+                            widget.setInfiniteCanvas(wantInfinite);
                           });
                         }
                       : null,
