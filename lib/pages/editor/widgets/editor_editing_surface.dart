@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
 
 import 'package:flutter/material.dart';
@@ -32,6 +33,7 @@ class EditorEditingSurface extends StatelessWidget {
     required this.onDismissZoomWindow,
     required this.onZoomStrokeStarted,
     required this.onZoomStrokeCommitted,
+    this.lassoCalloutOverlay,
   });
 
   /// The primary canvas gesture detector widget.
@@ -73,11 +75,15 @@ class EditorEditingSurface extends StatelessWidget {
   /// Called when a stroke finishes inside the zoom window.
   final VoidCallback onZoomStrokeCommitted;
 
+  /// Optional screen-space floating lasso callout overlay.
+  final Widget? lassoCalloutOverlay;
+
   @override
   Widget build(BuildContext context) {
     return Stack(
       children: [
         canvas,
+        ?lassoCalloutOverlay,
         if (!opennoteUiMode && Pen.isWritingPen(currentTool))
           Positioned.fill(
             child: WritingPenMenu(tool: currentTool, onChanged: onRefreshUi),

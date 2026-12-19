@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Claude Code (Claude Opus 5.5); Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
 
 import 'package:flutter/material.dart';
@@ -37,6 +38,7 @@ class EditorToolbarActions {
     this.sendToBack,
     this.smoothen,
     this.addToElements,
+    this.takeScreenshot,
     this.reduceSelectionSize,
     this.enlargeSelectionSize,
     this.openElementsSheet,
@@ -118,6 +120,9 @@ class EditorToolbarActions {
 
   /// Saves the selection as a reusable element.
   final VoidCallback? addToElements;
+
+  /// Captures a screenshot of the current selection.
+  final VoidCallback? takeScreenshot;
 
   /// Opens the sheet of saved elements.
   final VoidCallback? openElementsSheet;

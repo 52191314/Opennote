@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Claude Code (Claude Opus 5.5); Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
 
 import 'dart:ui';
@@ -35,6 +36,12 @@ class SelectGesture implements ToolGesture {
 
   /// A lasso smaller than this in both directions counts as a tap.
   static const tapSlop = 20.0;
+
+  double get _invScale {
+    final scale = _host.currentScale;
+    if (!scale.isFinite || scale <= 0) return 1.0;
+    return 1.0 / scale.clamp(0.02, 20.0);
+  }
 
   DateTime? _lastTapTime;
   Offset? _lastTapPosition;
@@ -98,7 +105,7 @@ class SelectGesture implements ToolGesture {
     final select = Select.currentSelect;
     final isReshaping = _isRotating || _resize != null;
     if (pointer.moved == Offset.zero && !isReshaping) {
-      if (_isTap(select)) return _tapSelect(pointer);
+      if (_isTap(select, _invScale)) return _tapSelect(pointer);
       if (select.doneSelecting) return true;
     }
     if (isReshaping) {
@@ -129,18 +136,19 @@ class SelectGesture implements ToolGesture {
     final lastPosition = _lastTapPosition;
     if (lastTime == null || lastPosition == null) return false;
     return DateTime.now().difference(lastTime) < doubleTapTimeout &&
-        (position - lastPosition).distance < doubleTapSlop;
+        (position - lastPosition).distance < doubleTapSlop * _invScale;
   }
 
   /// Returns whether the touch landed on the delete button or on a handle.
   bool _grabHandle(GesturePointer pointer) {
     final page = pointer.page;
     final position = pointer.position;
+    final invScale = _invScale;
     if (page.selectionDeleteButtonRect?.contains(position) ?? false) {
       _host.deleteSelection(page);
       return true;
     }
-    final vertex = _vertexHandleAt(page, position);
+    final vertex = _vertexHandleAt(page, position, invScale);
     if (vertex != null) {
       _draggedVertex = vertex;
       return true;
@@ -148,7 +156,7 @@ class SelectGesture implements ToolGesture {
     final resizeHandle = _handleNear(
       page.selectionResizeHandles,
       position,
-      resizeHandleHitRadius,
+      resizeHandleHitRadius * invScale,
     );
     if (resizeHandle != null) {
       _resize = SelectionResize(
@@ -159,18 +167,24 @@ class SelectGesture implements ToolGesture {
     }
     final rotationHandle = page.selectionRotationHandleCenter;
     if (rotationHandle == null) return false;
-    if ((position - rotationHandle).distance >= handleHitRadius) return false;
+    if ((position - rotationHandle).distance >= handleHitRadius * invScale) {
+      return false;
+    }
     _isRotating = true;
     _previousAngle = 0;
     return true;
   }
 
-  int? _vertexHandleAt(EditorPage page, Offset position) {
+  int? _vertexHandleAt(EditorPage page, Offset position, double invScale) {
     final strokes = Select.currentSelect.selectResult.strokes;
     if (strokes.length != 1) return null;
     final stroke = strokes.first;
     if (stroke is! ArrowStroke && stroke is! DimensionStroke) return null;
-    return _handleNear(page.selectionVertexHandles, position, handleHitRadius);
+    return _handleNear(
+      page.selectionVertexHandles,
+      position,
+      handleHitRadius * invScale,
+    );
   }
 
   static int? _handleNear(
@@ -326,17 +340,21 @@ class SelectGesture implements ToolGesture {
 
   bool _endVertexDrag(GesturePointer pointer) {
     _draggedVertex = null;
-    pointer.page.placeSelectionHandles(Select.currentSelect.selectResult);
+    pointer.page.placeSelectionHandles(
+      Select.currentSelect.selectResult,
+      scale: _host.currentScale,
+    );
     _recordTransform(pointer.pageIndex);
     return true;
   }
 
   /// Whether the pointer lifted without having drawn a lasso.
-  static bool _isTap(Select select) {
+  static bool _isTap(Select select, double invScale) {
     if (select.doneSelecting) return false;
     final bounds = select.selectResult.path.getBounds();
+    final threshold = tapSlop * invScale;
     return bounds.isEmpty ||
-        (bounds.width < tapSlop && bounds.height < tapSlop);
+        (bounds.width < threshold && bounds.height < threshold);
   }
 
   bool _tapSelect(GesturePointer pointer) {
@@ -349,7 +367,7 @@ class SelectGesture implements ToolGesture {
       pointer.pageIndex,
       textRect: _textRect(page),
     );
-    page.showSelectionHandles(select);
+    page.showSelectionHandles(select, scale: _host.currentScale);
     _lastTapTime = DateTime.now();
     _lastTapPosition = pointer.position;
     return false;
@@ -359,7 +377,7 @@ class SelectGesture implements ToolGesture {
     final page = pointer.page;
     final select = Select.currentSelect;
     select.onDragEnd(page.strokes, page.images, textRect: _textRect(page));
-    page.showSelectionHandles(select);
+    page.showSelectionHandles(select, scale: _host.currentScale);
     return false;
   }
 

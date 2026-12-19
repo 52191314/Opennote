@@ -2,11 +2,13 @@
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 /// 🤖 Modified with Grok 4.7
 /// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
 
 import 'dart:math';
 
 import 'package:defer_pointer/defer_pointer.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:one_dollar_unistroke_recognizer/one_dollar_unistroke_recognizer.dart';
@@ -19,6 +21,7 @@ import 'package:saber/components/canvas/lasso_callout_menu.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/data/tools/pen.dart';
 import 'package:saber/data/tools/select.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:sbn/canvas_background_pattern.dart';
@@ -61,6 +64,9 @@ class InnerCanvas extends StatefulWidget {
     required this.currentToolIsSelect,
     required this.currentScale,
     this.viewportRect,
+    this.showLassoCallout = true,
+    this.transformationListenable,
+    this.pageFitRatio = 1.0,
   });
 
   final int pageIndex;
@@ -106,6 +112,20 @@ class InnerCanvas extends StatefulWidget {
   final double currentScale;
   final Rect? viewportRect;
 
+  /// Whether to render [LassoCalloutMenu] inside this canvas subtree.
+  ///
+  /// The editor sets this to `false` when rendering the screen-space
+  /// `LassoCalloutOverlay` above the interactive canvas viewport.
+  final bool showLassoCallout;
+
+  /// Live viewport transformation matrix used by [SelectionOverlayPainter]
+  /// to counter-scale lasso contours and transform handles on every zoom frame.
+  final ValueListenable<Matrix4>? transformationListenable;
+
+  /// Horizontal fitting ratio applied by [FittedBox] on paged canvases (`1.0`
+  /// on infinite canvases).
+  final double pageFitRatio;
+
   static const defaultBackgroundColor = Color(0xFFFCFCFC);
 
   @override
@@ -121,19 +141,51 @@ class _InnerCanvasState extends State<InnerCanvas> {
 
   (bool, Color, int, bool, bool, bool, double)? _cachedQuillConfigKey;
   QuillEditorConfig? _cachedQuillConfig;
+  Listenable? _selectionRepaintListenable;
 
   @override
   void initState() {
     super.initState();
+    _syncPageSnapMetadata();
+    _syncSelectionRepaintListenable();
     widget.redrawPageListenable?.addListener(_onPageChanged);
   }
 
   @override
   void didUpdateWidget(InnerCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _syncPageSnapMetadata();
+    if (oldWidget.redrawPageListenable != widget.redrawPageListenable ||
+        oldWidget.transformationListenable != widget.transformationListenable) {
+      _syncSelectionRepaintListenable();
+    }
     if (oldWidget.redrawPageListenable == widget.redrawPageListenable) return;
     oldWidget.redrawPageListenable?.removeListener(_onPageChanged);
     widget.redrawPageListenable?.addListener(_onPageChanged);
+  }
+
+  void _syncSelectionRepaintListenable() {
+    final listenables = <Listenable>[
+      if (widget.redrawPageListenable != null) widget.redrawPageListenable!,
+      if (widget.transformationListenable != null)
+        widget.transformationListenable!,
+    ];
+    _selectionRepaintListenable = listenables.isEmpty
+        ? null
+        : Listenable.merge(listenables);
+  }
+
+  /// Keeps [EditorPageSnapExtension] synchronized with the page's effective
+  /// background pattern and line height so grid/isometric snapping matches
+  /// the visible canvas grid.
+  void _syncPageSnapMetadata() {
+    final pages = widget.coreInfo.pages;
+    if (widget.pageIndex < 0 || widget.pageIndex >= pages.length) return;
+    final page = pages[widget.pageIndex];
+    page.backgroundPattern = page.backgroundImage != null
+        ? CanvasBackgroundPattern.none
+        : page.paperPatternOr(widget.coreInfo.backgroundPattern);
+    page.lineHeight = page.paperLineHeightOr(widget.coreInfo.lineHeight);
   }
 
   @override
@@ -166,9 +218,11 @@ class _InnerCanvasState extends State<InnerCanvas> {
     return (
       page.textPlacement,
       page.backgroundImage,
+      page.paperPattern,
+      page.paperLineHeight,
       Object.hashAll(page.images),
       selection?.isNotEmpty,
-      selection?.path.getBounds(),
+      widget.showLassoCallout ? selection?.path.getBounds() : null,
       selection == null ? null : Object.hashAll(selection.images),
     );
   }
@@ -259,6 +313,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
   }
 
   bool get _shouldShowLassoCallout =>
+      widget.showLassoCallout &&
       widget.currentToolIsSelect &&
       widget.isDoneSelecting &&
       widget.currentSelection != null &&
@@ -268,15 +323,27 @@ class _InnerCanvasState extends State<InnerCanvas> {
 
   Widget _buildLassoCalloutMenu() {
     final bounds = widget.currentSelection!.path.getBounds();
+    final effectiveScale =
+        ((widget.currentScale.isFinite && widget.currentScale > 0)
+            ? widget.currentScale
+            : 1.0) *
+        ((widget.pageFitRatio.isFinite && widget.pageFitRatio > 0)
+            ? widget.pageFitRatio
+            : 1.0);
+    final invScale = LassoCalloutMenu.counterScaleFor(effectiveScale);
     final double left;
     if (widget.coreInfo.isInfiniteCanvas) {
-      left = bounds.center.dx - 190.0;
+      left = bounds.center.dx - 190.0 * invScale;
     } else {
-      left = (bounds.center.dx - 190.0)
-          .clamp(12.0, max(12.0, widget.width - 390.0))
+      left = (bounds.center.dx - 190.0 * invScale)
+          .clamp(12.0, max(12.0, widget.width - 390.0 * invScale))
           .toDouble();
     }
-    final top = bounds.top - 58 > 10 ? bounds.top - 58 : bounds.bottom + 14;
+    final aboveGap = 58.0 * invScale;
+    final belowGap = 14.0 * invScale;
+    final top = bounds.top - aboveGap > 10.0
+        ? bounds.top - aboveGap
+        : bounds.bottom + belowGap;
 
     return Positioned(
       left: left,
@@ -300,7 +367,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
           cropPossible: widget.cropPossible,
           cropActive: widget.cropActive,
           onToggleCrop: widget.onToggleCrop,
-          currentScale: widget.currentScale,
+          currentScale: effectiveScale,
         ),
       ),
     );
@@ -331,6 +398,8 @@ class _InnerCanvasState extends State<InnerCanvas> {
     final pagePattern = page.backgroundImage != null
         ? CanvasBackgroundPattern.none
         : page.paperPatternOr(widget.coreInfo.backgroundPattern);
+    page.backgroundPattern = pagePattern;
+    page.lineHeight = lineHeight;
 
     final isInfinite = widget.coreInfo.isInfiniteCanvas;
     final contentClipBehavior = isInfinite ? Clip.none : Clip.hardEdge;
@@ -347,7 +416,11 @@ class _InnerCanvasState extends State<InnerCanvas> {
       focusNode: _quillFocusNode(page),
     );
 
-    return RepaintBoundary(
+    final useLiveSelectionOverlay =
+        widget.currentSelection != null &&
+        widget.transformationListenable != null;
+
+    final pageBoundary = RepaintBoundary(
       child: CustomPaint(
         foregroundPainter: CanvasPainter(
           repaint: widget.redrawPageListenable,
@@ -365,10 +438,12 @@ class _InnerCanvasState extends State<InnerCanvas> {
           defaultTextStyle: theme.textTheme.bodyMedium!,
           isInfiniteCanvas: isInfinite,
           viewportRect: widget.viewportRect,
+          paintSelection: !useLiveSelectionOverlay,
         ),
         isComplex: true,
         willChange:
-            widget.currentStroke != null || widget.currentSelection != null,
+            widget.currentStroke != null ||
+            (!useLiveSelectionOverlay && widget.currentSelection != null),
         child: SizedBox(
           width: widget.width,
           height: widget.height,
@@ -439,6 +514,23 @@ class _InnerCanvasState extends State<InnerCanvas> {
           ),
         ),
       ),
+    );
+
+    if (!useLiveSelectionOverlay) return pageBoundary;
+
+    return CustomPaint(
+      foregroundPainter: SelectionOverlayPainter(
+        repaint: _selectionRepaintListenable,
+        currentSelection: widget.currentSelection,
+        isDoneSelecting: widget.isDoneSelecting,
+        primaryColor: colorScheme.primary,
+        page: page,
+        currentScale: widget.currentScale,
+        transformationListenable: widget.transformationListenable,
+        pageFitRatio: widget.pageFitRatio,
+      ),
+      willChange: true,
+      child: pageBoundary,
     );
   }
 }

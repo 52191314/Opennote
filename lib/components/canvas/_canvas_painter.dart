@@ -1,11 +1,13 @@
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 /// 🤖 Modified with Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
 
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:one_dollar_unistroke_recognizer/one_dollar_unistroke_recognizer.dart';
 import 'package:path_drawing/path_drawing.dart';
@@ -20,6 +22,7 @@ import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/_tape_stroke.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/color_extensions.dart';
+import 'package:saber/data/extensions/matrix4_extensions.dart';
 import 'package:saber/data/tools/highlighter.dart';
 import 'package:saber/data/tools/laser_pointer.dart';
 import 'package:saber/data/tools/select.dart';
@@ -48,6 +51,7 @@ class CanvasPainter extends CustomPainter {
     required this.defaultTextStyle,
     this.isInfiniteCanvas = false,
     this.viewportRect,
+    this.paintSelection = true,
     int? strokesVersion,
   }) : strokesVersion = strokesVersion ?? page.strokesVersion;
 
@@ -74,6 +78,13 @@ class CanvasPainter extends CustomPainter {
   final bool isInfiniteCanvas;
   final Rect? viewportRect;
 
+  /// Whether this painter should draw the active selection overlay itself.
+  ///
+  /// When [SelectionOverlayPainter] paints the live selection in a separate
+  /// foreground layer, set this to `false` so zooming an active selection does
+  /// not repaint page strokes.
+  final bool paintSelection;
+
   /// Snapshot of [EditorPage.strokesVersion] when this painter was constructed.
   final int strokesVersion;
 
@@ -89,6 +100,13 @@ class CanvasPainter extends CustomPainter {
 
   /// The hit-test distance for resize handles.
   static const double resizeHandleHitRadius = 18;
+
+  /// Returns the inverse scale factor used to keep selection contours and
+  /// handles at a consistent screen-space size across zoom-out and zoom-in.
+  static double invSelectionScale(double effectiveScale) {
+    if (!effectiveScale.isFinite || effectiveScale <= 0) return 1.0;
+    return 1.0 / effectiveScale.clamp(0.02, 20.0);
+  }
 
   static const double _pageIndicatorFontSize = 20;
   static const double _pageIndicatorPadding = 5;
@@ -195,7 +213,7 @@ class CanvasPainter extends CustomPainter {
     for (final stroke in laserStrokes) _drawLaserStroke(canvas, stroke);
     _drawDetectedShape(canvas);
     _drawPenPreview(canvas);
-    _drawSelection(canvas);
+    if (paintSelection) _drawSelection(canvas);
     _drawEraserCursor(canvas);
     _drawLaserSpotlight(canvas);
     if (_shouldDrawPageIndicator) {
@@ -241,6 +259,10 @@ class CanvasPainter extends CustomPainter {
             : strokes!.length != oldDelegate.strokes?.length) ||
         currentSelection != oldDelegate.currentSelection ||
         isDoneSelecting != oldDelegate.isDoneSelecting ||
+        paintSelection != oldDelegate.paintSelection ||
+        (paintSelection &&
+            currentSelection != null &&
+            currentScale != oldDelegate.currentScale) ||
         primaryColor != oldDelegate.primaryColor ||
         page != oldDelegate.page ||
         showPageIndicator != oldDelegate.showPageIndicator ||

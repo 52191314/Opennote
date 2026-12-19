@@ -1,5 +1,6 @@
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Grok 4.7
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
 
 import 'dart:io';
@@ -9,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:one_dollar_unistroke_recognizer/one_dollar_unistroke_recognizer.dart';
 import 'package:onyxsdk_pen/onyxsdk_pen.dart';
 import 'package:saber/components/canvas/_stroke.dart';
+import 'package:saber/components/canvas/gesture_detector/canvas_viewport_projection.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/inner_canvas.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
@@ -53,6 +55,8 @@ class Canvas extends StatelessWidget {
     this.placeholder = false,
     this.foreground,
     this.viewportRect,
+    this.showLassoCallout = true,
+    this.transformationListenable,
   });
 
   final String path;
@@ -94,6 +98,13 @@ class Canvas extends StatelessWidget {
 
   /// The visible viewport bounding box in scene coordinates for infinite canvas.
   final Rect? viewportRect;
+
+  /// Whether [InnerCanvas] should render its embedded [LassoCalloutMenu].
+  final bool showLassoCallout;
+
+  /// Live canvas viewport transform listenable for zoom-responsive selection
+  /// overlays.
+  final ValueListenable<Matrix4>? transformationListenable;
 
   Widget _withForeground(Widget pageChild) {
     final overlay = foreground;
@@ -162,6 +173,44 @@ class Canvas extends StatelessWidget {
     );
   }
 
+  Widget _buildInnerCanvas({required double pageFitRatio}) => InnerCanvas(
+    key: page.innerCanvasKey,
+    pageIndex: pageIndex,
+    redrawPageListenable: page,
+    width: page.size.width,
+    height: page.size.height,
+    textEditing: textEditing,
+    coreInfo: coreInfo,
+    currentStroke: currentStroke,
+    currentStrokeDetectedShape: currentStrokeDetectedShape,
+    currentSelection: currentSelection,
+    isDoneSelecting: isDoneSelecting,
+    onCutSelection: onCutSelection,
+    onCopySelection: onCopySelection,
+    onDuplicateSelection: onDuplicateSelection,
+    onDeleteSelection: onDeleteSelection,
+    onSetColor: onSetColor,
+    isResizeActive: isResizeActive,
+    onToggleResize: onToggleResize,
+    onReduceTextSize: onReduceTextSize,
+    onEnlargeTextSize: onEnlargeTextSize,
+    onTakeScreenshot: onTakeScreenshot,
+    onAddToElements: onAddToElements,
+    onBringToFront: onBringToFront,
+    onSendToBack: onSendToBack,
+    onSmoothen: onSmoothen,
+    cropPossible: cropPossible,
+    cropActive: cropActive,
+    onToggleCrop: onToggleCrop,
+    setAsBackground: setAsBackground,
+    currentToolIsSelect: currentTool.toolId == ToolId.select,
+    currentScale: currentScale,
+    viewportRect: viewportRect,
+    showLassoCallout: showLassoCallout,
+    transformationListenable: transformationListenable,
+    pageFitRatio: pageFitRatio,
+  );
+
   @override
   Widget build(BuildContext context) {
     if (placeholder) {
@@ -171,80 +220,58 @@ class Canvas extends StatelessWidget {
           : Center(child: FittedBox(child: box));
     }
 
-    final inner = InnerCanvas(
-      key: page.innerCanvasKey,
-      pageIndex: pageIndex,
-      redrawPageListenable: page,
-      width: page.size.width,
-      height: page.size.height,
-      textEditing: textEditing,
-      coreInfo: coreInfo,
-      currentStroke: currentStroke,
-      currentStrokeDetectedShape: currentStrokeDetectedShape,
-      currentSelection: currentSelection,
-      isDoneSelecting: isDoneSelecting,
-      onCutSelection: onCutSelection,
-      onCopySelection: onCopySelection,
-      onDuplicateSelection: onDuplicateSelection,
-      onDeleteSelection: onDeleteSelection,
-      onSetColor: onSetColor,
-      isResizeActive: isResizeActive,
-      onToggleResize: onToggleResize,
-      onReduceTextSize: onReduceTextSize,
-      onEnlargeTextSize: onEnlargeTextSize,
-      onTakeScreenshot: onTakeScreenshot,
-      onAddToElements: onAddToElements,
-      onBringToFront: onBringToFront,
-      onSendToBack: onSendToBack,
-      onSmoothen: onSmoothen,
-      cropPossible: cropPossible,
-      cropActive: cropActive,
-      onToggleCrop: onToggleCrop,
-      setAsBackground: setAsBackground,
-      currentToolIsSelect: currentTool.toolId == ToolId.select,
-      currentScale: currentScale,
-      viewportRect: viewportRect,
-    );
-
     if (coreInfo.isInfiniteCanvas) {
       return SizedBox(
         width: page.size.width,
         height: page.size.height,
-        child: _withForeground(_wrapOnyxArea(inner)),
+        child: _withForeground(
+          _wrapOnyxArea(_buildInnerCanvas(pageFitRatio: 1.0)),
+        ),
       );
     }
 
-    final pageContent = SizedBox(
-      width: page.size.width,
-      height: page.size.height,
-      child: _withForeground(_wrapOnyxArea(inner)),
-    );
-
     final showShadow = currentScale <= 2.0;
 
-    return Center(
-      child: FittedBox(
-        child: DecoratedBox(
-          decoration: showShadow
-              ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(6),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.12),
-                      blurRadius: 18,
-                      spreadRadius: 1,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                )
-              : const BoxDecoration(),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            clipBehavior: Clip.hardEdge,
-            child: pageContent,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final fitRatio = CanvasViewportProjection.pageFitRatio(
+          pageSize: page.size,
+          containerWidth: constraints.maxWidth,
+          isInfiniteCanvas: false,
+        );
+        final pageContent = SizedBox(
+          width: page.size.width,
+          height: page.size.height,
+          child: _withForeground(
+            _wrapOnyxArea(_buildInnerCanvas(pageFitRatio: fitRatio)),
           ),
-        ),
-      ),
+        );
+
+        return Center(
+          child: FittedBox(
+            child: DecoratedBox(
+              decoration: showShadow
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(6),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.12),
+                          blurRadius: 18,
+                          spreadRadius: 1,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    )
+                  : const BoxDecoration(),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                clipBehavior: Clip.hardEdge,
+                child: pageContent,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -1,5 +1,6 @@
 /// 🤖 Generated wholely or partially with Google Antigravity
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 part of 'editor.dart';
 
 extension EditorUiBuilders on EditorState {
@@ -80,6 +81,7 @@ extension EditorUiBuilders on EditorState {
     sendToBack: _sendSelectionToBack,
     smoothen: _smoothenSelection,
     addToElements: _addToElements,
+    takeScreenshot: _takeSelectionScreenshot,
     openElementsSheet: _openElementsSheet,
     onRevealAllTape: _revealAllTapeOnCurrentPage,
     onConcealAllTape: _concealAllTapeOnCurrentPage,
@@ -211,6 +213,7 @@ extension EditorUiBuilders on EditorState {
     activeStrokeNotifier: _activeStrokeNotifier,
     currentTool: currentTool,
     currentScale: _transformationController.value.maxScale2D,
+    transformationListenable: _transformationController,
     actions: _toolbarActions(),
     onDeleteSelection: _deleteSelection,
     onTakeScreenshot: _takeSelectionScreenshot,

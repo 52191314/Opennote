@@ -1,11 +1,12 @@
 /// 🤖 Generated wholely or partially with Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 part of 'editor.dart';
 
 extension EditorSelectionActions on EditorState {
   /// Updates selection handles (rotation, resize, and vertex handles) on [page]
   /// to match [select.selectResult].
   void _updateSelectionHandles(EditorPage page, Select select) =>
-      page.showSelectionHandles(select);
+      page.showSelectionHandles(select, scale: currentScale);
 
   void _deleteSelection(Select select, EditorPage page) {
     final strokes = List<Stroke>.from(select.selectResult.strokes);
@@ -140,7 +141,10 @@ extension EditorSelectionActions on EditorState {
         path: select.selectResult.path.shift(duplicationFeedbackOffset),
       );
 
-      coreInfo.pages[pageIndex].placeSelectionHandles(select.selectResult);
+      coreInfo.pages[pageIndex].placeSelectionHandles(
+        select.selectResult,
+        scale: currentScale,
+      );
       history.recordChange(duplicated);
       autosaveAfterDelay();
     });
@@ -352,7 +356,7 @@ extension EditorSelectionActions on EditorState {
       }
 
       selection.path = scalePathAround(selection.path, factor, factor, center);
-      page.placeSelectionHandles(selection);
+      page.placeSelectionHandles(selection, scale: currentScale);
       page.redrawStrokes();
       history.recordChange(transform.finish(pageIndex: pageIndex));
       autosaveAfterDelay();

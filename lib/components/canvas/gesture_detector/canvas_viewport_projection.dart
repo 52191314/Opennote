@@ -1,5 +1,5 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
-/// 🤖 Modified with Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
 
 import 'dart:math';
@@ -84,6 +84,82 @@ abstract final class CanvasViewportProjection {
     final bottom = points.map((point) => point.y).reduce(max);
 
     return Rect.fromLTRB(left, top, right, bottom);
+  }
+
+  /// Returns the ratio by which a page of [pageSize] is fitted horizontally
+  /// into a canvas container of width [containerWidth].
+  ///
+  /// Infinite canvases are never fitted and always return `1.0`.
+  static double pageFitRatio({
+    required Size pageSize,
+    required double containerWidth,
+    required bool isInfiniteCanvas,
+  }) {
+    if (isInfiniteCanvas ||
+        !pageSize.width.isFinite ||
+        pageSize.width <= 0 ||
+        !containerWidth.isFinite ||
+        containerWidth <= 0) {
+      return 1.0;
+    }
+    return min(pageSize.width, containerWidth) / pageSize.width;
+  }
+
+  /// Projects a [pageLocalRect] on [pageIndex] into the viewport coordinate
+  /// space of `InteractiveCanvasViewer` using [transform].
+  ///
+  /// Returns `null` when [pageIndex] is out of range or the projected rect is
+  /// non-finite.
+  static Rect? projectPageRectToViewport({
+    required Rect pageLocalRect,
+    required int pageIndex,
+    required List<EditorPage> pages,
+    required double containerWidth,
+    required bool isInfiniteCanvas,
+    required Matrix4 transform,
+  }) {
+    if (pageIndex < 0 ||
+        pageIndex >= pages.length ||
+        !pageLocalRect.isFinite ||
+        pageLocalRect.isEmpty ||
+        !containerWidth.isFinite ||
+        containerWidth <= 0) {
+      return null;
+    }
+
+    final Rect sceneRect;
+    if (isInfiniteCanvas) {
+      sceneRect = pageLocalRect;
+    } else {
+      double topOfPage = Editor.gapBetweenPages * 2;
+      for (int i = 0; i < pageIndex; i++) {
+        final pageSize = pages[i].size;
+        final fitRatio = pageFitRatio(
+          pageSize: pageSize,
+          containerWidth: containerWidth,
+          isInfiniteCanvas: false,
+        );
+        topOfPage += pageSize.height * fitRatio + Editor.gapBetweenPages;
+      }
+
+      final pageSize = pages[pageIndex].size;
+      final fitRatio = pageFitRatio(
+        pageSize: pageSize,
+        containerWidth: containerWidth,
+        isInfiniteCanvas: false,
+      );
+      final fittedWidth = pageSize.width * fitRatio;
+      final pageLeftInColumn = (containerWidth - fittedWidth) * 0.5;
+      sceneRect = Rect.fromLTRB(
+        pageLeftInColumn + pageLocalRect.left * fitRatio,
+        topOfPage + pageLocalRect.top * fitRatio,
+        pageLeftInColumn + pageLocalRect.right * fitRatio,
+        topOfPage + pageLocalRect.bottom * fitRatio,
+      );
+    }
+
+    final projected = MatrixUtils.transformRect(transform, sceneRect);
+    return projected.isFinite ? projected : null;
   }
 
   /// Projects a column-space [boundingBox] into local coordinates for a page.

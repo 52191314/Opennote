@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -28,6 +29,7 @@ class EditorCanvasPage extends StatelessWidget {
     required this.activeStrokeNotifier,
     required this.currentTool,
     required this.currentScale,
+    this.transformationListenable,
     required this.actions,
     required this.onDeleteSelection,
     required this.onTakeScreenshot,
@@ -53,6 +55,10 @@ class EditorCanvasPage extends StatelessWidget {
 
   /// Current canvas zoom scale.
   final double currentScale;
+
+  /// Live canvas viewport transform listenable for zoom-responsive selection
+  /// overlays.
+  final ValueListenable<Matrix4>? transformationListenable;
 
   /// Shared editor toolbar/selection action callbacks.
   final EditorToolbarActions actions;
@@ -152,6 +158,8 @@ class EditorCanvasPage extends StatelessWidget {
           currentScale: currentScale,
           foreground: foreground,
           viewportRect: viewportRect,
+          showLassoCallout: false,
+          transformationListenable: transformationListenable,
         );
       },
     );

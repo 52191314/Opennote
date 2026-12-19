@@ -1,7 +1,10 @@
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
+
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -31,6 +34,23 @@ class LassoCalloutMenu extends StatefulWidget {
   final VoidCallback? onToggleCrop;
   final double currentScale;
 
+  /// Optional maximum width constraint in logical screen pixels.
+  ///
+  /// When omitted, defaults to the window width minus horizontal margin.
+  final double? maxWidth;
+
+  /// Minimum and maximum bounds for counter-scaling when rendered inside a
+  /// transformed canvas subtree.
+  static const minCounterScale = 0.05;
+  static const maxCounterScale = 50.0;
+
+  /// Returns the counter-scale factor that neutralizes a parent canvas zoom of
+  /// [currentScale] so the callout maintains its native logical screen size.
+  static double counterScaleFor(double currentScale) {
+    if (!currentScale.isFinite || currentScale <= 0) return 1.0;
+    return (1.0 / currentScale).clamp(minCounterScale, maxCounterScale);
+  }
+
   const LassoCalloutMenu({
     super.key,
     required this.onCut,
@@ -52,6 +72,7 @@ class LassoCalloutMenu extends StatefulWidget {
     this.cropActive = false,
     this.onToggleCrop,
     this.currentScale = 1.0,
+    this.maxWidth,
   });
 
   @override
@@ -89,7 +110,8 @@ class _LassoCalloutMenuState extends State<LassoCalloutMenu> {
         oldWidget.isResizeActive != widget.isResizeActive ||
         oldWidget.onToggleResize != widget.onToggleResize ||
         oldWidget.onReduceTextSize != widget.onReduceTextSize ||
-        oldWidget.onEnlargeTextSize != widget.onEnlargeTextSize) {
+        oldWidget.onEnlargeTextSize != widget.onEnlargeTextSize ||
+        oldWidget.maxWidth != widget.maxWidth) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _updateScrollButtons(),
       );
@@ -143,41 +165,44 @@ class _LassoCalloutMenuState extends State<LassoCalloutMenu> {
       color: colorScheme.outlineVariant.withValues(alpha: 0.35),
     );
 
-    // Counter-scale so the callout maintains a comfortable readable size on zoomed canvas
-    final scaleMultiplier =
-        (widget.currentScale.isFinite && widget.currentScale > 0)
-        ? (1.0 / widget.currentScale).clamp(0.65, 1.4)
-        : 1.0;
+    final scaleMultiplier = LassoCalloutMenu.counterScaleFor(
+      widget.currentScale,
+    );
 
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final maxPillWidth = (screenWidth - 32.0).clamp(280.0, double.infinity);
+    final availableWidth = widget.maxWidth ?? (screenWidth - 32.0);
+    final maxPillWidth = math.max(0.0, availableWidth);
+
+    final pill = Material(
+      elevation: 6,
+      shadowColor: Colors.black.withValues(alpha: 0.35),
+      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.96),
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: maxPillWidth),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+            width: 0.75,
+          ),
+        ),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeInOut,
+          child: _buildBody(colorScheme, divider),
+        ),
+      ),
+    );
+
+    if ((scaleMultiplier - 1.0).abs() < 1e-6) return pill;
 
     return Transform.scale(
       scale: scaleMultiplier,
       alignment: Alignment.center,
-      child: Material(
-        elevation: 6,
-        shadowColor: Colors.black.withValues(alpha: 0.35),
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: Container(
-          constraints: BoxConstraints(maxWidth: maxPillWidth),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-              width: 0.75,
-            ),
-          ),
-          child: AnimatedSize(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeInOut,
-            child: _buildBody(colorScheme, divider),
-          ),
-        ),
-      ),
+      child: pill,
     );
   }
 

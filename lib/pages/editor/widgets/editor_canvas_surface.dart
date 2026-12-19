@@ -1,10 +1,13 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
 
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
 import 'package:saber/components/canvas/canvas_gesture_detector.dart';
+import 'package:saber/components/canvas/lasso_callout_overlay.dart';
+import 'package:saber/components/toolbar/editor_toolbar_actions.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/editor_history.dart';
 import 'package:saber/data/editor/zoom_window.dart';
@@ -49,6 +52,7 @@ class EditorCanvasSurface extends StatelessWidget {
     required this.explicitPageIndex,
     required this.currentPageIndex,
     required this.currentTool,
+    this.actions,
     required this.bookmarked,
     required this.hasTape,
     required this.opennoteUiMode,
@@ -78,6 +82,7 @@ class EditorCanvasSurface extends StatelessWidget {
   final int? explicitPageIndex;
   final int currentPageIndex;
   final Tool currentTool;
+  final EditorToolbarActions? actions;
   final bool bookmarked;
   final bool hasTape;
   final bool opennoteUiMode;
@@ -155,6 +160,15 @@ class EditorCanvasSurface extends StatelessWidget {
       onDismissZoomWindow: onDismissZoomWindow,
       onZoomStrokeStarted: onZoomStrokeStarted,
       onZoomStrokeCommitted: onZoomStrokeCommitted,
+      lassoCalloutOverlay: actions == null
+          ? null
+          : LassoCalloutOverlay(
+              pages: coreInfo.pages,
+              isInfiniteCanvas: coreInfo.isInfiniteCanvas,
+              transformationListenable: transformationController,
+              currentTool: currentTool,
+              actions: actions!,
+            ),
     );
   }
 }

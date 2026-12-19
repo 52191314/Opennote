@@ -1,4 +1,5 @@
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
+/// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -196,6 +197,7 @@ class EditorWorkspaceScaffold extends StatelessWidget {
             explicitPageIndex: explicitPageIndex,
             currentPageIndex: currentPageIndex,
             currentTool: currentTool,
+            actions: actions,
             bookmarked: bookmarked,
             hasTape: hasTape,
             opennoteUiMode: opennoteUiMode,
