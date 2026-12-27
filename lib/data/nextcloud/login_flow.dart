@@ -1,10 +1,10 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 library;
 
 import 'dart:async';
 
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
-import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 import 'package:nextcloud/core.dart';
 import 'package:nextcloud/nextcloud.dart';
@@ -19,83 +19,89 @@ class SaberLoginFlow {
 
   final Uri serverUrl;
 
-  final log = Logger('SaberLoginFlow');
+  final _client = NextcloudClientExtension.newHttpClient();
+  final _result = Completer<LoginFlowV2Credentials>();
+  final _log = Logger('SaberLoginFlow');
+
+  /// Resolves once Nextcloud authorizes the app, or fails on cancellation.
+  Future<LoginFlowV2Credentials> get future => _result.future;
+
+  LoginFlowV2? _init;
   Timer? _pollTimer;
+  Timer? _timeout;
+  var _opening = false;
 
-  final completer = Completer<LoginFlowV2Credentials>();
-  late final future = completer.future;
-
-  LoginFlowV2? init;
-
+  /// Reopens the browser if the user closed it before granting access.
   Future<void> openLoginUrl() async {
-    final init = this.init;
-    if (init == null) return;
-
-    // Use FlutterWebAuth2 which returns to Saber when authenticated
-    log.info('Opening login link in-app: ${init.login}');
-    await FlutterWebAuth2.authenticate(
-      url: init.login,
-      callbackUrlScheme: 'nc',
-    );
+    final init = _init;
+    if (init == null || _opening || _result.isCompleted) return;
+    _opening = true;
+    try {
+      await FlutterWebAuth2.authenticate(
+        url: init.login,
+        callbackUrlScheme: 'nc',
+      );
+    } on Exception {
+      _log.fine('Nextcloud authorization window closed');
+    } finally {
+      _opening = false;
+    }
   }
 
   Future<void> _run() async {
-    _catchHttpError(() async {
-      final client = NextcloudClient(
-        serverUrl,
-        httpClient: NextcloudClientExtension.newHttpClient(),
-      );
-      final flowClient = client.core.clientFlowLoginV2;
-      init = await flowClient.init().then((response) => response.body);
-      log.info('init: $init');
-
-      openLoginUrl();
-
-      _pollTimer?.cancel();
-      _pollTimer = Timer.periodic(
-        const Duration(seconds: 1),
-        (_) => _catch404Error(() async {
-          // Throws 404 if not logged in yet
-          final poll = await flowClient.poll(
-            $body: ClientFlowLoginV2PollRequestApplicationJson(
-              (b) => b..token = init!.poll.token,
-            ),
-          );
-
-          _pollTimer?.cancel();
-          if (!completer.isCompleted) completer.complete(poll.body);
-        }),
-      );
+    _timeout = Timer(const Duration(minutes: 5), () {
+      _fail(TimeoutException('Nextcloud authorization expired'));
     });
-  }
-
-  Future<T?> _catchHttpError<T>(Future<T> Function() fn) async {
     try {
-      return await fn();
-    } on http.ClientException catch (error, stackTrace) {
-      log.severe('Error while polling the login flow.', error, stackTrace);
-      if (!completer.isCompleted) completer.completeError(error, stackTrace);
-      return null;
+      final api = NextcloudClient(
+        serverUrl,
+        httpClient: _client,
+      ).core.clientFlowLoginV2;
+      final init = (await api.init().timeout(const Duration(seconds: 20))).body;
+      if (_result.isCompleted) return;
+      _init = init;
+      unawaited(openLoginUrl());
+      final request = ClientFlowLoginV2PollRequestApplicationJson(
+        (b) => b..token = init.poll.token,
+      );
+
+      Future<void> poll() async {
+        if (_result.isCompleted) return;
+        try {
+          final response = await api
+              .poll($body: request)
+              .timeout(const Duration(seconds: 20));
+          if (!_result.isCompleted) _result.complete(response.body);
+          _timeout?.cancel();
+        } on DynamiteStatusCodeException catch (error) {
+          if (error.statusCode == 404 && !_result.isCompleted) {
+            _pollTimer = Timer(const Duration(seconds: 1), poll);
+          } else {
+            _fail(error);
+          }
+        } catch (error) {
+          _fail(error);
+        }
+      }
+
+      _pollTimer = Timer(const Duration(seconds: 1), poll);
+    } catch (error) {
+      _fail(error);
     }
   }
 
-  Future<T?> _catch404Error<T>(Future<T> Function() fn) async {
-    try {
-      return await fn();
-    } on DynamiteStatusCodeException catch (error) {
-      if (error.statusCode != 404) rethrow;
-
-      log.fine('Login flow not found or completed yet, will repoll');
-      return null;
-    }
-  }
-
-  /// Cancels the polling timer and completes the [completer] with an error.
-  ///
-  /// This is idempotent and is safe to call multiple times.
-  void dispose() {
+  void _fail(Object error) {
     _pollTimer?.cancel();
-    if (!completer.isCompleted)
-      completer.completeError(TimeoutException('Login flow was disposed'));
+    _timeout?.cancel();
+    if (!_result.isCompleted) _result.completeError(error);
+  }
+
+  /// Stops the active request and prevents pending callbacks from restarting it.
+  void dispose() {
+    _fail(TimeoutException('Login cancelled'));
+    _client.close();
+    if (NcHttpOverrides.temporarilyExemptHost == serverUrl.host) {
+      NcHttpOverrides.temporarilyExemptHost = null;
+    }
   }
 }

@@ -1,3 +1,6 @@
+/// Modified with GPT-6 Codex.
+library;
+
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -64,7 +67,11 @@ class DoneLoginStep extends StatelessWidget {
           children: [
             if (stows.pfp.value == null)
               if (stows.url.value.isEmpty)
-                SvgPicture.asset('assets/icon/icon.svg', width: 32, height: 32)
+                Image.asset(
+                  'assets/icon/icon_opaque.png',
+                  width: 32,
+                  height: 32,
+                )
               else
                 const Icon(Icons.account_circle, size: 32)
             else
