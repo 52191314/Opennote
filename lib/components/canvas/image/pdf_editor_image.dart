@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 // 🤖 Modified with Google Antigravity
 part of 'editor_image.dart';
 
@@ -12,7 +13,10 @@ class PdfEditorImage extends EditorImage {
   /// that the pdf will be loaded from.
   final File? pdfFile;
 
-  final _pdfDocument = ValueNotifier<PdfDocument?>(null);
+  final _pdfDocument = ValueNotifier<AsyncSnapshot<PdfDocument>>(
+    const AsyncSnapshot.waiting(),
+  );
+  final _ready = Completer<void>();
   var _disposed = false;
 
   static final log = Logger('PdfEditorImage');
@@ -130,8 +134,20 @@ class PdfEditorImage extends EditorImage {
     }
 
     assert(id != -1, 'id must be set before firstLoad is called');
+    try {
+      await _openPage();
+    } catch (error) {
+      if (_disposed) return;
+      log.warning('PDF page unavailable (${error.runtimeType})');
+      _pdfDocument.value = AsyncSnapshot.withError(ConnectionState.done, error);
+    } finally {
+      if (!_ready.isCompleted) _ready.complete();
+    }
+  }
+
+  Future<void> _openPage() async {
     final document =
-        _pdfDocument.value ??
+        _pdfDocument.value.data ??
         await assetCache.pdfDocumentCache.load(
           pdfFile?.path ?? 'inline_pdf_$id.pdf',
           pdfBytes: pdfBytes,
@@ -139,10 +155,7 @@ class PdfEditorImage extends EditorImage {
     if (_disposed) return;
 
     if (pdfPage < 0 || pdfPage >= document.pages.length) {
-      log.warning(
-        'PDF page index $pdfPage out of bounds (${document.pages.length} pages)',
-      );
-      return;
+      throw RangeError.index(pdfPage, document.pages);
     }
 
     final page = document.pages[pdfPage];
@@ -152,7 +165,7 @@ class PdfEditorImage extends EditorImage {
       if (_disposed) return;
     }
 
-    _pdfDocument.value = document;
+    _pdfDocument.value = AsyncSnapshot.withData(ConnectionState.done, document);
   }
 
   @override
@@ -162,21 +175,7 @@ class PdfEditorImage extends EditorImage {
   Future<bool> loadOut() async => await super.loadOut();
 
   @override
-  Future<void> precache(BuildContext context) async {
-    if (_pdfDocument.value != null) return;
-
-    final completer = Completer<void>();
-
-    void onDocumentSet() {
-      if (_pdfDocument.value == null) return;
-      if (completer.isCompleted) return;
-      completer.complete();
-      _pdfDocument.removeListener(onDocumentSet);
-    }
-
-    _pdfDocument.addListener(onDocumentSet);
-    return completer.future;
-  }
+  Future<void> precache(BuildContext context) => _ready.future;
 
   @override
   Widget buildImageWidget({
@@ -187,7 +186,16 @@ class PdfEditorImage extends EditorImage {
   }) {
     return ValueListenableBuilder(
       valueListenable: _pdfDocument,
-      builder: (context, pdfDocument, child) {
+      builder: (context, snapshot, child) {
+        if (snapshot.hasError) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(t.home.pdfUnavailable, textAlign: TextAlign.center),
+            ),
+          );
+        }
+        final pdfDocument = snapshot.data;
         if (pdfDocument == null) {
           return SizedBox.fromSize(size: srcRect.size);
         }
@@ -230,6 +238,7 @@ class PdfEditorImage extends EditorImage {
   void dispose() {
     _disposed = true;
     pdfBytes = null;
+    if (!_ready.isCompleted) _ready.complete();
     _pdfDocument.dispose();
     super.dispose();
   }

@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 part of '../_canvas_painter.dart';
 
@@ -11,7 +12,7 @@ extension _SpecializedStrokePainter on CanvasPainter {
 
     if (stroke.isConcealed) {
       final fillPaint = Paint()
-        ..color = baseColor.withValues(alpha: 0.96)
+        ..color = baseColor.withValues(alpha: 1)
         ..style = PaintingStyle.fill;
       canvas.drawRRect(rrect, fillPaint);
 

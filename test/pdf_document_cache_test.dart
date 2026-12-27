@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 library;
 
@@ -6,11 +7,19 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:flutter/material.dart' show Builder, MaterialApp, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:saber/components/canvas/_asset_cache.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/image/pdf_document_cache.dart';
+import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/flavor_config.dart';
+import 'package:saber/data/prefs.dart';
+import 'package:saber/i18n/strings.g.dart';
+import 'package:saber/pages/editor/editor.dart';
+
+import 'utils/test_mock_channel_handlers.dart';
 
 class _FakeCancellationToken implements PdfPageRenderCancellationToken {
   var _canceled = false;
@@ -376,6 +385,83 @@ void main() {
     PdfrxEntryFunctions.instance = originalEntryFunctions;
     EditorImage.shouldLoadOutImmediately = previousLoadOutImmediately;
   });
+
+  testWidgets('a failed PDF import preserves the notebook and allows retry', (
+    tester,
+  ) async {
+    setupMockPathProvider();
+    setupMockPrinting();
+    FlavorConfig.setup();
+    stows.platform.value = .iOS;
+    await tester.runAsync(
+      () => FileManager.init(shouldWatchRootDirectory: false),
+    );
+    PdfrxEntryFunctions.instance = _FakePdfrxEntryFunctions(
+      failFirstOpen: true,
+      pageCount: 2,
+    );
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(home: Editor(path: '/Lecture')),
+      ),
+    );
+    final state = tester.state<EditorState>(find.byType(Editor));
+    for (var i = 0; i < 80 && state.coreInfo.filePath != '/Lecture'; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump();
+    }
+    expect(state.coreInfo.filePath, '/Lecture');
+    final original = state.coreInfo.pages.single;
+    final result = state.importPdfFromFilePath('lecture.pdf');
+    await tester.pumpAndSettle();
+    expect(find.text('Could not import PDF'), findsOneWidget);
+    expect(state.coreInfo.pages.single, same(original));
+    await tester.tap(find.text(t.common.done));
+    await tester.pumpAndSettle();
+    expect(await result, isFalse);
+    expect(await state.importPdfFromFilePath('lecture.pdf'), isTrue);
+    expect(state.coreInfo.pages, hasLength(3));
+    expect(state.coreInfo.pages.last, same(original));
+    state.cancelAutosaveAndMarkSaved();
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+    'a missing PDF page finishes precaching and explains the failure',
+    (tester) async {
+      PdfrxEntryFunctions.instance = _FakePdfrxEntryFunctions(
+        failFirstOpen: true,
+      );
+      final cache = AssetCache();
+      addTearDown(cache.dispose);
+      final image = _pdfImage(
+        assetCache: cache,
+        id: 8,
+        pdfPage: 0,
+        pdfFile: File('missing.pdf'),
+      );
+      addTearDown(image.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => image.buildImageWidget(
+              context: context,
+              overrideBoxFit: null,
+              isBackground: true,
+              invert: false,
+            ),
+          ),
+        ),
+      );
+      final ready = image.precache(tester.element(find.byType(MaterialApp)));
+      await image.firstLoad();
+      await tester.pump();
+      expect(ready, completes);
+      expect(find.text(t.home.pdfUnavailable), findsOneWidget);
+    },
+  );
 
   group('PdfDocumentCache', () {
     test(

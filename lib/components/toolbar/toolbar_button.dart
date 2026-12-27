@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Google Antigravity (editor-apple-calm)
@@ -73,25 +74,28 @@ class ToolbarIconButton extends StatelessWidget {
       iconSize: const WidgetStatePropertyAll(19),
       padding: const WidgetStatePropertyAll(EdgeInsets.all(8)),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      minimumSize: const WidgetStatePropertyAll(Size(38, 38)),
+      minimumSize: const WidgetStatePropertyAll(
+        Size.square(opennoteMinTouchTarget),
+      ),
       animationDuration: opennoteChromeAnimationDuration,
     );
 
-    return GestureDetector(
-      onLongPress: onLongPress,
-      child: Padding(
-        padding: padding,
-        child: IconButton.filled(
-          style: buttonStyle,
-          onPressed: enabled ? onPressed : null,
-          tooltip: tooltip,
-          isSelected: selected,
-          icon: AnimatedScale(
-            scale: selected ? 1.06 : 1.0,
-            duration: opennoteChromeAnimationDuration,
-            curve: Curves.easeOutCubic,
-            child: child,
-          ),
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: (padding.horizontal / 2 - 3).clamp(0, double.infinity),
+        vertical: (padding.vertical / 2 - 3).clamp(0, double.infinity),
+      ),
+      child: IconButton.filled(
+        onLongPress: enabled ? onLongPress : null,
+        style: buttonStyle,
+        onPressed: enabled ? onPressed : null,
+        tooltip: tooltip,
+        isSelected: selected,
+        icon: AnimatedScale(
+          scale: selected ? 1.06 : 1.0,
+          duration: opennoteChromeAnimationDuration,
+          curve: Curves.easeOutCubic,
+          child: child,
         ),
       ),
     );

@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 part of 'editor.dart';
@@ -299,23 +300,70 @@ extension EditorMediaImport on EditorState {
     if (coreInfo.readOnly) return false;
     if (!Editor.canRasterPdf) return false;
 
-    final FilePickerResult? result = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['pdf'],
-      allowMultiple: false,
-      withData: false,
-    );
-    if (result == null) return false;
-
-    final PlatformFile file = result.files.single;
-    return importPdfFromFilePath(file.path!);
+    final FilePickerResult? result;
+    try {
+      result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf'],
+        allowMultiple: false,
+        withData: false,
+      );
+    } on Exception {
+      return _reportPdfFailure();
+    }
+    if (!mounted || result == null) return false;
+    final path = result.files.singleOrNull?.path;
+    if (path == null) return _reportPdfFailure();
+    return importPdfFromFilePath(path);
   }
 
-  Future<bool> importPdfFromFilePath(String path) async {
-    final pdfDocument = await coreInfo.assetCache.pdfDocumentCache.load(path);
+  Future<bool> _reportPdfFailure() async {
+    if (!mounted) return false;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AdaptiveAlertDialog(
+        title: Text(t.home.pdfImportFailed),
+        content: Text(t.home.pdfImportHelp),
+        actions: [
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.pop(context),
+            child: Text(t.common.done),
+          ),
+        ],
+      ),
+    );
+    return false;
+  }
 
-    final emptyPage = coreInfo.pages.removeLast();
-    assert(emptyPage.isEmpty);
+  /// Opens and validates a PDF before making changes to the current notebook.
+  Future<bool> importPdfFromFilePath(String path) async {
+    final notebook = coreInfo;
+    if (!mounted || notebook.readOnly || notebook == EditorCoreInfo.placeholder)
+      return false;
+    final PdfDocument pdfDocument;
+    try {
+      pdfDocument = await notebook.assetCache.pdfDocumentCache.load(path);
+    } catch (error) {
+      log.warning('PDF import failed (${error.runtimeType})');
+      if (notebook != coreInfo) return false;
+      return _reportPdfFailure();
+    }
+    if (!mounted || notebook != coreInfo || notebook.readOnly) return false;
+    if (pdfDocument.pages.isEmpty ||
+        pdfDocument.pages.any(
+          (page) =>
+              !page.width.isFinite ||
+              page.width <= 0 ||
+              !page.height.isFinite ||
+              page.height <= 0,
+        )) {
+      return _reportPdfFailure();
+    }
+
+    final pages = notebook.pages;
+    var index = pages.length;
+    if (pages.isNotEmpty && pages.last.isEmpty) index--;
 
     for (final pdfPage in pdfDocument.pages) {
       assert(pdfPage.pageNumber >= 1, 'pdfrx page numbers start at 1');
@@ -333,7 +381,7 @@ extension EditorMediaImport on EditorState {
           pdfBytes: null,
           pdfFile: File(path),
           pdfPage: pdfPage.pageNumber - 1,
-          pageIndex: coreInfo.pages.length,
+          pageIndex: index,
           pageSize: pageSize,
           naturalSize: pdfPage.size,
           onMoveImage: onMoveImage,
@@ -343,21 +391,25 @@ extension EditorMediaImport on EditorState {
           assetCache: coreInfo.assetCache,
         ),
       );
-      coreInfo.pages.add(page);
+      pages.insert(index, page);
+      listenToQuillChanges(page.quill, index);
       // TODO(adil192): Group multiple pages into one atomic change
       history.recordChange(
         EditorHistoryItem(
           type: .insertPage,
-          pageIndex: coreInfo.pages.length - 1,
+          pageIndex: index,
           strokes: const [],
           images: const [],
           page: page,
         ),
       );
+      index++;
     }
 
-    coreInfo.pages.add(emptyPage);
-    if (mounted) _refreshUi();
+    if (index == pages.length) {
+      createPage(index - 1);
+    }
+    _refreshUi();
 
     autosaveAfterDelay();
 

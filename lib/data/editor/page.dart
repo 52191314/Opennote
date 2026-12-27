@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 /// 🤖 Modified with Grok 4.7
@@ -9,6 +10,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' show FragmentShader, Picture;
 
+import 'package:collection/collection.dart' show mergeSort;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_quill/flutter_quill.dart';
@@ -21,6 +23,7 @@ import 'package:saber/data/editor/editor_exporter.dart';
 import 'package:saber/data/tools/laser_pointer.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 import 'package:sbn/has_size.dart';
+import 'package:sbn/tool_id.dart' show ToolIdZIndex;
 
 part 'page/page_config.dart';
 part 'page/page_models.dart';

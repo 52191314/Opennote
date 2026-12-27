@@ -1,5 +1,8 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 library;
+
+import 'dart:ui' show SemanticsAction;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -99,7 +102,12 @@ void main() {
         expect(handleSize.width, greaterThanOrEqualTo(40));
         expect(handleSize.height, greaterThanOrEqualTo(40));
 
-        await tester.tap(handleFinder);
+        final semanticsOwner =
+            tester.binding.renderViews.first.owner!.semanticsOwner!;
+        semanticsOwner.performAction(
+          tester.getSemantics(handleFinder).id,
+          SemanticsAction.tap,
+        );
         await tester.pump();
 
         expect(
@@ -115,7 +123,8 @@ void main() {
         }
 
         // Button 1: Zoom Lock
-        await tester.tap(find.byTooltip(t.editor.hud.lockZoom));
+        final lock = tester.getSemantics(find.byTooltip(t.editor.hud.lockZoom));
+        semanticsOwner.performAction(lock.id, SemanticsAction.tap);
         await tester.pump();
         expect(zoomLock, isTrue);
         expect(find.text('Zoom locked'), findsOneWidget);

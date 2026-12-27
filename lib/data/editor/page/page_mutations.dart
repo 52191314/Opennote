@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 /// 🤖 Modified with Grok 4.7
@@ -92,46 +93,30 @@ mixin _EditorPageMutations {
     return false;
   }
 
-  /// Inserts [newStroke] into the active layer, keeping strokes sorted by
-  /// pen type and highlighter color.
+  static int _compareStrokes(Stroke a, Stroke b) {
+    final order = a.toolId.zIndex.compareTo(b.toolId.zIndex);
+    if (order != 0 || a.toolId != .highlighter) return order;
+    return a.color.toARGB32().compareTo(b.color.toARGB32());
+  }
+
+  /// Places new ink above existing ink and below any Study Tape on this layer.
   void insertStroke(Stroke newStroke) {
-    if (_page.layers.isEmpty) {
-      _page.layers.add(Layer(name: 'Default'));
-    }
-    final layer =
-        _page.layers[_page.activeLayerIndex.clamp(0, _page.layers.length - 1)];
+    final layer = activeLayer;
     if (layer.locked) return;
-
-    final newStrokeColor = newStroke.color.toARGB32();
-    int index = 0;
-    for (final stroke in layer.strokes) {
-      final penTypeComparison = stroke.toolId.id.compareTo(newStroke.toolId.id);
-      final color = stroke.color.toARGB32();
-      if (penTypeComparison > 0) {
-        break;
-      }
-      if (stroke.toolId == .highlighter &&
-          penTypeComparison == 0 &&
-          color > newStrokeColor) {
-        break;
-      }
-      index++;
+    final strokes = layer.strokes;
+    var index = strokes.length;
+    while (index > 0 && _compareStrokes(strokes[index - 1], newStroke) > 0) {
+      index--;
     }
-
-    layer.strokes.insert(index, newStroke);
+    strokes.insert(index, newStroke);
     _page.strokesVersion++;
     invalidateStrokePictureCache();
   }
 
-  /// Sorts the strokes in each layer by pen type and highlighter color.
+  /// Keeps drawing order stable within each tool depth when reopening a page.
   void sortStrokes() {
     for (final layer in _page.layers) {
-      layer.strokes.sort((Stroke a, Stroke b) {
-        final penTypeComparison = a.toolId.id.compareTo(b.toolId.id);
-        if (penTypeComparison != 0) return penTypeComparison;
-        if (a.toolId != .highlighter) return 0;
-        return a.color.toARGB32().compareTo(b.color.toARGB32());
-      });
+      mergeSort(layer.strokes, compare: _compareStrokes);
     }
     _page.strokesVersion++;
     invalidateStrokePictureCache();

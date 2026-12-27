@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 part of 'editor.dart';
 
@@ -193,6 +194,14 @@ extension EditorHistoryActions on EditorState {
   void listenToQuillChanges(QuillStruct quill, int pageIndex) {
     quill.changeSubscription?.cancel();
     quill.changeSubscription = quill.controller.changes.listen((event) {
+      if (pageIndex >= coreInfo.pages.length ||
+          coreInfo.pages[pageIndex].quill != quill) {
+        final current = coreInfo.pages.indexWhere(
+          (page) => page.quill == quill,
+        );
+        if (current < 0) return;
+        pageIndex = current;
+      }
       final undoRedoButtonsNeedUpdating = !history.canUndo || history.canRedo;
       _addQuillChangeToHistory(
         quill: quill,

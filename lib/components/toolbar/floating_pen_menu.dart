@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Grok 4.7
 /// 🤖 Modified with Google Antigravity
 /// 🤖 Modified with Google Antigravity (editor-apple-calm)
@@ -105,6 +106,7 @@ class _FloatingPenMenuState extends State<FloatingPenMenu> {
           behavior: HitTestBehavior.opaque,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
             onTap: () {},
             child: OpennoteGlassCapsule(
               key: const ValueKey('pen-menu'),
@@ -127,7 +129,7 @@ class _FloatingPenMenuState extends State<FloatingPenMenu> {
                             PenMenuEdge.bottom => t.editor.penMenu.bottom,
                             PenMenuEdge.left => t.editor.penMenu.left,
                           },
-                          visualDensity: VisualDensity.compact,
+                          visualDensity: VisualDensity.standard,
                           constraints: const BoxConstraints(
                             minWidth: opennoteMinTouchTarget,
                             minHeight: opennoteMinTouchTarget,

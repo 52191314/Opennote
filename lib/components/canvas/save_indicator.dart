@@ -1,8 +1,12 @@
+/// Modified with GPT-6 Codex.
+library;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:saber/components/theming/adaptive_circular_progress_indicator.dart';
 import 'package:saber/data/is_this_a_test.dart';
 import 'package:saber/data/routes.dart';
+import 'package:saber/i18n/strings.g.dart';
 
 /// Replaces the back button as the
 /// [AppBar.leading] widget in the [AppBar]
@@ -12,7 +16,11 @@ class SaveIndicator extends StatelessWidget {
     super.key,
     required this.savingState,
     required this.triggerSave,
+    this.inline = false,
   });
+
+  /// Hides the back action when the toolbar already has a navigation button.
+  final bool inline;
 
   final ValueNotifier<SavingState> savingState;
   final VoidCallback triggerSave;
@@ -21,15 +29,23 @@ class SaveIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder(
       valueListenable: savingState,
-      builder: (context, isSaving, _) {
+      builder: (context, state, _) {
+        if (inline && state == SavingState.saved)
+          return const SizedBox.shrink();
         return AnimatedSwitcher(
           duration: isThisATest
               ? Duration.zero
               : const Duration(milliseconds: 300),
           child: IconButton(
-            key: ValueKey(savingState.value),
-            onPressed: () => _onPressed(context),
-            icon: switch (savingState.value) {
+            key: ValueKey(state),
+            tooltip: state == SavingState.waitingToSave
+                ? t.editor.actions.save
+                : null,
+            iconSize: inline ? 18 : null,
+            onPressed: state == SavingState.saving
+                ? null
+                : () => _onPressed(context),
+            icon: switch (state) {
               .waitingToSave => const Icon(Icons.save),
               .saving => const AdaptiveCircularProgressIndicator(),
               .saved => const Icon(Icons.arrow_back),

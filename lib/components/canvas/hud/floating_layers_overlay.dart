@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 /// 🤖 Modified with Claude Opus / Google Antigravity
@@ -259,7 +260,7 @@ class _FloatingLayersOverlayState extends State<FloatingLayersOverlay> {
                     setState(() => _expanded = true);
                   },
                   child: Container(
-                    constraints: const BoxConstraints(minHeight: 42),
+                    constraints: const BoxConstraints(minHeight: 44),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 13,
                       vertical: 8,

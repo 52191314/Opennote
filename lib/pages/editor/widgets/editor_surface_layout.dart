@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
@@ -47,7 +48,10 @@ class EditorSurfaceLayout extends StatelessWidget {
             alignment == AxisDirection.left || alignment == AxisDirection.right;
         final isTop = alignment == AxisDirection.up;
         final isOpennoteTop =
-            isTop && opennoteUiMode && !DynamicMaterialApp.isFullscreen;
+            isTop &&
+            opennoteUiMode &&
+            !DynamicMaterialApp.isFullscreen &&
+            Theme.of(context).platform != TargetPlatform.iOS;
 
         final toolbar = Collapsible(
           axis: isVertical

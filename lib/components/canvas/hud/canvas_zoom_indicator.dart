@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Claude Opus / Google Antigravity
 library;
@@ -105,7 +106,7 @@ class CanvasZoomIndicator extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: OpennoteTokens.durationFast,
                   curve: OpennoteTokens.curveStandard,
-                  height: 40,
+                  height: 44,
                   constraints: const BoxConstraints(minWidth: 56),
                   decoration: BoxDecoration(
                     color: surfaceColor,

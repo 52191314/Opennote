@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Grok 4.7
 /// 🤖 Modified with Google Antigravity
 /// 🤖 Modified with Google Antigravity (editor-apple-calm)
@@ -5,7 +6,10 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:saber/components/toolbar/color_bar.dart';
 import 'package:saber/components/toolbar/opennote/toolbar_primitives.dart';
+import 'package:saber/data/extensions/color_extensions.dart';
+import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/pen.dart';
 import 'package:saber/data/tools/pen_tray.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -30,9 +34,11 @@ class PenTrayBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final invert =
+        stows.editorAutoInvert.value &&
+        Theme.brightnessOf(context) == Brightness.dark;
     final presets = PenTray.presets;
     final selected = PenTray.selectedIndex;
-    final isVertical = axis == Axis.vertical;
     return Flex(
       direction: axis,
       mainAxisSize: MainAxisSize.min,
@@ -40,11 +46,10 @@ class PenTrayBar extends StatelessWidget {
         for (var index = 0; index < presets.length; index++)
           _PenNib(
             key: ValueKey('pen-tray-$index'),
-            color: Color(presets[index].color),
+            color: Color(presets[index].color).withInversion(invert),
             thickness: presets[index].size,
             selected: index == selected,
             tooltip: '${t.editor.pens.savedPen} ${index + 1}',
-            touchTargetSize: isVertical ? opennoteMinTouchTarget : 36,
             onTap: () {
               HapticFeedback.selectionClick();
               PenTray.select(index, pen);
@@ -63,7 +68,6 @@ class _PenNib extends StatelessWidget {
     required this.thickness,
     required this.selected,
     required this.tooltip,
-    required this.touchTargetSize,
     required this.onTap,
   });
 
@@ -71,47 +75,52 @@ class _PenNib extends StatelessWidget {
   final double thickness;
   final bool selected;
   final String tooltip;
-  final double touchTargetSize;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final nib = (6 + thickness).clamp(8.0, 16.0);
     final scheme = ColorScheme.of(context);
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: SizedBox(
-          width: touchTargetSize,
-          height: touchTargetSize,
-          child: Center(
-            child: AnimatedContainer(
-              duration: opennoteChromeAnimationDuration,
-              curve: Curves.easeOutCubic,
-              width: 28,
-              height: 28,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: selected
-                    ? scheme.primary.withValues(alpha: 0.10)
-                    : Colors.transparent,
-                border: Border.all(
-                  color: selected ? scheme.primary : Colors.transparent,
-                  width: 1.5,
-                ),
-              ),
-              child: Container(
-                width: nib * 0.42,
-                height: nib,
+    return Semantics(
+      label:
+          '${ColorBar.findColorName(color)}, ${thickness.toStringAsFixed(1)} pt',
+      button: true,
+      selected: selected,
+      child: Tooltip(
+        message: tooltip,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: opennoteMinTouchTarget,
+            height: opennoteMinTouchTarget,
+            child: Center(
+              child: AnimatedContainer(
+                duration: opennoteChromeAnimationDuration,
+                curve: Curves.easeOutCubic,
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(2),
+                  shape: BoxShape.circle,
+                  color: selected
+                      ? scheme.primary.withValues(alpha: 0.10)
+                      : Colors.transparent,
                   border: Border.all(
-                    color: Colors.black.withValues(alpha: 0.15),
-                    width: 0.5,
+                    color: selected ? scheme.primary : Colors.transparent,
+                    width: 1.5,
+                  ),
+                ),
+                child: Container(
+                  width: nib * 0.42,
+                  height: nib,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(2),
+                    border: Border.all(
+                      color: Colors.black.withValues(alpha: 0.15),
+                      width: 0.5,
+                    ),
                   ),
                 ),
               ),

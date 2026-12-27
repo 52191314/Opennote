@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 library;
@@ -153,7 +154,10 @@ class EditorWorkspaceScaffold extends StatelessWidget {
       onTriggerSave: onTriggerSave,
       onNeedsSaveNotice: onNeedsSaveNotice,
       child: Scaffold(
-        extendBodyBehindAppBar: opennoteUiMode && !isFullscreen,
+        extendBodyBehindAppBar:
+            opennoteUiMode &&
+            !isFullscreen &&
+            Theme.of(context).platform != TargetPlatform.iOS,
         backgroundColor: background,
         appBar: isFullscreen
             ? null

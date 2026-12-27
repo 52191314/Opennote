@@ -1,9 +1,11 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 part of 'editor.dart';
 
 extension EditorPersistence on EditorState {
   void _initAsync() async {
     final filePath = await widget.initialPath;
+    if (!mounted) return;
     filenameTextEditingController.text = p.basename(filePath);
 
     if (needsNaming) {
@@ -15,13 +17,18 @@ extension EditorPersistence on EditorState {
 
     await _loadCoreInfo(filePath);
 
-    if (widget.pdfPath != null) {
+    if (mounted && widget.pdfPath != null) {
       await importPdfFromFilePath(widget.pdfPath!);
     }
   }
 
   Future _loadCoreInfo(String filePath) async {
-    coreInfo = await EditorCoreInfo.loadFromFilePath(filePath);
+    final loaded = await EditorCoreInfo.loadFromFilePath(filePath);
+    if (!mounted) {
+      loaded.dispose();
+      return;
+    }
+    coreInfo = loaded;
     if (coreInfo.readOnly) {
       log.info('Loaded file as read-only: ${coreInfo.readOnlyReason}');
     }
@@ -93,15 +100,16 @@ extension EditorPersistence on EditorState {
       onEqualFiles: .local,
       preferCache: false,
     );
-    if (bestFile != .remote) return;
+    if (!mounted || bestFile != .remote) return;
 
     late final StreamSubscription<SaberSyncFile> subscription;
     void listener(SaberSyncFile transferred) {
       if (transferred != syncFile) return;
       subscription.cancel();
-      _loadCoreInfo(
-        relativeFilePath,
-      ).then((_) => coreInfo.readOnlyReason = .watchingServer);
+      if (!mounted) return;
+      _loadCoreInfo(relativeFilePath).then((_) {
+        if (mounted) coreInfo.readOnlyReason = .watchingServer;
+      });
     }
 
     subscription = syncer.downloader.transferStream.listen(listener);
@@ -304,11 +312,11 @@ extension EditorPersistence on EditorState {
       if (_renameTimer?.isActive ?? false) {
         _renameTimer!.cancel();
         await _renameFileNow();
-        filenameTextEditingController.dispose();
       }
       await saveToFile();
     } finally {
-      coreInfo.dispose();
+      filenameTextEditingController.dispose();
+      if (!identical(coreInfo, EditorCoreInfo.placeholder)) coreInfo.dispose();
     }
   }
 }

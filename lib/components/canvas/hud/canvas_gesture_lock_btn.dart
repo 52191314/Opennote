@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 /// 🤖 Modified with Claude Opus / Google Antigravity
 library;
@@ -21,7 +22,7 @@ class CanvasGestureLockBtn extends StatelessWidget {
     required this.tooltip,
     this.icon,
     this.child,
-    this.size = 40.0,
+    this.size = 44.0,
     this.semanticsLabel,
     this.frosted = false,
   }) : assert(icon != null || child != null);
@@ -69,6 +70,11 @@ class CanvasGestureLockBtn extends StatelessWidget {
             colorScheme,
           ).withValues(alpha: frosted ? 0.85 : 0.55);
 
+    void toggle() {
+      AppleHaptics.selection();
+      setLock(!lock);
+    }
+
     Widget content = AnimatedContainer(
       duration: OpennoteTokens.durationFast,
       curve: OpennoteTokens.curveStandard,
@@ -101,10 +107,7 @@ class CanvasGestureLockBtn extends StatelessWidget {
           splashColor: isApple ? Colors.transparent : null,
           highlightColor: colorScheme.primary.withValues(alpha: 0.10),
           hoverColor: colorScheme.onSurface.withValues(alpha: 0.05),
-          onTap: () {
-            AppleHaptics.selection();
-            setLock(!lock);
-          },
+          onTap: toggle,
           child: Center(
             child: IconTheme.merge(
               data: IconThemeData(color: fgColor, size: 20),
@@ -140,6 +143,7 @@ class CanvasGestureLockBtn extends StatelessWidget {
     return Semantics(
       button: true,
       toggled: lock,
+      onTap: toggle,
       label: semanticsLabel ?? tooltip,
       excludeSemantics: true,
       child: Tooltip(

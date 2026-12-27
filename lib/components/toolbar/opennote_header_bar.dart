@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 /// 🤖 Modified with Google Antigravity (editor-apple-calm)
@@ -17,7 +18,7 @@ import 'package:saber/i18n/strings.g.dart';
 /// - **Left Floating Island**: Back navigation button, vertical hairline divider,
 ///   Document Hub / Thumbnails badge (`1 / 5` or `Infinite`), and Bookmark star.
 /// - **Center Floating Document Capsule**: Elevated centered pill with book icon,
-///   inline `TextFormField` document title, [SaveIndicator], and close `×` button.
+///   inline `TextFormField` document title, and save progress.
 /// - **Right Floating Action Island**: Grouped action capsule for Undo & Redo,
 ///   Hand-Scroll / Read-Only toggle, Add Page / Fit Content, Export, and More Inspector menu.
 ///
@@ -93,7 +94,9 @@ class OpennoteHeaderBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.sizeOf(context).width;
+    final screenWidth =
+        MediaQuery.sizeOf(context).width -
+        MediaQuery.paddingOf(context).horizontal;
     final isUltraCompact = screenWidth < 700;
     final safePadding = MediaQuery.paddingOf(context);
     final sideInset = isUltraCompact ? 6.0 : 10.0;
@@ -123,54 +126,45 @@ class OpennoteHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// A calm 40pt (36pt on narrow phones) header icon button with a light
-/// selection haptic.
+/// A header control with a full-size hit area and selection feedback.
 class _HeaderIconButton extends StatelessWidget {
   const _HeaderIconButton({
     required this.tooltip,
     required this.icon,
     required this.onPressed,
-    required this.compact,
     this.color,
-    this.iconSize = 19,
     this.haptic = HapticFeedback.selectionClick,
   });
 
   final String tooltip;
   final IconData icon;
   final VoidCallback? onPressed;
-  final bool compact;
   final Color? color;
-  final double iconSize;
   final Future<void> Function() haptic;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
-    final size = compact ? 36.0 : 40.0;
-    return Tooltip(
-      message: tooltip,
-      child: IconButton(
-        visualDensity: VisualDensity.standard,
-        constraints: BoxConstraints.tightFor(width: size, height: 44),
-        padding: EdgeInsets.zero,
-        style: IconButton.styleFrom(
-          foregroundColor: colorScheme.onSurface.withValues(alpha: 0.78),
-          disabledForegroundColor: colorScheme.onSurface.withValues(
-            alpha: 0.26,
-          ),
-        ),
-        icon: AnimatedSwitcher(
-          duration: opennoteChromeAnimationDuration,
-          child: Icon(icon, key: ValueKey(icon), size: iconSize, color: color),
-        ),
-        onPressed: onPressed == null
-            ? null
-            : () {
-                haptic();
-                onPressed!();
-              },
+    return IconButton(
+      tooltip: tooltip,
+      visualDensity: VisualDensity.standard,
+      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        foregroundColor: colorScheme.onSurface.withValues(alpha: 0.78),
+        disabledForegroundColor: colorScheme.onSurface.withValues(alpha: 0.26),
       ),
+      icon: AnimatedSwitcher(
+        duration: opennoteChromeAnimationDuration,
+        child: Icon(icon, key: ValueKey(icon), size: 19, color: color),
+      ),
+      onPressed: onPressed == null
+          ? null
+          : () {
+              haptic();
+              onPressed!();
+            },
     );
   }
 }
@@ -210,10 +204,14 @@ class _LeftIsland extends StatelessWidget {
             tooltip: t.editor.header.documents,
             icon: CupertinoIcons.chevron_back,
             onPressed: bar.onBack,
-            compact: compact,
           ),
           const _HairlineDivider(),
-          _PageHubBadge(bar: bar, showLabel: screenWidth >= 450),
+          _PageHubBadge(
+            bar: bar,
+            showLabel:
+                screenWidth >= 600 &&
+                MediaQuery.textScalerOf(context).scale(13) < 20,
+          ),
           if (screenWidth >= 480) ...[
             const _HairlineDivider(),
             _HeaderIconButton(
@@ -228,7 +226,6 @@ class _LeftIsland extends StatelessWidget {
                   : colorScheme.onSurface.withValues(alpha: 0.72),
               onPressed: bar.readOnly ? null : bar.onToggleBookmark,
               haptic: HapticFeedback.lightImpact,
-              compact: compact,
             ),
           ],
         ],
@@ -256,7 +253,7 @@ class _PageHubBadge extends StatelessWidget {
           bar.onOpenThumbnails();
         },
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 36, minHeight: 40),
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: showLabel ? 8 : 4),
             child: Row(
@@ -309,73 +306,117 @@ class _TitleCapsule extends StatelessWidget {
       letterSpacing: -0.2,
       color: colorScheme.onSurface,
     );
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: OpennoteGlassCapsule(
-          height: OpennoteHeaderBar.islandHeight,
-          padding: EdgeInsets.only(
-            left: screenWidth < 700 ? 10 : 14,
-            right: screenWidth < 700 ? 4 : 6,
-          ),
-          child: Row(
-            children: [
-              Icon(
-                CupertinoIcons.book_fill,
-                size: 14,
-                color: colorScheme.primary.withValues(alpha: 0.85),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available = constraints.maxWidth;
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: OpennoteGlassCapsule(
+              height: OpennoteHeaderBar.islandHeight,
+              padding: EdgeInsets.only(
+                left: available < 112 ? 6 : 14,
+                right: screenWidth < 700 ? 4 : 6,
               ),
-              const SizedBox(width: 8),
-              Expanded(child: _buildTitle(titleStyle)),
-              const SizedBox(width: 4),
-              SizedBox(
-                width: 32,
-                height: 32,
-                child: SaveIndicator(
-                  savingState: bar.savingState,
-                  triggerSave: bar.triggerSave,
-                ),
+              child: Row(
+                children: [
+                  if (available >= 160) ...[
+                    Icon(
+                      CupertinoIcons.book_fill,
+                      size: 14,
+                      color: colorScheme.primary.withValues(alpha: 0.85),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: _DocumentTitle(bar: bar, style: titleStyle),
+                  ),
+                  if (available >= 104)
+                    SaveIndicator(
+                      savingState: bar.savingState,
+                      triggerSave: bar.triggerSave,
+                      inline: true,
+                    ),
+                ],
               ),
-              if (screenWidth >= 600)
-                _HeaderIconButton(
-                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                  icon: CupertinoIcons.xmark,
-                  iconSize: 14,
-                  onPressed: bar.onBack,
-                  compact: true,
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-                ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
+}
 
-  Widget _buildTitle(TextStyle style) {
-    final customTitle = bar.customTitle;
-    if (customTitle != null) {
-      return Text(
-        customTitle,
-        overflow: TextOverflow.ellipsis,
-        maxLines: 1,
-        style: style,
+class _DocumentTitle extends StatefulWidget {
+  const _DocumentTitle({required this.bar, required this.style});
+
+  final OpennoteHeaderBar bar;
+  final TextStyle style;
+
+  @override
+  State<_DocumentTitle> createState() => _DocumentTitleState();
+}
+
+class _DocumentTitleState extends State<_DocumentTitle> {
+  late bool _editing = widget.bar.needsNaming;
+
+  Widget _label(String text) => Text(
+    text,
+    overflow: TextOverflow.ellipsis,
+    maxLines: 1,
+    style: widget.style,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = widget.bar;
+    if (bar.customTitle case final title?) return _label(title);
+    if (!_editing || bar.readOnly) {
+      return ValueListenableBuilder(
+        valueListenable: bar.filenameTextEditingController,
+        builder: (context, value, _) {
+          if (bar.readOnly) return _label(value.text);
+          return Tooltip(
+            message: t.home.renameNote.renameNote,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                alignment: AlignmentDirectional.centerStart,
+                minimumSize: const Size(0, 44),
+              ),
+              onPressed: () => setState(() => _editing = true),
+              child: _label(value.text),
+            ),
+          );
+        },
       );
     }
-    return Form(
-      key: bar.filenameFormKey,
-      autovalidateMode: AutovalidateMode.onUserInteraction,
-      child: TextFormField(
-        decoration: const InputDecoration(
-          border: InputBorder.none,
-          isDense: true,
-          contentPadding: EdgeInsets.zero,
+    return Focus(
+      canRequestFocus: false,
+      onFocusChange: (focused) {
+        if (!focused &&
+            mounted &&
+            (bar.filenameFormKey.currentState?.validate() ?? true)) {
+          setState(() => _editing = false);
+        }
+      },
+      child: Form(
+        key: bar.filenameFormKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        child: TextFormField(
+          decoration: const InputDecoration(
+            filled: false,
+            border: InputBorder.none,
+            isDense: true,
+            contentPadding: EdgeInsets.zero,
+          ),
+          style: widget.style,
+          controller: bar.filenameTextEditingController,
+          onChanged: bar.renameFile,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          validator: bar.validateFilename,
         ),
-        style: style,
-        controller: bar.filenameTextEditingController,
-        onChanged: bar.renameFile,
-        autofocus: bar.needsNaming,
-        validator: bar.validateFilename,
       ),
     );
   }
@@ -403,14 +444,12 @@ class _RightIsland extends StatelessWidget {
             icon: Icons.undo,
             onPressed: (!bar.readOnly && bar.canUndo) ? bar.undo : null,
             haptic: HapticFeedback.lightImpact,
-            compact: compact,
           ),
           _HeaderIconButton(
             tooltip: t.editor.toolbar.redo,
             icon: Icons.redo,
             onPressed: (!bar.readOnly && bar.canRedo) ? bar.redo : null,
             haptic: HapticFeedback.lightImpact,
-            compact: compact,
           ),
           const _HairlineDivider(),
           if (screenWidth >= 420)
@@ -423,7 +462,6 @@ class _RightIsland extends StatelessWidget {
                   : CupertinoIcons.hand_raised,
               color: bar.isHandScrollMode ? colorScheme.primary : null,
               onPressed: bar.onToggleHandScrollMode,
-              compact: compact,
             ),
           if (screenWidth >= 500)
             _HeaderIconButton(
@@ -438,20 +476,17 @@ class _RightIsland extends StatelessWidget {
                   : (bar.isInfiniteCanvas
                         ? bar.onFitContent
                         : bar.onInsertPage),
-              compact: compact,
             ),
           if (screenWidth >= 540)
             _HeaderIconButton(
               tooltip: t.editor.toolbar.export,
               icon: CupertinoIcons.share,
               onPressed: bar.onExport,
-              compact: compact,
             ),
           _HeaderIconButton(
             tooltip: t.editor.header.moreOptions,
             icon: CupertinoIcons.ellipsis,
             onPressed: bar.onOpenMenu,
-            compact: compact,
           ),
         ],
       ),
@@ -459,6 +494,5 @@ class _RightIsland extends StatelessWidget {
   }
 }
 
-/// Header buttons are 36pt wide (always 44pt tall) on phone-width screens so
-/// the title keeps room; wider iPad layouts get full 40pt buttons.
+/// Reduce the spacing between controls on a narrow device.
 bool _usesNarrowButtons(double screenWidth) => screenWidth < 700;

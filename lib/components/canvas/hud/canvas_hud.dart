@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 /// 🤖 Modified with Claude Opus / Google Antigravity
@@ -75,6 +76,7 @@ class CanvasHud extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final isAwake = useState(false);
+    final railRequested = useState(false);
     final manuallyCollapsed = useState(false);
     final toastMessage = useState<String?>(null);
     final isFullscreen = useState(DynamicMaterialApp.isFullscreen);
@@ -101,6 +103,7 @@ class CanvasHud extends HookWidget {
       hideTimer.value = Timer(_autoHideDuration, () {
         hideTimer.value = null;
         isAwake.value = false;
+        railRequested.value = false;
       });
     }
 
@@ -126,6 +129,7 @@ class CanvasHud extends HookWidget {
 
     void onRailInteraction() {
       manuallyCollapsed.value = false;
+      railRequested.value = true;
       onHudInteraction();
     }
 
@@ -163,8 +167,13 @@ class CanvasHud extends HookWidget {
         isDraftingTool ||
         isDrafting;
 
+    final compactPhone =
+        Theme.of(context).platform == TargetPlatform.iOS &&
+        MediaQuery.sizeOf(context).shortestSide < 600;
     final isRailExpanded =
-        !manuallyCollapsed.value && (hasActiveState || isAwake.value);
+        !manuallyCollapsed.value &&
+        (hasActiveState ||
+            (compactPhone ? railRequested.value : isAwake.value));
     final effectiveOpacity = isAwake.value
         ? 1.0
         : (hasActiveState ? 0.82 : 0.0);
@@ -199,6 +208,7 @@ class CanvasHud extends HookWidget {
         bottomSafeInset + MediaQuery.viewInsetsOf(context).bottom;
     final hasFloatingHeader =
         isOpennoteUi &&
+        theme.platform != TargetPlatform.iOS &&
         !isFullscreen.value &&
         toolbarAlignment != AxisDirection.up;
     final baseTop = hasFloatingHeader
@@ -495,6 +505,7 @@ class CanvasHud extends HookWidget {
                                             hideTimer.value?.cancel();
                                             manuallyCollapsed.value = true;
                                             isAwake.value = false;
+                                            railRequested.value = false;
                                           },
                                         ),
                                       ],
@@ -741,6 +752,7 @@ class _OpaquePointerAbsorber extends StatelessWidget {
       onPointerDown: (_) => onPointerDown?.call(),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
         onTap: () {},
         child: child,
       ),
@@ -768,6 +780,7 @@ class _PalmLockIndicatorPill extends StatelessWidget {
       button: true,
       label: palmTooltip,
       excludeSemantics: true,
+      onTap: onTap,
       child: Tooltip(
         message: palmTooltip,
         child: MouseRegion(
@@ -783,7 +796,7 @@ class _PalmLockIndicatorPill extends StatelessWidget {
                 filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
                 child: Container(
                   key: const ValueKey('canvas_hud_palm_lock_pill'),
-                  height: 40,
+                  height: 44,
                   decoration: BoxDecoration(
                     color: colorScheme.primaryContainer.withValues(
                       alpha: isDark ? 0.86 : 0.92,
@@ -871,6 +884,7 @@ class _CollapsedEdgeHandle extends StatelessWidget {
               ? 'Show canvas tools (palm protection active)'
               : 'Show canvas tools',
           excludeSemantics: true,
+          onTap: onTap,
           child: Tooltip(
             message: hasPalmLock
                 ? 'Show canvas tools · Palm lock active'
@@ -890,7 +904,7 @@ class _CollapsedEdgeHandle extends StatelessWidget {
                     filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
                     child: Container(
                       key: const ValueKey('canvas_hud_expand_handle'),
-                      width: 40,
+                      width: 44,
                       height: 44,
                       decoration: BoxDecoration(
                         color: OpennoteTokens.elevatedSurface(
@@ -978,14 +992,15 @@ class _RailCollapseButton extends StatelessWidget {
       button: true,
       label: collapseLabel,
       excludeSemantics: true,
+      onTap: onTap,
       child: Tooltip(
         message: collapseLabel,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: SizedBox(
             key: const ValueKey('canvas_hud_collapse_btn'),
-            width: 40,
-            height: 40,
+            width: 44,
+            height: 44,
             child: Material(
               type: MaterialType.transparency,
               borderRadius: borderRadius,

@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 /// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
 library;
@@ -33,14 +34,18 @@ class OpennotePenSubBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
 
+    final compact = MediaQuery.sizeOf(context).width < 660;
+    final pens = Pen.isWritingPen(actions.currentTool)
+        ? PenTrayBar(
+            pen: actions.currentTool as Pen,
+            onSelected: onStateChanged,
+          )
+        : null;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (Pen.isWritingPen(actions.currentTool)) ...[
-          PenTrayBar(
-            pen: actions.currentTool as Pen,
-            onSelected: onStateChanged,
-          ),
+        if (pens != null && !compact) ...[
+          pens,
           ToolbarGroupDivider(colorScheme: colorScheme),
         ],
         QuickPaletteBar(
@@ -59,37 +64,46 @@ class OpennotePenSubBar extends StatelessWidget {
               HapticFeedback.selectionClick();
               onToggleColorOptions();
             },
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.45,
-                ),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.45),
-                  width: 0.75,
+            child: SizedBox.square(
+              dimension: opennoteMinTouchTarget,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.45,
+                    ),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+                      width: 0.75,
+                    ),
+                  ),
+                  child: currentColor == null
+                      ? const Icon(Icons.palette_outlined, size: 18)
+                      : Container(
+                          width: 18,
+                          height: 18,
+                          decoration: BoxDecoration(
+                            color: currentColor!
+                                .withInversion(invert)
+                                .withValues(alpha: 1),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: colorScheme.primary,
+                              width: 2,
+                            ),
+                          ),
+                        ),
                 ),
               ),
-              child: currentColor == null
-                  ? const Icon(Icons.palette_outlined, size: 18)
-                  : Container(
-                      width: 18,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color: currentColor!
-                            .withInversion(invert)
-                            .withValues(alpha: 1),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: colorScheme.primary,
-                          width: 2,
-                        ),
-                      ),
-                    ),
             ),
           ),
         ),
+        if (pens != null && compact) ...[
+          ToolbarGroupDivider(colorScheme: colorScheme),
+          pens,
+        ],
       ],
     );
   }

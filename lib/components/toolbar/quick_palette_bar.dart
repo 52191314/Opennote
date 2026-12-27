@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 /// 🤖 Modified with Grok 4.7
@@ -6,6 +7,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:saber/components/toolbar/color_bar.dart';
 import 'package:saber/data/extensions/color_extensions.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/_tool.dart';
@@ -47,13 +49,22 @@ class _QuickPaletteBarState extends State<QuickPaletteBar> {
       ? stows.quickSizesHighlighter.value
       : stows.quickSizesPen.value;
 
-  int get _activeColorIdx => _isHighlighter
+  int get _preferredColor => _isHighlighter
       ? stows.activeQuickColorIndexHighlighter.value
       : stows.activeQuickColorIndexPen.value;
 
-  int get _activeSizeIdx => _isHighlighter
+  int get _preferredSize => _isHighlighter
       ? stows.activeQuickSizeIndexHighlighter.value
       : stows.activeQuickSizeIndexPen.value;
+
+  int _matchingSlot<T>(List<T> slots, int preferred, bool Function(T) matches) {
+    if (preferred >= 0 &&
+        preferred < slots.length &&
+        matches(slots[preferred])) {
+      return preferred;
+    }
+    return slots.indexWhere(matches);
+  }
 
   void _setActiveColor(int index) {
     if (index < 0 || index >= _colorSlots.length) return;
@@ -97,6 +108,7 @@ class _QuickPaletteBarState extends State<QuickPaletteBar> {
       context: context,
       builder: (ctx) => _ColorSlotPickerDialog(
         initialColor: currentColor,
+        invert: widget.invert,
         isHighlighter: _isHighlighter,
       ),
     );
@@ -148,92 +160,120 @@ class _QuickPaletteBarState extends State<QuickPaletteBar> {
     final colorScheme = ColorScheme.of(context);
     final isVertical = widget.axis == Axis.vertical;
 
-    final colorButtons = List.generate(_colorSlots.length, (idx) {
-      final color = Color(_colorSlots[idx]);
-      final isSelected = idx == _activeColorIdx;
+    final colors = _colorSlots;
+    final sizes = _sizeSlots;
+    final tool = widget.currentTool;
+    final activeColor = tool is Pen
+        ? _matchingSlot(
+            colors,
+            _preferredColor,
+            (value) =>
+                (value & 0x00ffffff) == (tool.color.toARGB32() & 0x00ffffff),
+          )
+        : _preferredColor;
+    final activeSize = tool is Pen
+        ? _matchingSlot(
+            sizes,
+            _preferredSize,
+            (size) => size == tool.options.size,
+          )
+        : _preferredSize;
+
+    final colorButtons = List.generate(colors.length, (idx) {
+      final color = Color(colors[idx]);
+      final isSelected = idx == activeColor;
       final displayColor = color
           .withInversion(widget.invert)
           .withValues(alpha: 1);
 
-      return GestureDetector(
-        key: ValueKey('quick_color_$idx'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _setActiveColor(idx),
-        onLongPress: () => _editColorSlot(idx),
-        onDoubleTap: () => _editColorSlot(idx),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          margin: const EdgeInsets.all(5),
-          width: 22,
-          height: 22,
-          decoration: BoxDecoration(
-            color: displayColor,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: isSelected
-                  ? colorScheme.primary
-                  : Colors.black.withValues(alpha: 0.14),
-              width: isSelected ? 2.0 : 0.5,
+      return Semantics(
+        label: ColorBar.findColorName(displayColor),
+        button: true,
+        selected: isSelected,
+        child: GestureDetector(
+          key: ValueKey('quick_color_$idx'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _setActiveColor(idx),
+          onLongPress: () => _editColorSlot(idx),
+          onDoubleTap: () => _editColorSlot(idx),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            margin: const EdgeInsets.all(11),
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              color: displayColor,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: isSelected
+                    ? colorScheme.primary
+                    : Colors.black.withValues(alpha: 0.14),
+                width: isSelected ? 2.0 : 0.5,
+              ),
             ),
-          ),
-          child: isSelected
-              ? Center(
-                  child: Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: displayColor.computeLuminance() > 0.5
-                          ? Colors.black87
-                          : Colors.white,
-                      shape: BoxShape.circle,
+            child: isSelected
+                ? Center(
+                    child: Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: displayColor.computeLuminance() > 0.5
+                            ? Colors.black87
+                            : Colors.white,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                )
-              : null,
+                  )
+                : null,
+          ),
         ),
       );
     });
 
-    final sizeButtons = List.generate(_sizeSlots.length, (idx) {
-      final size = _sizeSlots[idx];
-      final isSelected = idx == _activeSizeIdx;
+    final sizeButtons = List.generate(sizes.length, (idx) {
+      final size = sizes[idx];
+      final isSelected = idx == activeSize;
       // Visual dot radius mapped to slot index
       final dotRadius = 3.0 + idx * 2.5;
 
-      return Tooltip(
-        message: '${size.toStringAsFixed(1)} pt',
-        child: GestureDetector(
-          key: ValueKey('quick_size_$idx'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _setActiveSize(idx),
-          onLongPress: () => _editSizeSlot(idx),
-          onDoubleTap: () => _editSizeSlot(idx),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutCubic,
-            margin: const EdgeInsets.all(4),
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? colorScheme.primary.withValues(alpha: 0.15)
-                  : Colors.transparent,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: isSelected ? colorScheme.primary : Colors.transparent,
-                width: 1.5,
+      return Semantics(
+        button: true,
+        selected: isSelected,
+        child: Tooltip(
+          message: '${size.toStringAsFixed(1)} pt',
+          child: GestureDetector(
+            key: ValueKey('quick_size_$idx'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _setActiveSize(idx),
+            onLongPress: () => _editSizeSlot(idx),
+            onDoubleTap: () => _editSizeSlot(idx),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              margin: const EdgeInsets.all(10),
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? colorScheme.primary.withValues(alpha: 0.15)
+                    : Colors.transparent,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected ? colorScheme.primary : Colors.transparent,
+                  width: 1.5,
+                ),
               ),
-            ),
-            child: Center(
-              child: Container(
-                width: dotRadius * 2,
-                height: dotRadius * 2,
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? colorScheme.primary
-                      : colorScheme.onSurface.withValues(alpha: 0.6),
-                  shape: BoxShape.circle,
+              child: Center(
+                child: Container(
+                  width: dotRadius * 2,
+                  height: dotRadius * 2,
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? colorScheme.primary
+                        : colorScheme.onSurface.withValues(alpha: 0.6),
+                    shape: BoxShape.circle,
+                  ),
                 ),
               ),
             ),
@@ -243,11 +283,12 @@ class _QuickPaletteBarState extends State<QuickPaletteBar> {
     });
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: EdgeInsets.symmetric(horizontal: isVertical ? 0 : 2),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
+          strokeAlign: BorderSide.strokeAlignOutside,
           color: colorScheme.outlineVariant.withValues(alpha: 0.35),
           width: 0.75,
         ),
@@ -284,10 +325,12 @@ class _QuickPaletteBarState extends State<QuickPaletteBar> {
 class _ColorSlotPickerDialog extends StatelessWidget {
   const _ColorSlotPickerDialog({
     required this.initialColor,
+    required this.invert,
     required this.isHighlighter,
   });
 
   final Color initialColor;
+  final bool invert;
   final bool isHighlighter;
 
   @override
@@ -319,6 +362,7 @@ class _ColorSlotPickerDialog extends StatelessWidget {
           ];
 
     return AlertDialog(
+      scrollable: true,
       title: Text(
         isHighlighter
             ? t.editor.palette.highlighterSlot
@@ -330,31 +374,38 @@ class _ColorSlotPickerDialog extends StatelessWidget {
         alignment: WrapAlignment.center,
         children: colors.map((c) {
           final isSelected = c.toARGB32() == initialColor.toARGB32();
-          return InkWell(
-            onTap: () => Navigator.of(context).pop(c),
-            borderRadius: BorderRadius.circular(18),
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: c,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isSelected
-                      ? Theme.of(context).colorScheme.primary
-                      : Colors.black26,
-                  width: isSelected ? 3 : 1,
+          final displayColor = c.withInversion(invert);
+          return Semantics(
+            label: ColorBar.findColorName(displayColor),
+            selected: isSelected,
+            button: true,
+            child: InkWell(
+              onTap: () => Navigator.of(context).pop(c),
+              customBorder: const CircleBorder(),
+              child: Container(
+                margin: const EdgeInsets.all(4),
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: displayColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isSelected
+                        ? Theme.of(context).colorScheme.primary
+                        : Colors.black26,
+                    width: isSelected ? 3 : 1,
+                  ),
                 ),
+                child: isSelected
+                    ? Icon(
+                        Icons.check,
+                        size: 20,
+                        color: displayColor.computeLuminance() > 0.5
+                            ? Colors.black
+                            : Colors.white,
+                      )
+                    : null,
               ),
-              child: isSelected
-                  ? Icon(
-                      Icons.check,
-                      size: 20,
-                      color: c.computeLuminance() > 0.5
-                          ? Colors.black
-                          : Colors.white,
-                    )
-                  : null,
             ),
           );
         }).toList(),
@@ -396,6 +447,7 @@ class _SizeSlotSliderDialogState extends State<_SizeSlotSliderDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(t.editor.palette.adjustWidth),
       content: Column(
         mainAxisSize: MainAxisSize.min,
