@@ -1,3 +1,4 @@
+# Modified with GPT-6 Codex.
 name: saber
 description: Opennote — Engineering diagram notebook (Saber fork)
 
@@ -64,6 +65,7 @@ dependencies:
   crypto: ^3.0.2
   encrypt: ^5.0.1
 
+  html: ^0.15.6
   http: ^1.1.0
 
   pdf: ^3.8.4
@@ -189,7 +191,9 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/icon/icon.svg
+    - docs/terms.html
+    - docs/privacy-policy.html
+    - assets/icon/icon_opaque.png
     - assets/images/
     - assets/google_fonts/Atkinson_Hyperlegible_Next/OFL.txt
     - assets/google_fonts/Fira_Mono/OFL.txt

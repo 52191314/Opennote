@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
@@ -56,46 +57,51 @@ class _SettingsSwitchState extends State<SettingsSwitch> {
     icon ??= Icons.settings;
     final hasSubtitle = widget.subtitle != null && widget.subtitle!.isNotEmpty;
 
-    return GestureDetector(
-      onLongPress: () {
-        SettingsPage.showResetDialog(
-          context: context,
-          pref: widget.pref,
-          prefTitle: widget.title,
-        );
-      },
-      child: AdaptiveSwitchListTile(
-        contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
-        secondary: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 120),
-          child: UniIcon(icon, key: ValueKey(icon)),
-        ),
-        title: Text(
-          widget.title,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-            color: colorScheme.onSurface,
-            fontStyle: widget.pref.value != widget.pref.defaultValue
-                ? FontStyle.italic
-                : null,
-          ),
-        ),
-        subtitle: hasSubtitle
-            ? Text(
-                widget.subtitle!,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              )
-            : null,
-        splashRadius: cupertino ? 0 : null,
-        value: widget.pref.value,
-        onChanged: (bool value) {
-          AppleHaptics.selection();
-          widget.pref.value = value;
+    return MergeSemantics(
+      child: GestureDetector(
+        onLongPress: () {
+          SettingsPage.showResetDialog(
+            context: context,
+            pref: widget.pref,
+            prefTitle: widget.title,
+          );
         },
+        child: AdaptiveSwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: 4,
+            horizontal: 16,
+          ),
+          secondary: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 120),
+            child: UniIcon(icon, key: ValueKey(icon)),
+          ),
+          title: Text(
+            widget.title,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: colorScheme.onSurface,
+              fontStyle: widget.pref.value != widget.pref.defaultValue
+                  ? FontStyle.italic
+                  : null,
+            ),
+          ),
+          subtitle: hasSubtitle
+              ? Text(
+                  widget.subtitle!,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                )
+              : null,
+          splashRadius: cupertino ? 0 : null,
+          value: widget.pref.value,
+          onChanged: (bool value) {
+            AppleHaptics.selection();
+            widget.pref.value = value;
+          },
+        ),
       ),
     );
   }

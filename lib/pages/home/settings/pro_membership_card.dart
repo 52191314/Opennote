@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
 library;
@@ -288,19 +289,22 @@ class _FreeUpgradeContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
     final proAccent = OpennoteTokens.proAccentFor(colorScheme.brightness);
+    final days = MonetizationCoordinator.instance.annualOfferDays;
     final headline = trialEligible
-        ? 'Unlock Opennote Pro · 7-Day Free Trial'
+        ? 'Unlock Opennote Pro · $days-Day Free Trial'
         : 'Unlock Opennote Pro';
-    final ctaLabel = trialEligible ? 'Start 7-Day Free Trial' : 'See Pro Plans';
+    final ctaLabel = trialEligible
+        ? 'Start $days-Day Free Trial'
+        : 'See Pro Plans';
     final footnote = trialEligible
         ? (trialSummary ??
               (cupertino
-                  ? '7-day free trial · Cancel anytime in Apple Settings'
-                  : '7-day free trial · Cancel anytime'))
+                  ? '$days-day free trial · Cancel anytime in Apple Settings'
+                  : '$days-day free trial · Cancel anytime'))
         : (annualPriceWithPeriod != null
               ? (cupertino
-                    ? 'Plans from $annualPriceWithPeriod · Cancel anytime in Apple Settings'
-                    : 'Plans from $annualPriceWithPeriod · Cancel anytime')
+                    ? 'Annual plan $annualPriceWithPeriod · Cancel anytime in Apple Settings'
+                    : 'Annual plan $annualPriceWithPeriod · Cancel anytime')
               : (cupertino
                     ? 'Cancel anytime in Apple Settings'
                     : 'Cancel anytime'));
@@ -335,7 +339,7 @@ class _FreeUpgradeContent extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     planSummary ??
-                        'Precision drafting tools, unlimited cloud templates, and crisp vector PDF exports.',
+                        'Precision drafting, unlimited layers and vector PDF export.',
                     style: TextStyle(
                       fontSize: 13,
                       color: colorScheme.onSurfaceVariant,
@@ -347,18 +351,22 @@ class _FreeUpgradeContent extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 5,
-          runSpacing: 4,
-          children: [
-            _BenefitPill(
-              label: cupertino ? 'Apple Pencil Studio' : 'Precision Stylus',
-              colorScheme: colorScheme,
-            ),
-            _BenefitPill(label: 'Infinite Canvas', colorScheme: colorScheme),
-            _BenefitPill(label: 'Vector PDF Export', colorScheme: colorScheme),
-          ],
-        ),
+        if (MediaQuery.sizeOf(context).width >= 500)
+          Wrap(
+            spacing: 5,
+            runSpacing: 4,
+            children: [
+              _BenefitPill(
+                label: cupertino ? 'Apple Pencil Studio' : 'Precision Stylus',
+                colorScheme: colorScheme,
+              ),
+              _BenefitPill(label: 'Infinite Canvas', colorScheme: colorScheme),
+              _BenefitPill(
+                label: 'Vector PDF Export',
+                colorScheme: colorScheme,
+              ),
+            ],
+          ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,

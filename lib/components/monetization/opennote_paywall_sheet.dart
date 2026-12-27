@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Claude Opus 4.5; Google Antigravity
 /// 🤖 Modified with Antigravity; Google DeepMind
@@ -232,7 +233,11 @@ class _OpennotePaywallSheetState extends State<OpennotePaywallSheet> {
   }
 
   void _selectPlan(PaywallPlanViewModel plan) {
-    if (plan.id == _selectedPlanId) return;
+    if (plan.id == _selectedPlanId ||
+        widget.purchaseState == PaywallPurchaseState.purchasing ||
+        widget.purchaseState == PaywallPurchaseState.restoring ||
+        widget.purchaseState == PaywallPurchaseState.pending)
+      return;
     unawaited(AppleHaptics.selection());
     setState(() => _selectedPlanId = plan.id);
     widget.onSelectPlan?.call(plan);
@@ -264,6 +269,33 @@ class _OpennotePaywallSheetState extends State<OpennotePaywallSheet> {
                 constraints.maxHeight >= 520;
             final isCompactHeight = constraints.maxHeight < 500;
 
+            final inlineFooter =
+                !isAlreadyPro &&
+                (MediaQuery.textScalerOf(context).scale(16) > 20 ||
+                    constraints.maxHeight < 360 ||
+                    (constraints.maxHeight < 620 &&
+                        constraints.maxWidth < 520));
+            final footer = _StickyPaywallFooter(
+              selectedPlan: _selectedPlan,
+              purchaseState: widget.purchaseState,
+              errorMessage: widget.errorMessage,
+              statusMessage: widget.statusMessage,
+              isCompactHeight: isCompactHeight,
+              onPurchase: () {
+                unawaited(AppleHaptics.medium());
+                widget.onPurchase?.call(_selectedPlan);
+              },
+              onRestore: widget.onRestore == null
+                  ? null
+                  : () {
+                      unawaited(AppleHaptics.light());
+                      widget.onRestore!();
+                    },
+              onOpenTerms: widget.onOpenTerms,
+              onOpenPrivacy: widget.onOpenPrivacy,
+              onStudentDiscount: widget.onStudentDiscount,
+              onRedeemOfferCode: widget.onRedeemOfferCode,
+            );
             return Column(
               children: [
                 _PaywallTopBar(
@@ -279,38 +311,18 @@ class _OpennotePaywallSheetState extends State<OpennotePaywallSheet> {
                           onManageSubscription: widget.onManageSubscription,
                           onDone: _handleDismiss,
                         )
-                      : isSplitTablet
+                      : isSplitTablet && !inlineFooter
                       ? _buildSplitTabletBody(context)
                       : _buildSingleColumnBody(
                           context,
+                          footer: inlineFooter ? footer : null,
                           maxContentWidth: constraints.maxWidth >= 600
                               ? 540
                               : double.infinity,
                           isCompactHeight: isCompactHeight,
                         ),
                 ),
-                if (!isAlreadyPro)
-                  _StickyPaywallFooter(
-                    selectedPlan: _selectedPlan,
-                    purchaseState: widget.purchaseState,
-                    errorMessage: widget.errorMessage,
-                    statusMessage: widget.statusMessage,
-                    isCompactHeight: isCompactHeight,
-                    onPurchase: () {
-                      unawaited(AppleHaptics.medium());
-                      widget.onPurchase?.call(_selectedPlan);
-                    },
-                    onRestore: widget.onRestore == null
-                        ? null
-                        : () {
-                            unawaited(AppleHaptics.light());
-                            widget.onRestore!();
-                          },
-                    onOpenTerms: widget.onOpenTerms,
-                    onOpenPrivacy: widget.onOpenPrivacy,
-                    onStudentDiscount: widget.onStudentDiscount,
-                    onRedeemOfferCode: widget.onRedeemOfferCode,
-                  ),
+                if (!isAlreadyPro && !inlineFooter) footer,
               ],
             );
           },
@@ -321,59 +333,72 @@ class _OpennotePaywallSheetState extends State<OpennotePaywallSheet> {
 
   Widget _buildSingleColumnBody(
     BuildContext context, {
+    Widget? footer,
     required double maxContentWidth,
     required bool isCompactHeight,
   }) {
     final selectedPlan = _selectedPlan;
     return SingleChildScrollView(
       physics: MonetizationAppleStyle.scrollPhysics(context),
-      padding: EdgeInsets.fromLTRB(
-        OpennoteTokens.s5,
-        isCompactHeight ? OpennoteTokens.s2 : OpennoteTokens.s4,
-        OpennoteTokens.s5,
-        OpennoteTokens.s5,
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxContentWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _PaywallHeroHeader(
-                paywallContext: widget.paywallContext,
-                compact: isCompactHeight,
+      child: Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              OpennoteTokens.s5,
+              isCompactHeight ? OpennoteTokens.s2 : OpennoteTokens.s4,
+              OpennoteTokens.s5,
+              OpennoteTokens.s5,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxContentWidth),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _PaywallHeroHeader(
+                      paywallContext: widget.paywallContext,
+                      compact: isCompactHeight,
+                    ),
+                    SizedBox(
+                      height: isCompactHeight
+                          ? OpennoteTokens.s4
+                          : OpennoteTokens.s5,
+                    ),
+                    _PlanSelectorList(
+                      plans: widget.plans,
+                      selectedPlanId: selectedPlan.id,
+                      onSelect: _selectPlan,
+                    ),
+                    const SizedBox(height: OpennoteTokens.s4),
+                    _BenefitShowcase(
+                      highlights: widget.paywallContext.highlights,
+                    ),
+                    const SizedBox(height: OpennoteTokens.s4),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      child: selectedPlan.hasFreeTrial
+                          ? Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: OpennoteTokens.s4,
+                              ),
+                              child: _TrialTimelineCard(
+                                trialDays: selectedPlan.freeTrialDays,
+                                planTitle: selectedPlan.title,
+                                priceDisplay: selectedPlan.priceDisplay,
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                    const SizedBox(height: OpennoteTokens.s4),
+                    _AutoRenewalDisclosureNote(selectedPlan: selectedPlan),
+                  ],
+                ),
               ),
-              SizedBox(
-                height: isCompactHeight ? OpennoteTokens.s4 : OpennoteTokens.s5,
-              ),
-              _BenefitShowcase(highlights: widget.paywallContext.highlights),
-              const SizedBox(height: OpennoteTokens.s4),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                child: selectedPlan.hasFreeTrial
-                    ? Padding(
-                        padding: const EdgeInsets.only(
-                          bottom: OpennoteTokens.s4,
-                        ),
-                        child: _TrialTimelineCard(
-                          trialDays: selectedPlan.freeTrialDays,
-                          planTitle: selectedPlan.title,
-                          priceDisplay: selectedPlan.priceDisplay,
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              _PlanSelectorList(
-                plans: widget.plans,
-                selectedPlanId: selectedPlan.id,
-                onSelect: _selectPlan,
-              ),
-              const SizedBox(height: OpennoteTokens.s4),
-              _AutoRenewalDisclosureNote(selectedPlan: selectedPlan),
-            ],
+            ),
           ),
-        ),
+          ?footer,
+        ],
       ),
     );
   }
@@ -496,8 +521,12 @@ class _PaywallTopBar extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    ProBadge(label: eyebrow, showIcon: true),
-                    const Spacer(),
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: ProBadge(label: eyebrow, showIcon: true),
+                      ),
+                    ),
                     MonetizationCloseButton(
                       key: const Key('paywall_close_button'),
                       onPressed: onDismiss,
@@ -835,17 +864,18 @@ class _TrialTimelineCard extends StatelessWidget {
             _TimelineStepRow(
               icon: Icons.lock_open_rounded,
               accent: MonetizationAppleStyle.accentColor(brightness),
-              title: 'Today: Unlock all Pro tools (\$0)',
+              title: 'Today: Unlock all Pro tools',
               subtitle:
-                  'Enjoy every template, Apple Pencil drafting tool, and export immediately.',
+                  'No charge today. Try every template, drafting tool and export option.',
               showConnector: true,
             ),
             _TimelineStepRow(
               icon: Icons.event_available_rounded,
               accent: MonetizationAppleStyle.warmGold(brightness),
               title: 'Days 1–$midpointDay: Decide at your pace',
-              subtitle:
-                  'Explore calmly — cancel in $settingsLabel before Day $trialDays and you won\'t be charged.',
+              subtitle: isGooglePlay
+                  ? 'To avoid a charge, cancel in $settingsLabel before the trial ends.'
+                  : 'To avoid a charge, cancel in Settings at least 24 hours before the trial ends.',
               showConnector: true,
             ),
             _TimelineStepRow(
@@ -853,8 +883,7 @@ class _TrialTimelineCard extends StatelessWidget {
               accent: MonetizationAppleStyle.successColor(brightness),
               title:
                   'Day $trialDays: $planTitle plan begins ($priceDisplay) · Cancel anytime',
-              subtitle:
-                  'Continue seamlessly or cancel beforehand in $settingsLabel with no charge.',
+              subtitle: 'Manage your subscription in $settingsLabel.',
               showConnector: false,
             ),
           ],
@@ -1110,81 +1139,15 @@ class _PlanCardState extends State<_PlanCard> {
                     ),
                     const SizedBox(height: OpennoteTokens.s2),
                   ],
-                  Row(
-                    children: [
-                      _SelectionIndicator(
-                        isSelected: isSelected,
-                        accent: accent,
-                      ),
-                      const SizedBox(width: OpennoteTokens.s3),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: OpennoteTokens.s2,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(
-                                  plan.title,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.2,
-                                    color: scheme.onSurface,
-                                  ),
-                                ),
-                                if (plan.savingsPill != null)
-                                  DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: success.withValues(alpha: 0.13),
-                                      borderRadius: const BorderRadius.all(
-                                        Radius.circular(
-                                          OpennoteTokens.radiusPill,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 2,
-                                      ),
-                                      child: Text(
-                                        plan.savingsPill!,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                          color: success,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            if (plan.hasFreeTrial) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                '${plan.freeTrialDays}-day free trial included',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: accent,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ] else ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                plan.billingPeriodLabel,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: OpennoteTokens.s2),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final stackPrice =
+                          constraints.maxWidth <
+                          MediaQuery.textScalerOf(context).scale(300);
+                      final price = Column(
+                        crossAxisAlignment: stackPrice
+                            ? CrossAxisAlignment.start
+                            : CrossAxisAlignment.end,
                         children: [
                           Text(
                             plan.priceDisplay,
@@ -1216,8 +1179,91 @@ class _PlanCardState extends State<_PlanCard> {
                               ),
                             ),
                         ],
-                      ),
-                    ],
+                      );
+                      return Row(
+                        children: [
+                          _SelectionIndicator(
+                            isSelected: isSelected,
+                            accent: accent,
+                          ),
+                          const SizedBox(width: OpennoteTokens.s3),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  spacing: OpennoteTokens.s2,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      plan.title,
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: -0.2,
+                                            color: scheme.onSurface,
+                                          ),
+                                    ),
+                                    if (plan.savingsPill != null)
+                                      DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: success.withValues(
+                                            alpha: 0.13,
+                                          ),
+                                          borderRadius: const BorderRadius.all(
+                                            Radius.circular(
+                                              OpennoteTokens.radiusPill,
+                                            ),
+                                          ),
+                                        ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
+                                          ),
+                                          child: Text(
+                                            plan.savingsPill!,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              color: success,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                if (plan.hasFreeTrial) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${plan.freeTrialDays}-day free trial included',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: accent,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ] else ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    plan.billingPeriodLabel,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                                if (stackPrice) ...[
+                                  const SizedBox(height: 6),
+                                  price,
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: OpennoteTokens.s2),
+                          if (!stackPrice) Flexible(child: price),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),
@@ -1522,8 +1568,10 @@ class _StickyPaywallFooter extends StatelessWidget {
                         accent: MonetizationAppleStyle.accentColor(brightness),
                         message: statusMessage!,
                       ),
-                    SizedBox(
-                      height: isCompactHeight ? 44 : 52,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: isCompactHeight ? 44 : 52,
+                      ),
                       child: FilledButton(
                         key: const Key('paywall_primary_cta'),
                         onPressed: isBusy || isSuccess || isPending
@@ -1768,8 +1816,7 @@ class _CtaButtonContent extends StatelessWidget {
 
     return Text(
       label,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
       style: const TextStyle(
         fontSize: 16,
         fontWeight: FontWeight.w700,
@@ -1811,7 +1858,7 @@ class _FooterTextLink extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 8, vertical: compact ? 4 : 8),
         minimumSize: Size(44, compact ? 32 : 44),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        textStyle: TextStyle(
+        textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
           fontSize: 12,
           fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500,
         ),
@@ -1823,7 +1870,7 @@ class _FooterTextLink extends StatelessWidget {
             MonetizationLoadingIndicator(color: textColor, size: 12),
             const SizedBox(width: 6),
           ],
-          Text(label),
+          Flexible(child: Text(label, textAlign: TextAlign.center)),
         ],
       ),
     );

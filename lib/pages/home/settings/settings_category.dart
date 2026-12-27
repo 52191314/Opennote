@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
@@ -48,7 +49,11 @@ enum SettingsCategory {
     if (selectedCategory != SettingsCategory.all && selectedCategory != this) {
       return false;
     }
-    if (searchQuery.isEmpty) return true;
-    return searchKeywords.toLowerCase().contains(searchQuery.toLowerCase());
+    final index = '$label $searchKeywords'.toLowerCase();
+    return searchQuery
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .every(index.contains);
   }
 }

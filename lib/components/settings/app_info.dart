@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Modified with Claude Code (Claude Opus 5.5); Google Antigravity
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
@@ -7,8 +8,8 @@ import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
+import 'package:saber/components/settings/legal_document.dart';
 import 'package:saber/components/settings/update_manager.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/flavor_config.dart';
@@ -93,8 +94,8 @@ class AppInfo extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
         leading: ClipRRect(
           borderRadius: BorderRadius.circular(OpennoteTokens.radiusSm),
-          child: SvgPicture.asset(
-            'assets/icon/icon.svg',
+          child: Image.asset(
+            'assets/icon/icon_opaque.png',
             width: 30,
             height: 30,
           ),
@@ -135,7 +136,11 @@ class AppInfo extends StatelessWidget {
       applicationVersion: info,
       applicationIcon: ClipRRect(
         borderRadius: BorderRadius.circular(OpennoteTokens.radiusSm),
-        child: SvgPicture.asset('assets/icon/icon.svg', width: 50, height: 50),
+        child: Image.asset(
+          'assets/icon/icon_opaque.png',
+          width: 50,
+          height: 50,
+        ),
       ),
       applicationLegalese:
           '© $buildYear Opennote Contributors · $privacyReassurance',
@@ -151,16 +156,14 @@ class AppInfo extends StatelessWidget {
             ),
           ),
         TextButton(
-          onPressed: () =>
-              launchUrl(privacyPolicyUrl, mode: LaunchMode.externalApplication),
+          onPressed: () => LegalDocument.privacy.show(context),
           child: SizedBox(
             width: double.infinity,
             child: Text(t.appInfo.privacyPolicyButton),
           ),
         ),
         TextButton(
-          onPressed: () =>
-              launchUrl(termsOfUseUrl, mode: LaunchMode.externalApplication),
+          onPressed: () => LegalDocument.terms.show(context),
           child: const SizedBox(
             width: double.infinity,
             child: Text('Terms of Use'),

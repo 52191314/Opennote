@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 /// 🤖 Modified with Claude Opus 4.5; Google Antigravity
@@ -13,6 +14,7 @@ import 'package:saber/components/home/quick_template_strip.dart';
 import 'package:saber/components/monetization/monetization_ui.dart';
 import 'package:saber/components/onboarding/welcome_onboarding_dialog.dart';
 import 'package:saber/components/settings/app_info.dart';
+import 'package:saber/components/settings/legal_document.dart';
 import 'package:saber/data/is_this_a_test.dart';
 import 'package:saber/data/monetization/conversion_analytics.dart';
 import 'package:saber/data/monetization/entitlement_service.dart';
@@ -138,7 +140,14 @@ class MonetizationCoordinator {
     if (isInTrial) {
       final days = entitlementService.trialDaysRemaining;
       final unit = days == 1 ? 'day' : 'days';
-      return '7-Day Free Trial · $days $unit left';
+      final activeSku = entitlementService.state.activeSkuId;
+      final duration = activeSku == null
+          ? null
+          : _planFor(activeSku)?.trialDays;
+      final trial = duration != null && duration > 0
+          ? '$duration-Day Free Trial'
+          : 'Free Trial';
+      return '$trial · $days $unit left';
     }
     return switch (entitlementService.state.tier) {
       SubscriptionTier.proAnnual => 'Annual Plan · Active',
@@ -206,12 +215,16 @@ class MonetizationCoordinator {
         '${plan.formattedPrice} per $period. Cancel anytime in Settings.';
   }
 
+  /// Length of the annual introductory offer for this account.
+  int get annualOfferDays =>
+      _planFor(OpennoteSubscriptionCatalog.annualSkuId)?.trialDays ?? 0;
+
   SubscriptionPlan? _planFor(String skuId) {
     final canonical = OpennoteSubscriptionCatalog.canonicalizeSkuId(skuId);
-    for (final plan in entitlementService.catalog) {
+    for (final plan in entitlementService.availablePlans) {
       if (plan.skuId == canonical) return plan;
     }
-    return OpennoteSubscriptionCatalog.planForSku(canonical);
+    return null;
   }
 
   /// Restores purchases from the store and classifies the outcome (no UI).
@@ -284,8 +297,7 @@ class MonetizationCoordinator {
 
   /// Maps the active [EntitlementService.catalog] into paywall view models.
   List<PaywallPlanViewModel> buildPlanViewModels() {
-    final catalog = entitlementService.catalog;
-    if (catalog.isEmpty) return OpennotePaywallDefaults.defaultPlans;
+    final catalog = entitlementService.availablePlans;
 
     final monthlyPlan = catalog
         .where((p) => p.tier == SubscriptionTier.proMonthly)
@@ -293,7 +305,6 @@ class MonetizationCoordinator {
     final viewModels = <PaywallPlanViewModel>[];
 
     for (final plan in catalog) {
-      if (plan.tier == SubscriptionTier.proStudentAnnual) continue;
       if (plan.billingPeriod == BillingPeriod.none) continue;
       final period = switch (plan.billingPeriod) {
         BillingPeriod.annual => PaywallBillingPeriod.annual,
@@ -301,21 +312,27 @@ class MonetizationCoordinator {
         BillingPeriod.lifetime => PaywallBillingPeriod.lifetime,
         BillingPeriod.none => PaywallBillingPeriod.annual,
       };
-      final savings = monthlyPlan == null
+      final savings =
+          monthlyPlan == null || monthlyPlan.currencyCode != plan.currencyCode
           ? 0
           : plan.savingsPercentAgainst(monthlyPlan);
       viewModels.add(
         PaywallPlanViewModel(
           id: plan.skuId,
           title: switch (period) {
-            PaywallBillingPeriod.annual => 'Annual',
+            PaywallBillingPeriod.annual =>
+              plan.tier.isStudent ? 'Student Annual' : 'Annual',
             PaywallBillingPeriod.monthly => 'Monthly',
             PaywallBillingPeriod.lifetime => 'Lifetime',
           },
           billingPeriod: period,
           priceDisplay: plan.formattedPriceWithPeriod,
           equivalentMonthlyDisplay: plan.formattedMonthlyEquivalent,
-          badgeText: plan.badgeText,
+          badgeText: plan.tier.isStudent
+              ? 'STUDENTS & EDUCATORS'
+              : plan.isRecommended
+              ? 'RECOMMENDED'
+              : plan.badgeText,
           savingsPill: savings > 0 ? 'Save $savings%' : null,
           freeTrialDays: plan.trialDays,
           isRecommended: plan.isRecommended,
@@ -323,9 +340,7 @@ class MonetizationCoordinator {
       );
     }
 
-    return viewModels.isEmpty
-        ? OpennotePaywallDefaults.defaultPlans
-        : viewModels;
+    return viewModels;
   }
 
   /// Whether a free user has temporarily snoozed the Home Pro banner.
@@ -366,6 +381,7 @@ class MonetizationCoordinator {
           trialDaysRemaining: trialDaysRemainingOrNull,
           activePlanLabel: planSummary,
           isCompact: true,
+          offerDays: annualOfferDays,
           onTap: () => unawaited(
             isPro
                 ? openManageSubscriptionsWithFeedback(context)
@@ -377,24 +393,6 @@ class MonetizationCoordinator {
           onDismiss: isPro ? null : snoozeHomeProBanner,
         );
       },
-    );
-  }
-
-  /// Opens the canonical Terms of Use page in the external browser.
-  Future<bool> openTermsOfUse() {
-    if (isThisATest) return Future.value(true);
-    return launchUrl(
-      AppInfo.termsOfUseUrl,
-      mode: LaunchMode.externalApplication,
-    );
-  }
-
-  /// Opens the canonical Privacy Policy page in the external browser.
-  Future<bool> openPrivacyPolicy() {
-    if (isThisATest) return Future.value(true);
-    return launchUrl(
-      AppInfo.privacyPolicyUrl,
-      mode: LaunchMode.externalApplication,
     );
   }
 
@@ -465,10 +463,21 @@ class MonetizationCoordinator {
     );
 
     final paywallContext = PaywallContext.forTrigger(trigger);
-    unawaited(entitlementService.loadCatalog());
     final screenWidth = MediaQuery.sizeOf(context).width;
 
     Widget buildReactiveSheet(BuildContext sheetContext) {
+      void closeSheet() {
+        if (!sheetContext.mounted) return;
+        final route = ModalRoute.of(sheetContext);
+        if (route == null || !route.isActive) return;
+        final navigator = Navigator.of(sheetContext);
+        if (route.isCurrent) {
+          navigator.pop();
+        } else {
+          navigator.removeRoute(route);
+        }
+      }
+
       return _LivePaywallSheetHost(
         entitlementService: entitlementService,
         paywallContext: paywallContext,
@@ -479,17 +488,12 @@ class MonetizationCoordinator {
             ConversionEventType.paywallDismissed,
             properties: {'trigger': trigger.name},
           );
-          if (sheetContext.mounted && Navigator.of(sheetContext).canPop()) {
-            Navigator.of(sheetContext).pop();
-          }
+          closeSheet();
         },
-        onUnlocked: () {
-          if (sheetContext.mounted && Navigator.of(sheetContext).canPop()) {
-            Navigator.of(sheetContext).pop();
-          }
-        },
-        onOpenTerms: () => unawaited(openTermsOfUse()),
-        onOpenPrivacy: () => unawaited(openPrivacyPolicy()),
+        onUnlocked: closeSheet,
+        onOpenTerms: () => unawaited(LegalDocument.terms.show(sheetContext)),
+        onOpenPrivacy: () =>
+            unawaited(LegalDocument.privacy.show(sheetContext)),
       );
     }
 
@@ -538,6 +542,7 @@ class MonetizationCoordinator {
     );
 
     final plans = buildPlanViewModels();
+    if (plans.isEmpty) return showPaywall(context, trigger: trigger);
     final recommended = plans.firstWhere(
       (p) => p.isRecommended,
       orElse: () => plans.first,
@@ -547,6 +552,7 @@ class MonetizationCoordinator {
         : recommended.ctaLabel;
 
     var openFullPaywall = false;
+    var restore = false;
     await ProFeatureGateSheet.show(
       context,
       paywallContext: PaywallContext.forTrigger(trigger),
@@ -554,8 +560,11 @@ class MonetizationCoordinator {
       trialDisclosure: recommended.effectiveFootnote,
       onTryPro: () => openFullPaywall = true,
       onComparePlans: () => openFullPaywall = true,
+      onRestore: () => restore = true,
     );
 
+    if (restore && context.mounted)
+      return restorePurchasesWithFeedback(context);
     if (openFullPaywall && context.mounted) {
       return showPaywall(context, trigger: trigger);
     }
@@ -611,19 +620,21 @@ class MonetizationCoordinator {
   ) async {
     stows.hasSeenOnboarding.value = true;
     stows.onboardingCompleted.value = true;
-    stows.onboardingPersona.value = result.persona.name;
+    if (!result.skipped) {
+      stows.onboardingPersona.value = result.persona.name;
 
-    final recommendedPattern = _patternForTemplateId(
-      result.persona.recommendedTemplateId,
-    );
-    if (recommendedPattern != null) {
-      stows.lastBackgroundPattern.value = recommendedPattern;
+      final recommendedPattern = _patternForTemplateId(
+        result.persona.recommendedTemplateId,
+      );
+      if (recommendedPattern != null) {
+        stows.lastBackgroundPattern.value = recommendedPattern;
+      }
+
+      entitlementService.analytics.log(
+        ConversionEventType.personaSelected,
+        properties: {'persona': result.persona.name},
+      );
     }
-
-    entitlementService.analytics.log(
-      ConversionEventType.personaSelected,
-      properties: {'persona': result.persona.name},
-    );
     entitlementService.analytics.log(
       ConversionEventType.onboardingCompleted,
       properties: {
@@ -971,6 +982,7 @@ class _LivePaywallSheetHostState extends State<_LivePaywallSheetHost> {
   void initState() {
     super.initState();
     widget.entitlementService.addListener(_handleEntitlementChanged);
+    unawaited(_retry());
   }
 
   @override
@@ -979,6 +991,7 @@ class _LivePaywallSheetHostState extends State<_LivePaywallSheetHost> {
     if (oldWidget.entitlementService != widget.entitlementService) {
       oldWidget.entitlementService.removeListener(_handleEntitlementChanged);
       widget.entitlementService.addListener(_handleEntitlementChanged);
+      unawaited(_retry());
     }
   }
 
@@ -1039,7 +1052,7 @@ class _LivePaywallSheetHostState extends State<_LivePaywallSheetHost> {
 
     if (result.status == PurchaseStatus.pending) {
       setState(() {
-        _purchaseState = PaywallPurchaseState.idle;
+        _purchaseState = PaywallPurchaseState.pending;
         _errorMessage = result.errorMessage ?? pendingFallback;
       });
       return;
@@ -1084,35 +1097,96 @@ class _LivePaywallSheetHostState extends State<_LivePaywallSheetHost> {
     });
   }
 
-  Future<void> _handleStudentDiscount() => _runPurchase(
-    OpennoteSubscriptionCatalog.studentAnnualSkuId,
-    pendingFallback: _pendingApprovalCopy(),
-    errorFallback: 'Student plan could not be activated.',
+  var _loading = false;
+
+  Future<void> _retry() async {
+    setState(() {
+      _loading = true;
+      _errorMessage = null;
+    });
+    try {
+      await widget.entitlementService.loadCatalog();
+    } on Exception {
+      if (mounted) _errorMessage = 'Could not load prices. Please try again.';
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Widget _storeUnavailable() => Material(
+    child: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: CloseButton(onPressed: widget.onDismiss),
+          ),
+          const Icon(Icons.storefront_outlined, size: 44),
+          const SizedBox(height: 16),
+          Text(
+            'Opennote Pro',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _loading
+                ? 'Getting prices from the App Store...'
+                : _errorMessage ??
+                      'App Store prices are unavailable. Check your connection and try again. You can keep using your notebooks offline.',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: _loading ? null : _retry,
+            child: Text(_loading ? 'Checking prices...' : 'Try Again'),
+          ),
+          TextButton(
+            onPressed: _purchaseState == PaywallPurchaseState.restoring
+                ? null
+                : _handleRestore,
+            child: const Text('Restore Purchases'),
+          ),
+          TextButton(
+            onPressed: widget.onOpenTerms,
+            child: const Text('Terms of Use'),
+          ),
+          TextButton(
+            onPressed: widget.onOpenPrivacy,
+            child: const Text('Privacy Policy'),
+          ),
+        ],
+      ),
+    ),
   );
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: widget.entitlementService,
-      builder: (context, _) => OpennotePaywallSheet(
-        paywallContext: widget.paywallContext,
-        plans: widget.plansBuilder(),
-        initialSelectedPlanId: widget.initialSelectedPlanId,
-        purchaseState: _purchaseState,
-        errorMessage: _errorMessage,
-        onSelectPlan: (plan) {
-          widget.entitlementService.analytics.log(
-            ConversionEventType.planSelected,
-            properties: {'skuId': plan.id},
-          );
-        },
-        onPurchase: _handlePurchase,
-        onRestore: _handleRestore,
-        onDismiss: widget.onDismiss,
-        onOpenTerms: widget.onOpenTerms,
-        onOpenPrivacy: widget.onOpenPrivacy,
-        onStudentDiscount: _handleStudentDiscount,
-      ),
+      builder: (context, _) {
+        final plans = widget.plansBuilder();
+        if (plans.isEmpty) return _storeUnavailable();
+        return OpennotePaywallSheet(
+          paywallContext: widget.paywallContext,
+          plans: plans,
+          initialSelectedPlanId: widget.initialSelectedPlanId,
+          purchaseState: _purchaseState,
+          errorMessage: _errorMessage,
+          onSelectPlan: (plan) {
+            widget.entitlementService.analytics.log(
+              ConversionEventType.planSelected,
+              properties: {'skuId': plan.id},
+            );
+          },
+          onPurchase: _handlePurchase,
+          onRestore: _handleRestore,
+          onDismiss: widget.onDismiss,
+          onOpenTerms: widget.onOpenTerms,
+          onOpenPrivacy: widget.onOpenPrivacy,
+        );
+      },
     );
   }
 }

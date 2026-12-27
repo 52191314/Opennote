@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Antigravity; Google DeepMind
 library;
@@ -21,6 +22,7 @@ class ProUpgradeBanner extends StatefulWidget {
     this.trialDaysRemaining,
     this.activePlanLabel,
     this.isCompact = false,
+    this.offerDays = 7,
     this.onTap,
     this.onDismiss,
   });
@@ -36,6 +38,9 @@ class ProUpgradeBanner extends StatefulWidget {
 
   /// Uses a tighter single-row layout suited for Home headers or sidebars.
   final bool isCompact;
+
+  /// Number of free days offered on the current annual plan.
+  final int offerDays;
 
   /// Invoked when the banner is tapped (e.g. open paywall or manage plan).
   final VoidCallback? onTap;
@@ -173,14 +178,19 @@ class _ProUpgradeBannerState extends State<ProUpgradeBanner> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    'Upgrade to Opennote Pro · 7 Days Free',
+                    widget.isCompact
+                        ? 'Explore Opennote Pro'
+                        : widget.offerDays > 0
+                        ? 'Upgrade to Opennote Pro \u00b7 ${widget.offerDays} Days Free'
+                        : 'Explore Opennote Pro',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.15,
                       color: scheme.onSurface,
                     ),
                   ),
-                  const ProBadge(size: ProBadgeSize.compact),
+                  if (!widget.isCompact)
+                    const ProBadge(size: ProBadgeSize.compact),
                 ],
               ),
               if (!widget.isCompact) ...[
@@ -303,7 +313,8 @@ class _ProUpgradeBannerState extends State<ProUpgradeBanner> {
                       color: scheme.onSurface,
                     ),
                   ),
-                  const ProBadge(size: ProBadgeSize.compact),
+                  if (!widget.isCompact)
+                    const ProBadge(size: ProBadgeSize.compact),
                 ],
               ),
               if (widget.activePlanLabel != null) ...[

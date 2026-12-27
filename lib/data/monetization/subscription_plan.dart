@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Claude Opus 4.5; Google Antigravity
 library;
@@ -168,7 +169,8 @@ class SubscriptionPlan {
   /// Formatted monthly equivalent price (e.g. "$0.83/mo"), or null if non-recurring.
   String? get formattedMonthlyEquivalent {
     final monthly = monthlyEquivalentPrice;
-    if (monthly == null) return null;
+    if (monthly == null || (localizedPrice != null && currencyCode != 'USD'))
+      return null;
     return '$currencySymbol${monthly.toStringAsFixed(2)}/mo';
   }
 
@@ -176,6 +178,7 @@ class SubscriptionPlan {
   ///
   /// Returns 0 for non-recurring plans or if the plan is not cheaper per month.
   int savingsPercentAgainst(SubscriptionPlan baselineMonthlyPlan) {
+    if (currencyCode != baselineMonthlyPlan.currencyCode) return 0;
     final baselineMonthly = baselineMonthlyPlan.monthlyEquivalentPrice;
     final thisMonthly = monthlyEquivalentPrice;
     if (baselineMonthly == null ||

@@ -1,9 +1,11 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity (storekit-dart-bridge agent)
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:saber/components/monetization/opennote_paywall_sheet.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/monetization/monetization.dart';
 import 'package:saber/data/monetization/storekit_purchase_gateway.dart';
@@ -78,6 +80,71 @@ void main() {
       );
     });
   });
+
+  testWidgets(
+    'unavailable storefront supports offline terms, privacy and retry',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      var online = false;
+      _mock((call) async {
+        expect(call.method, 'queryProducts');
+        if (!online) throw PlatformException(code: 'offline');
+        return [
+          _product(
+            OpennoteSubscriptionCatalog.annualSkuId,
+            price: '10,99 EUR',
+            amount: 10.99,
+            currency: 'EUR',
+            trialDays: 7,
+          ),
+          _product(OpennoteSubscriptionCatalog.monthlySkuId, price: ' '),
+        ];
+      });
+      final store = EntitlementService(gateway: StoreKitPurchaseGateway());
+      addTearDown(store.dispose);
+      final coordinator = MonetizationCoordinator(entitlementService: store);
+      await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+      final sheet = coordinator.showPaywall(
+        tester.element(find.byType(Scaffold)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(OpennotePaywallSheet), findsNothing);
+      expect(find.text('Restore Purchases'), findsOneWidget);
+      for (final (link, heading) in [
+        ('Terms of Use', '1. Acceptance of Terms'),
+        ('Privacy Policy', '1. Overview & Commitment'),
+      ]) {
+        await tester.tap(find.text(link));
+        for (var i = 0; i < 40 && find.text(heading).evaluate().isEmpty; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await tester.pumpAndSettle();
+        expect(find.text(heading), findsOneWidget);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+      online = true;
+      await tester.tap(find.text('Try Again'));
+      await tester.pumpAndSettle();
+      final plan = coordinator.buildPlanViewModels().single;
+      expect(plan.freeTrialDays, 0);
+      expect(plan.equivalentMonthlyDisplay, isNull);
+      expect(plan.savingsPill, isNull);
+      expect(find.text('10,99 EUR/yr'), findsOneWidget);
+      expect(
+        find.textContaining('free trial', findRichText: true),
+        findsNothing,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(await sheet, isFalse);
+    },
+  );
 
   group('loadProducts', () {
     test(

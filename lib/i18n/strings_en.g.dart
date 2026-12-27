@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 ///
 /// Generated file. Do not edit.
 ///
@@ -79,11 +80,20 @@ class Translations$home$en {
 	late final Translations$home$tooltips$en tooltips = Translations$home$tooltips$en.internal(_root);
 	late final Translations$home$create$en create = Translations$home$create$en.internal(_root);
 
-	/// en: 'Welcome to Saber'
-	String get welcome => 'Welcome to Saber';
+	/// en: 'Welcome to Opennote'
+	String get welcome => 'Welcome to Opennote';
 
 	/// en: 'The file you selected is not supported. Please select an sbn, sbn2, sba, or pdf file.'
 	String get invalidFormat => 'The file you selected is not supported. Please select an sbn, sbn2, sba, or pdf file.';
+
+	/// en: 'Could not import PDF'
+	String get pdfImportFailed => 'Could not import PDF';
+
+	/// en: 'Check that the file is downloaded and opens without a password, then try again.'
+	String get pdfImportHelp => 'Check that the file is downloaded and opens without a password, then try again.';
+
+	/// en: 'PDF page unavailable. Check that the original file has finished syncing, then reopen this note.'
+	String get pdfUnavailable => 'PDF page unavailable. Check that the original file has finished syncing, then reopen this note.';
 
 	/// en: 'No files found'
 	String get noFiles => 'No files found';
@@ -151,8 +161,8 @@ class Translations$settings$en {
 	/// en: 'Resync everything'
 	String get resyncEverything => 'Resync everything';
 
-	/// en: 'Open Saber folder'
-	String get openDataDir => 'Open Saber folder';
+	/// en: 'Open Opennote folder'
+	String get openDataDir => 'Open Opennote folder';
 
 	late final Translations$settings$customDataDir$en customDataDir = Translations$settings$customDataDir$en.internal(_root);
 
@@ -538,6 +548,9 @@ class Translations$home$renameNote$en {
 
 	/// en: 'Note name reserved'
 	String get noteNameReserved => 'Note name reserved';
+
+	/// en: 'Could not rename this note. Check that it still exists and try again.'
+	String get failed => 'Could not rename this note. Check that it still exists and try again.';
 }
 
 // Path: home.moveNote
@@ -550,6 +563,12 @@ class Translations$home$moveNote$en {
 
 	/// en: 'Move note'
 	String get moveNote => 'Move note';
+
+	/// en: 'Moved $name to $destination'
+	String moved({required Object name, required Object destination}) => 'Moved ${name} to ${destination}';
+
+	/// en: 'Could not move $name. Check the folder and try again.'
+	String failed({required Object name}) => 'Could not move ${name}. Check the folder and try again.';
 
 	/// en: 'Move $n notes'
 	String moveNotes({required Object n}) => 'Move ${n} notes';
@@ -583,6 +602,9 @@ class Translations$home$search$en {
 
 	/// en: 'Scanning...'
 	String get scanning => 'Scanning...';
+
+	/// en: 'Could not open your library. Check your storage and try again.'
+	String get unavailable => 'Could not open your library. Check your storage and try again.';
 
 	/// en: '$n results found'
 	String resultsFound({required Object n}) => '${n} results found';
@@ -671,8 +693,8 @@ class Translations$sentry$consent$en {
 
 	// Translations
 
-	/// en: 'Help improve Saber?'
-	String get title => 'Help improve Saber?';
+	/// en: 'Help improve Opennote?'
+	String get title => 'Help improve Opennote?';
 
 	late final Translations$sentry$consent$description$en description = Translations$sentry$consent$description$en.internal(_root);
 	late final Translations$sentry$consent$answers$en answers = Translations$sentry$consent$answers$en.internal(_root);
@@ -728,8 +750,8 @@ class Translations$settings$prefLabels$en {
 	/// en: 'Atkinson Hyperlegible font'
 	String get hyperlegibleFont => 'Atkinson Hyperlegible font';
 
-	/// en: 'Check for Saber updates'
-	String get shouldCheckForUpdates => 'Check for Saber updates';
+	/// en: 'Check for Opennote updates'
+	String get shouldCheckForUpdates => 'Check for Opennote updates';
 
 	/// en: 'Faster updates'
 	String get shouldAlwaysAlertForUpdates => 'Faster updates';
@@ -794,8 +816,8 @@ class Translations$settings$prefLabels$en {
 	/// en: 'Simplified home layout'
 	String get simplifiedHomeLayout => 'Simplified home layout';
 
-	/// en: 'Custom Saber folder'
-	String get customDataDir => 'Custom Saber folder';
+	/// en: 'Custom Opennote folder'
+	String get customDataDir => 'Custom Opennote folder';
 
 	/// en: 'Error reporting'
 	String get sentry => 'Error reporting';
@@ -878,8 +900,8 @@ class Translations$settings$prefDescriptions$en {
 	/// en: 'Increases legibility for users with low vision'
 	String get hyperlegibleFont => 'Increases legibility for users with low vision';
 
-	/// en: '(Not recommended) Allow Saber to connect to servers with self-signed/untrusted certificates'
-	String get allowInsecureConnections => '(Not recommended) Allow Saber to connect to servers with self-signed/untrusted certificates';
+	/// en: '(Not recommended) Allow Opennote to connect to servers with self-signed/untrusted certificates'
+	String get allowInsecureConnections => '(Not recommended) Allow Opennote to connect to servers with self-signed/untrusted certificates';
 
 	/// en: 'For e-ink displays'
 	String get preferGreyscale => 'For e-ink displays';
@@ -1107,8 +1129,8 @@ class Translations$login$encLoginStep$en {
 	/// en: 'To protect your data, please enter your encryption password:'
 	String get enterEncPassword => 'To protect your data, please enter your encryption password:';
 
-	/// en: 'New to Saber? Just enter a new encryption password.'
-	String get newToSaber => 'New to Saber? Just enter a new encryption password.';
+	/// en: 'New to Opennote? Just enter a new encryption password.'
+	String get newToSaber => 'New to Opennote? Just enter a new encryption password.';
 
 	/// en: 'Encryption password'
 	String get encPassword => 'Encryption password';
@@ -1170,8 +1192,8 @@ class Translations$profile$faq$1$en {
 	/// en: 'How do I change my Nextcloud password?'
 	String get q => 'How do I change my Nextcloud password?';
 
-	/// en: 'Go to your server website and log in. Then go to Settings > Security > Change password. You'll need to log out and log back in to Saber after changing your password.'
-	String get a => 'Go to your server website and log in. Then go to Settings > Security > Change password. You\'ll need to log out and log back in to Saber after changing your password.';
+	/// en: 'Go to your server website and log in. Then go to Settings > Security > Change password. You'll need to log out and log back in to Opennote after changing your password.'
+	String get a => 'Go to your server website and log in. Then go to Settings > Security > Change password. You\'ll need to log out and log back in to Opennote after changing your password.';
 }
 
 // Path: profile.faq.2
@@ -1185,8 +1207,8 @@ class Translations$profile$faq$2$en {
 	/// en: 'How do I change my encryption password?'
 	String get q => 'How do I change my encryption password?';
 
-	/// en: '0. Make sure syncing is complete (see the sync progress on the home screen). 1. Log out of Saber. 2. Go to your server website and delete your 'Saber' folder. This will delete all your notes from the server. 3. Log back in to Saber. You can choose a new encryption password when logging in. 4. Don't forget to log out and log back in to Saber on your other devices too.'
-	String get a => '0. Make sure syncing is complete (see the sync progress on the home screen).\n1. Log out of Saber.\n2. Go to your server website and delete your \'Saber\' folder. This will delete all your notes from the server.\n3. Log back in to Saber. You can choose a new encryption password when logging in.\n4. Don\'t forget to log out and log back in to Saber on your other devices too.';
+	/// en: '0. Make sure syncing is complete (see the sync progress on the home screen). 1. Log out of Opennote. 2. Go to your server website and delete your 'Saber' folder. This will delete all your notes from the server. 3. Log back in to Opennote. You can choose a new encryption password when logging in. 4. Don't forget to log out and log back in to Opennote on your other devices too.'
+	String get a => '0. Make sure syncing is complete (see the sync progress on the home screen).\n1. Log out of Opennote.\n2. Go to your server website and delete your \'Saber\' folder. This will delete all your notes from the server.\n3. Log back in to Opennote. You can choose a new encryption password when logging in.\n4. Don\'t forget to log out and log back in to Opennote on your other devices too.';
 }
 
 // Path: profile.faq.3
@@ -1551,8 +1573,8 @@ class Translations$editor$versionTooNew$en {
 
 	// Translations
 
-	/// en: 'This note was edited using a newer version of Saber'
-	String get title => 'This note was edited using a newer version of Saber';
+	/// en: 'This note was edited using a newer version of Opennote'
+	String get title => 'This note was edited using a newer version of Opennote';
 
 	/// en: 'Editing this note may result in some information being lost. Do you want to ignore this and edit it anyway?'
 	String get subtitle => 'Editing this note may result in some information being lost. Do you want to ignore this and edit it anyway?';
@@ -2472,6 +2494,9 @@ class Translations$onboarding$flow$en {
 	/// en: 'Continue with Free'
 	String get continueWithFree => 'Continue with Free';
 
+	/// en: 'Your notebook is ready'
+	String get ready => 'Your notebook is ready';
+
 	/// en: 'Restore Purchases'
 	String get restorePurchases => 'Restore Purchases';
 
@@ -2646,8 +2671,8 @@ class Translations$login$ncLoginStep$loginFlow$en {
 
 	// Translations
 
-	/// en: 'Please authorize Saber to access your Nextcloud account'
-	String get pleaseAuthorize => 'Please authorize Saber to access your Nextcloud account';
+	/// en: 'Please authorize Opennote to access your Nextcloud account'
+	String get pleaseAuthorize => 'Please authorize Opennote to access your Nextcloud account';
 
 	/// en: 'Please follow the prompts in the Nextcloud interface'
 	String get followPrompts => 'Please follow the prompts in the Nextcloud interface';
@@ -2682,8 +2707,8 @@ class Translations$login$encLoginStep$encFaq$1$en {
 	/// en: 'I haven't set an encryption password yet. Where do I get it?'
 	String get q => 'I haven\'t set an encryption password yet. Where do I get it?';
 
-	/// en: 'Choose a new encryption password and enter it above. Saber will generate your encryption keys from this password automatically.'
-	String get a => 'Choose a new encryption password and enter it above.\nSaber will generate your encryption keys from this password automatically.';
+	/// en: 'Choose a new encryption password and enter it above. Opennote will generate your encryption keys from this password automatically.'
+	String get a => 'Choose a new encryption password and enter it above.\nOpennote will generate your encryption keys from this password automatically.';
 }
 
 // Path: login.encLoginStep.encFaq.2

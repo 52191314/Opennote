@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
@@ -118,7 +119,7 @@ void main() {
         // Annual is pre-selected with trial timeline visible.
         expect(find.text('Start 7-Day Free Trial'), findsOneWidget);
         expect(find.byKey(const Key('paywall_trial_timeline')), findsOneWidget);
-        expect(find.text('Today: Unlock all Pro tools (\$0)'), findsOneWidget);
+        expect(find.text('Today: Unlock all Pro tools'), findsOneWidget);
 
         // Select Lifetime plan.
         final lifetimeCard = find.byKey(

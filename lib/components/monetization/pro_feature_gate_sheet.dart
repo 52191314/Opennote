@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Claude Opus 4.5; Google Antigravity
 /// 🤖 Modified with Antigravity; Google DeepMind
@@ -148,8 +149,15 @@ class ProFeatureGateSheet extends StatelessWidget {
                   const SizedBox(height: OpennoteTokens.s1),
                   Row(
                     children: [
-                      const ProBadge(label: 'OPENNOTE PRO', showIcon: true),
-                      const Spacer(),
+                      const Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: ProBadge(
+                            label: 'OPENNOTE PRO',
+                            showIcon: true,
+                          ),
+                        ),
+                      ),
                       MonetizationCloseButton(
                         key: const Key('pro_gate_close_button'),
                         onPressed: dismissAction,

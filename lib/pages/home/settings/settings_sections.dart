@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
@@ -14,6 +15,7 @@ import 'package:saber/components/navbar/responsive_navbar.dart';
 import 'package:saber/components/onboarding/welcome_onboarding_dialog.dart';
 import 'package:saber/components/settings/app_info.dart';
 import 'package:saber/components/settings/icloud_sync_card.dart';
+import 'package:saber/components/settings/legal_document.dart';
 import 'package:saber/components/settings/nextcloud_profile.dart';
 import 'package:saber/components/settings/settings_button.dart';
 import 'package:saber/components/settings/settings_color.dart';
@@ -150,7 +152,7 @@ Widget buildStylusCanvasSettingsCard({
       SettingsSwitch(
         title: 'Opennote Studio UI',
         subtitle:
-            'Dual-tier contextual toolbar, document header bar, and 3D notebook covers',
+            'Use the two-row toolbar and floating document header in the editor',
         icon: Icons.auto_stories_rounded,
         pref: stows.opennoteUiMode,
       ),
@@ -617,17 +619,26 @@ Widget buildSupportCommunitySettingsCard({
                   );
                 },
           ),
-          SettingsButton(
-            key: const ValueKey('settings-share-opennote'),
-            title: 'Share Opennote',
-            subtitle:
-                'Invite friends, classmates, or teammates to try Opennote',
-            icon: cupertino ? CupertinoIcons.share : Icons.share_outlined,
-            onPressed:
-                onShareAppTap ??
-                () => SharePlus.instance.share(
-                  ShareParams(text: AppInfo.shareText),
-                ),
+          Builder(
+            builder: (context) => SettingsButton(
+              key: const ValueKey('settings-share-opennote'),
+              title: 'Share Opennote',
+              subtitle:
+                  'Invite friends, classmates, or teammates to try Opennote',
+              icon: cupertino ? CupertinoIcons.share : Icons.share_outlined,
+              onPressed:
+                  onShareAppTap ??
+                  () {
+                    final box = context.findRenderObject() as RenderBox;
+                    SharePlus.instance.share(
+                      ShareParams(
+                        text: AppInfo.shareText,
+                        sharePositionOrigin:
+                            box.localToGlobal(Offset.zero) & box.size,
+                      ),
+                    );
+                  },
+            ),
           ),
           _RestorePurchasesSettingsTile(
             tileKey: const ValueKey('settings-restore-purchases'),
@@ -661,11 +672,7 @@ Widget buildSupportCommunitySettingsCard({
                 ? CupertinoIcons.hand_raised
                 : Icons.privacy_tip_outlined,
             onPressed:
-                onPrivacyPolicyTap ??
-                () => launchUrl(
-                  AppInfo.privacyPolicyUrl,
-                  mode: LaunchMode.externalApplication,
-                ),
+                onPrivacyPolicyTap ?? () => LegalDocument.privacy.show(context),
           ),
           SettingsButton(
             key: const ValueKey('settings-terms-of-use'),
@@ -675,11 +682,7 @@ Widget buildSupportCommunitySettingsCard({
                 ? CupertinoIcons.doc_plaintext
                 : Icons.description_outlined,
             onPressed:
-                onTermsOfUseTap ??
-                () => launchUrl(
-                  AppInfo.termsOfUseUrl,
-                  mode: LaunchMode.externalApplication,
-                ),
+                onTermsOfUseTap ?? () => LegalDocument.terms.show(context),
           ),
           if (isSentryAvailable) const SettingsSentryConsent(),
           if (allowExternalUpdates ||

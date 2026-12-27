@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Claude Opus 4.5; Google Antigravity
 /// 🤖 Modified with Claude Opus 5.5; Google Antigravity
@@ -276,7 +277,7 @@ void main() {
       expect(find.text('Decide at your pace'), findsOneWidget);
       expect(
         find.text(
-          "Cancel in Apple ID Settings before Day 7 and you won't be charged.",
+          'To avoid a charge, cancel in Settings at least 24 hours before the trial ends.',
         ),
         findsOneWidget,
       );

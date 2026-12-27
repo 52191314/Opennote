@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
@@ -78,6 +79,26 @@ void main() {
 
   tearDown(() {
     MonetizationCoordinator.resetInstanceForTesting();
+  });
+
+  testWidgets('skipping a tour leaves paper and persona unchanged', (
+    tester,
+  ) async {
+    stows.onboardingPersona.value = 'universityNotes';
+    stows.lastBackgroundPattern.value = CanvasBackgroundPattern.cornell;
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    await coordinator.handleOnboardingCompletion(
+      tester.element(find.byType(Scaffold)),
+      const OnboardingCompletionResult(
+        persona: OnboardingPersona.engineeringDiagrams,
+        skipped: true,
+        startedTrial: false,
+      ),
+    );
+    expect(stows.hasSeenOnboarding.value, isTrue);
+    expect(stows.onboardingPersona.value, 'universityNotes');
+    expect(stows.lastBackgroundPattern.value, CanvasBackgroundPattern.cornell);
+    expect(stows.paywallImpressionsCount.value, 0);
   });
 
   testWidgets(

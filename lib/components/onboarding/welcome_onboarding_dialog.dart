@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
@@ -9,12 +10,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:saber/components/onboarding/onboarding_models.dart';
 import 'package:saber/components/onboarding/opennote_onboarding_flow.dart';
-import 'package:saber/components/settings/app_info.dart';
+import 'package:saber/components/settings/legal_document.dart';
 import 'package:saber/data/is_this_a_test.dart';
+import 'package:saber/data/monetization/entitlement_service.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 export 'package:saber/components/onboarding/onboarding_models.dart';
 export 'package:saber/components/onboarding/opennote_onboarding_flow.dart';
@@ -58,10 +59,12 @@ class WelcomeOnboardingDialog extends StatefulWidget {
     VoidCallback? onOpenTerms,
     VoidCallback? onOpenPrivacy,
     OnboardingTrialPricing? pricing,
+    EntitlementService? store,
   }) async {
     if (isThisATest) return null;
-    if (stows.hasSeenOnboarding.value) return null;
-    stows.hasSeenOnboarding.value = true;
+    if (!stows.hasSeenOnboarding.loaded)
+      await stows.hasSeenOnboarding.waitUntilRead();
+    if (!context.mounted || stows.hasSeenOnboarding.value) return null;
     return showFlow(
       context,
       onStartTrial: onStartTrial,
@@ -69,14 +72,14 @@ class WelcomeOnboardingDialog extends StatefulWidget {
       onOpenTerms: onOpenTerms,
       onOpenPrivacy: onOpenPrivacy,
       pricing: pricing,
+      store: store,
     );
   }
 
   /// Opens the personalized 4-step [OpennoteOnboardingFlow] directly.
   ///
   /// When [onOpenTerms] or [onOpenPrivacy] are omitted, the legal links open
-  /// [AppInfo.termsOfUseUrl] and [AppInfo.privacyPolicyUrl] so they are always
-  /// functional.
+  /// the documents bundled with the app.
   static Future<OnboardingCompletionResult?> showFlow(
     BuildContext context, {
     OnboardingPersona initialPersona = OnboardingPersona.engineeringDiagrams,
@@ -85,24 +88,20 @@ class WelcomeOnboardingDialog extends StatefulWidget {
     VoidCallback? onOpenTerms,
     VoidCallback? onOpenPrivacy,
     OnboardingTrialPricing? pricing,
+    EntitlementService? store,
   }) async {
     final result = await OpennoteOnboardingFlow.show(
       context,
       initialPersona: initialPersona,
       onStartTrial: onStartTrial,
       onRestorePurchases: onRestorePurchases,
-      onOpenTerms: onOpenTerms ?? () => _openExternal(AppInfo.termsOfUseUrl),
-      onOpenPrivacy:
-          onOpenPrivacy ?? () => _openExternal(AppInfo.privacyPolicyUrl),
+      onOpenTerms: onOpenTerms ?? () => LegalDocument.terms.show(context),
+      onOpenPrivacy: onOpenPrivacy ?? () => LegalDocument.privacy.show(context),
       pricing: pricing,
+      store: store,
     );
-    stows.hasSeenOnboarding.value = true;
+    if (result != null) stows.hasSeenOnboarding.value = true;
     return result;
-  }
-
-  static void _openExternal(Uri url) {
-    if (isThisATest) return;
-    launchUrl(url, mode: LaunchMode.externalApplication);
   }
 
   /// Opens the onboarding dialog explicitly (e.g. from Settings).
@@ -115,6 +114,7 @@ class WelcomeOnboardingDialog extends StatefulWidget {
     OnboardingTrialStarter? onStartTrial,
     OnboardingPurchaseRestorer? onRestorePurchases,
     OnboardingTrialPricing? pricing,
+    EntitlementService? store,
   }) {
     if (personalized) {
       return showFlow(
@@ -122,6 +122,7 @@ class WelcomeOnboardingDialog extends StatefulWidget {
         onStartTrial: onStartTrial,
         onRestorePurchases: onRestorePurchases,
         pricing: pricing,
+        store: store,
       );
     }
 
@@ -213,10 +214,8 @@ class _WelcomeOnboardingDialogState extends State<WelcomeOnboardingDialog> {
           child: OpennoteOnboardingFlow(
             onStartTrial: widget.onStartTrial,
             onRestorePurchases: widget.onRestorePurchases,
-            onOpenTerms: () =>
-                WelcomeOnboardingDialog._openExternal(AppInfo.termsOfUseUrl),
-            onOpenPrivacy: () =>
-                WelcomeOnboardingDialog._openExternal(AppInfo.privacyPolicyUrl),
+            onOpenTerms: () => LegalDocument.terms.show(context),
+            onOpenPrivacy: () => LegalDocument.privacy.show(context),
             onCompleted: (result) {
               stows.hasSeenOnboarding.value = true;
               widget.onCompleted?.call(result);

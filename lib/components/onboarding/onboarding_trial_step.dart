@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Claude Opus 4.5; Google Antigravity
 /// 🤖 Modified with Claude Opus 5.5; Google Antigravity
@@ -74,7 +75,7 @@ class OnboardingTrialStep extends StatelessWidget {
       children: [
         OnboardingEntrance(
           child: OnboardingHeadline(
-            title: prices.hasTrial
+            title: hasTrial
                 ? 'Try Opennote Pro free for ${prices.trialDays} days'
                 : 'Unlock Opennote Pro',
             subtitle: persona.family.trialHeadline,
@@ -202,9 +203,9 @@ class TrialTimeline extends StatelessWidget {
         icon: Icons.event_available_rounded,
         day: 'Day ${pricing.reminderDay}',
         title: _midwayTitle,
-        detail:
-            'Cancel in ${store.cancelLocation} before Day ${pricing.trialDays} '
-            "and you won't be charged.",
+        detail: store == TrialStoreCopy.apple
+            ? 'To avoid a charge, cancel in Settings at least 24 hours before the trial ends.'
+            : 'To avoid a charge, cancel in ${store.cancelLocation} before the trial ends.',
       ),
       _Milestone(
         icon: Icons.star_rounded,

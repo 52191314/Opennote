@@ -1,11 +1,15 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Opus 4.6; Google Antigravity
 library;
 
 import 'dart:io';
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:saber/components/canvas/_canvas_painter.dart';
 import 'package:saber/components/canvas/_circle_stroke.dart';
 import 'package:saber/components/canvas/_rectangle_stroke.dart';
 import 'package:saber/components/canvas/_stroke.dart';
@@ -95,6 +99,57 @@ void main() {
         expect(tapeStrokes, hasLength(1));
         expect(tapeStrokes.single.isConcealed, isTrue);
         expect(tapeStrokes.single.pattern, TapePattern.stripes);
+
+        final tape = tapeStrokes.single;
+        expect(
+          strokes.last,
+          same(tape),
+          reason: 'Tape must stay over ink after loading',
+        );
+        final ink = strokes.firstWhere((s) => s.toolId == .ballpointPen);
+        page.insertStroke(ink.copy());
+        expect(
+          page.strokes.last,
+          same(tape),
+          reason: 'New ink belongs under tape',
+        );
+
+        Future<List<int>> paintStrip(List<Stroke> visible) async {
+          final recorder = ui.PictureRecorder();
+          final rect = tape.rect;
+          final canvas = Canvas(recorder)..translate(-rect.left, -rect.top);
+          CanvasPainter(
+            page: page,
+            pageIndex: 0,
+            totalPages: 1,
+            strokes: visible,
+            laserStrokes: const [],
+            currentStroke: null,
+            currentSelection: null,
+            primaryColor: Colors.blue,
+            currentScale: 1,
+            showPageIndicator: false,
+            defaultTextStyle: const TextStyle(),
+          ).paint(canvas, page.size);
+          final picture = recorder.endRecording();
+          final image = await picture.toImage(
+            rect.width.toInt(),
+            rect.height.toInt(),
+          );
+          picture.dispose();
+          final bytes = await image.toByteData();
+          image.dispose();
+          return bytes!.buffer.asUint8List();
+        }
+
+        final covered = await paintStrip([tape]);
+        expect(listEquals(covered, await paintStrip(page.strokes)), isTrue);
+        tape.toggleConceal();
+        expect(
+          listEquals(await paintStrip([tape]), await paintStrip(page.strokes)),
+          isFalse,
+        );
+        tape.toggleConceal();
 
         final rectStrokes = strokes.whereType<RectangleStroke>().toList();
         expect(rectStrokes, hasLength(1));

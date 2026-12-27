@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 /// 🤖 Modified with Claude Opus 4.5; Google Antigravity
@@ -304,6 +305,14 @@ class EntitlementService extends ChangeNotifier {
 
   /// Available subscription and IAP plans loaded from the gateway or fallback.
   List<SubscriptionPlan> get catalog => List.unmodifiable(_catalog);
+
+  /// On Apple platforms only advertise products priced by the current storefront.
+  List<SubscriptionPlan> get availablePlans =>
+      _gateway is StoreKitPurchaseGateway
+      ? _catalog
+            .where((plan) => plan.localizedPrice?.trim().isNotEmpty ?? false)
+            .toList(growable: false)
+      : catalog;
 
   /// Whether a purchase, restore, or verification request is currently in flight.
   bool get isBusy => _isBusy;

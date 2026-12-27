@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
@@ -223,6 +224,16 @@ class _SettingsPageState extends State<SettingsPage> {
           onPrivacyPolicyTap: widget.onPrivacyPolicyTap,
           onTermsOfUseTap: widget.onTermsOfUseTap,
           margin: cardMargin,
+        ),
+      if (_searchQuery.trim().isNotEmpty &&
+          !SettingsCategory.values.any(
+            (c) => c != SettingsCategory.all && _matches(c),
+          ))
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(t.home.search.noResults),
+          ),
         ),
     ];
 

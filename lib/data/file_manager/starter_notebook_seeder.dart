@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Opus 4.6; Google Antigravity
 library;
 
@@ -30,7 +31,7 @@ import 'package:stow_plain/stow_plain.dart';
 /// The starter page includes:
 /// - Warm Apple Pencil welcome header and pressure-sensitive ink cues
 /// - An interactive concealed [TapeStroke] (Study Tape) strip ready to tap
-/// - A dashed smart-shape sandbox frame ([RectangleStroke] + [CircleStroke])
+/// - A smart-shape sandbox frame ([RectangleStroke] + [CircleStroke])
 /// - Calm dot-matrix paper formatted with Opennote's real BSON serializer
 abstract final class StarterNotebookSeeder {
   /// Virtual note path (without `.sbn2` extension) for the starter notebook.
@@ -155,7 +156,7 @@ abstract final class StarterNotebookSeeder {
         size: 6.5,
         startX: 88,
         endX: 468,
-        baseY: 164,
+        baseY: 144,
         amplitude: 4.5,
         cycles: 1.5,
         toolId: ToolId.fountainPen,
@@ -165,8 +166,8 @@ abstract final class StarterNotebookSeeder {
         page: page,
         color: const Color(0x52F59E0B),
         size: 26,
-        from: const Offset(92, 224),
-        to: const Offset(536, 224),
+        from: const Offset(22, 231),
+        to: const Offset(232, 231),
         toolId: ToolId.highlighter,
         pressureEnabled: false,
       ),
@@ -189,7 +190,7 @@ abstract final class StarterNotebookSeeder {
         pageIndex: 0,
         page: page,
         toolId: ToolId.studyTape,
-        rect: const Rect.fromLTWH(108, 434, 468, 82),
+        rect: const Rect.fromLTWH(108, 314, 468, 82),
         isConcealed: true,
         pattern: TapePattern.stripes,
       ),
@@ -210,7 +211,7 @@ abstract final class StarterNotebookSeeder {
         pageIndex: 0,
         page: page,
         toolId: ToolId.shapePen,
-        rect: const Rect.fromLTWH(96, 650, 808, 320),
+        rect: const Rect.fromLTWH(96, 606, 808, 238),
       ),
       // 7. Sample snapped geometric circle inside the Smart-Shape Sandbox.
       CircleStroke(
@@ -228,7 +229,7 @@ abstract final class StarterNotebookSeeder {
         pageIndex: 0,
         page: page,
         toolId: ToolId.shapePen,
-        center: const Offset(228, 810),
+        center: const Offset(228, 725),
         radius: 66,
       ),
       // 8. Pressure-sensitive Apple Pencil ribbon wave at the bottom cue area.
@@ -238,7 +239,7 @@ abstract final class StarterNotebookSeeder {
         size: 8.0,
         startX: 104,
         endX: 896,
-        baseY: 1188,
+        baseY: 1000,
         amplitude: 22,
         cycles: 3.0,
         toolId: ToolId.fountainPen,
@@ -246,6 +247,7 @@ abstract final class StarterNotebookSeeder {
     ];
 
     page.layers.first.strokes.addAll(strokes);
+    page.sortStrokes();
 
     final coreInfo = EditorCoreInfo.fromJson(
       {
@@ -317,11 +319,7 @@ abstract final class StarterNotebookSeeder {
       'attributes': {'bold': true, 'size': 'huge'},
     },
     {'insert': '\n'},
-    {
-      'insert':
-          'Your calm, private studio for Apple Pencil handwriting, diagrams, and active recall.\n\n',
-      'attributes': {'color': '#4B5563'},
-    },
+    {'insert': 'Write, sketch and study. This page is yours to try.\n\n'},
     {
       'insert': '1. Study Tape — Tap to Reveal',
       'attributes': {'bold': true, 'size': 'large'},
@@ -329,7 +327,7 @@ abstract final class StarterNotebookSeeder {
     {'insert': '\n'},
     {
       'insert':
-          'Tap the amber tape strip below to uncover the hidden note underneath.\n\n\n\n\n',
+          'Tap the striped tape to reveal the ink. Tap again to hide it.\n\n\n\n\n\n\n',
     },
     {
       'insert': '2. Smart-Shape Sandbox',
@@ -338,17 +336,14 @@ abstract final class StarterNotebookSeeder {
     {'insert': '\n'},
     {
       'insert':
-          'Sketch a rough circle, line, or arrow inside the dashed frame and pause briefly to snap it clean.\n\n\n\n\n\n\n\n\n\n',
+          'Draw a circle inside the box. Hold your pen still to snap it into shape.\n\n\n\n\n\n\n\n\n',
     },
     {
       'insert': '3. Made for Apple Pencil',
       'attributes': {'bold': true, 'size': 'large'},
     },
     {'insert': '\n'},
-    {
-      'insert':
-          'Double-tap Apple Pencil to swap tools, or squeeze Apple Pencil Pro for your quick pen menu. Your notes stay private on your device.\n',
-    },
+    {'insert': 'Try varying your pressure as you trace the wave.\n'},
   ];
 
   static Stroke _buildWaveStroke({
@@ -444,14 +439,14 @@ abstract final class StarterNotebookSeeder {
     );
 
     const points = <Offset>[
-      Offset(636, 392),
-      Offset(624, 412),
-      Offset(610, 434),
-      Offset(596, 456),
-      Offset(586, 468),
-      Offset(599, 456),
-      Offset(586, 468),
-      Offset(584, 450),
+      Offset(636, 272),
+      Offset(624, 292),
+      Offset(610, 314),
+      Offset(596, 336),
+      Offset(586, 348),
+      Offset(599, 336),
+      Offset(586, 348),
+      Offset(584, 330),
     ];
     for (var i = 0; i < points.length; i++) {
       stroke.addPoint(points[i], 0.45 + 0.25 * (i / points.length));
@@ -487,9 +482,9 @@ abstract final class StarterNotebookSeeder {
     return [
       // Crisp vector checkmark on the left side under the tape.
       makeInk(const [
-        Offset(146, 476),
-        Offset(162, 492),
-        Offset(196, 456),
+        Offset(146, 356),
+        Offset(162, 372),
+        Offset(196, 336),
       ], const Color(0xFF15803D)),
       // Stylized handwritten wave representing a concealed study answer.
       _buildWaveStroke(
@@ -498,7 +493,7 @@ abstract final class StarterNotebookSeeder {
         size: 5.0,
         startX: 224,
         endX: 528,
-        baseY: 474,
+        baseY: 354,
         amplitude: 8.5,
         cycles: 5.5,
         toolId: ToolId.fountainPen,

@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Antigravity; Google DeepMind
 library;
 
@@ -104,6 +105,11 @@ void main() {
         expect(find.text(r'$0.83/mo'), findsOneWidget);
         expect(find.text('Billed annually'), findsOneWidget);
 
+        expect(
+          find.textContaining('at least 24 hours before the trial ends'),
+          findsOneWidget,
+        );
+        expect(find.textContaining(r'($0)'), findsNothing);
         // Reassurance strip beneath CTA.
         expect(
           find.text(

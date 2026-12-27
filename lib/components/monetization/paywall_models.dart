@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Claude Opus 4.5; Google Antigravity
 /// 🤖 Modified with Antigravity; Google DeepMind
@@ -587,7 +588,7 @@ class PaywallContext {
         trigger: PaywallTriggerContext.onboardingTrial,
         headline: 'A Calmer Studio for Your Best Thinking',
         subheadline:
-            'Explore every Pro paper, Apple Pencil drafting tool, and crisp export free for 7 days — private, ad-free, and cancelable anytime.',
+            'Compare plans for premium paper, Apple Pencil drafting tools and vector exports.',
         lockedFeatureName: 'Opennote Pro',
         lockedFeatureIcon: Icons.workspace_premium_rounded,
         showcaseTagline: 'Crafted for peaceful focus and natural handwriting.',

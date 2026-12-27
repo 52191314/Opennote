@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Antigravity; Google DeepMind
 library;
@@ -79,14 +80,16 @@ class ProBadge extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
               ],
-              Text(
-                label,
-                style: TextStyle(
-                  color: foregroundColor,
-                  fontSize: isCompact ? 10 : 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.7,
-                  height: 1.1,
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: foregroundColor,
+                    fontSize: isCompact ? 10 : 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.7,
+                    height: 1.1,
+                  ),
                 ),
               ),
             ],

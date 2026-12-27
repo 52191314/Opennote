@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
@@ -64,13 +65,14 @@ class SettingsSearchField extends StatelessWidget {
       controller: controller,
       onChanged: onChanged,
       decoration: InputDecoration(
-        hintText: t.home.search.hint,
+        hintText: MaterialLocalizations.of(context).searchFieldLabel,
         prefixIcon: Icon(
           cupertino ? CupertinoIcons.search : Icons.search_rounded,
           size: compact ? 19 : 17,
         ),
         suffixIcon: searchQuery.isNotEmpty
             ? IconButton(
+                tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
                 icon: Icon(
                   cupertino
                       ? CupertinoIcons.clear_circled_solid
@@ -411,7 +413,7 @@ class SettingsCompactLayout extends StatelessWidget {
                               key: ValueKey(
                                 'settings-category-${category.name}',
                               ),
-                              visualDensity: VisualDensity.compact,
+                              showCheckmark: false,
                               avatar: Icon(category.icon, size: 15),
                               label: Text(category.label),
                               selected: selectedCategory == category,
