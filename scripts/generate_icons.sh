@@ -1,7 +1,11 @@
 #!/bin/bash
+# Modified with GPT-6 Codex.
 
-# Convert all svg to png
+# Preserve the Opennote PNG masters when compiling legacy vector assets.
 for svg_file in assets/icon/*.svg; do
+  case "$svg_file" in
+    assets/icon/icon.svg|assets/icon/icon_opaque.svg|assets/icon/icon_ios_*.svg) continue ;;
+  esac
   png_file="${svg_file%.svg}.png"
   echo "Rasterizing $svg_file..."
   rsvg-convert -o "$png_file" "$svg_file"
@@ -33,34 +37,8 @@ replace_android_icons 144 324 xxhdpi
 replace_android_icons 192 432 xxxhdpi
 echo
 
-echo "Replacing iOS icons"
-function replace_ios_icon() {
-  local size=$1
-  local sizeName=$2
-  echo "Resizing icon_opaque.svg to ${sizeName} (${size}x${size})"
-  rsvg-convert -o "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-${sizeName}.png" assets/icon/icon_opaque.svg -w $size -h $size
-}
-replace_ios_icon 20 20x20@1x
-replace_ios_icon 40 20x20@2x
-replace_ios_icon 60 20x20@3x
-replace_ios_icon 29 29x29@1x
-replace_ios_icon 58 29x29@2x
-replace_ios_icon 87 29x29@3x
-replace_ios_icon 76 38x38@2x
-replace_ios_icon 114 38x38@3x
-replace_ios_icon 40 40x40@1x
-replace_ios_icon 80 40x40@2x
-replace_ios_icon 120 40x40@3x
-replace_ios_icon 120 60x60@2x
-replace_ios_icon 180 60x60@3x
-replace_ios_icon 128 64x64@2x
-replace_ios_icon 192 64x64@3x
-replace_ios_icon 136 68x68@2x
-replace_ios_icon 76 76x76@1x
-replace_ios_icon 152 76x76@2x
-replace_ios_icon 167 83.5x83.5@2x
-replace_ios_icon 1024 1024x1024@1x
-echo
+echo "Compiling Apple icons from the Opennote master"
+dart run scripts/generate_apple_icons.dart || exit 1
 
 # No macOS rasters are generated since macOS 26+ uses AppIcon.icon bundled with svg layers
 
