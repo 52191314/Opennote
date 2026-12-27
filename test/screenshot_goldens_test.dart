@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 library;
 
@@ -67,12 +68,19 @@ void main() {
     SyncingButton.debugForceButtonActive = true;
 
     stows.lastStorageQuota.value = TestUser.getQuota();
-    stows.username.value = 'myusername';
+    stows.username.value = 'Alex';
     stows.sentryConsent.value = .granted;
 
     setUpAll(() async {
+      final demoLibrary = await Directory.systemTemp.createTemp(
+        'opennote-screenshots-',
+      );
+      addTearDown(() => demoLibrary.delete(recursive: true));
       await Future.wait([
-        FileManager.init(shouldWatchRootDirectory: false),
+        FileManager.init(
+          documentsDirectory: demoLibrary.path,
+          shouldWatchRootDirectory: false,
+        ),
         PencilShader.init(),
       ]);
       await setupDemoFiles();
@@ -181,24 +189,45 @@ void _screenshot({
           theme: theme,
           device: device,
           frameColors: frameColors,
-          title: 'Saber',
+          title: 'Opennote',
           home: TranslationProvider(child: child),
         );
-        await tester.pumpWidget(widget);
+        if (goldenDevice == GoldenScreenshotDevices.ipad && child is HomePage) {
+          await tester.runAsync(() async {
+            await tester.pumpWidget(widget);
+            final sidebarNote = find.byKey(
+              const ValueKey('note-Metric Spaces Week 1'),
+            );
+            for (var i = 0; i < 50; i++) {
+              await Future<void>.delayed(const Duration(milliseconds: 20));
+              await tester.pump();
+              if (sidebarNote.evaluate().isNotEmpty) break;
+            }
+            expect(sidebarNote, findsOneWidget);
+          });
+        } else {
+          await tester.pumpWidget(widget);
+        }
         await tester.pump();
 
         for (final editorState in tester.stateList<EditorState>(
           find.byType(Editor),
         )) {
           // Wait for the editor to load
-          while (editorState.coreInfo.isEmpty) {
+          for (var i = 0; editorState.coreInfo.isEmpty && i < 100; i++) {
             await tester.runAsync(
               () => Future.delayed(const Duration(milliseconds: 100)),
             );
           }
+          expect(
+            editorState.coreInfo.isEmpty,
+            isFalse,
+            reason: 'The demo notebook must load before capture.',
+          );
           await tester.pump();
         }
 
+        await tester.pump(const Duration(seconds: 6));
         await tester.loadAssets();
         await tester.pumpAndSettle();
 

@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Google Antigravity
@@ -8,9 +9,48 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:yaml/yaml.dart';
 
 void main() {
+  test('Apple icon catalog matches Opennote artwork and launch sizes', () {
+    const catalog = 'ios/Runner/Assets.xcassets';
+    const icons = '$catalog/AppIcon.appiconset';
+    final manifest = jsonDecode(
+      File('$icons/Contents.json').readAsStringSync(),
+    );
+    final appearances = <String>{};
+    for (final item in manifest['images']) {
+      final filename = item['filename'] as String;
+      final side = double.parse(item['size'].split('x').first);
+      final scale = int.parse(item['scale'].split('x').first);
+      final pixels = (side * scale).round();
+      final icon = img.decodePng(File('$icons/$filename').readAsBytesSync())!;
+      expect((icon.width, icon.height), (pixels, pixels), reason: filename);
+      final appearance = item['appearances']?.first['value'] ?? 'default';
+      if (appearance != 'dark')
+        expect(icon.hasAlpha, isFalse, reason: filename);
+      if (pixels != 1024) continue;
+      appearances.add(appearance);
+      final source = switch (appearance) {
+        'dark' => 'icon_ios_dark',
+        'tinted' => 'icon_ios_tintable',
+        _ => 'icon_opaque',
+      };
+      final master = img.decodePng(
+        File('assets/icon/$source.png').readAsBytesSync(),
+      )!;
+      expect(icon.getBytes(), master.getBytes(), reason: filename);
+    }
+    expect(appearances, {'default', 'dark', 'tinted'});
+    for (final scale in [1, 2, 3]) {
+      final suffix = scale == 1 ? '' : '@${scale}x';
+      final file = File('$catalog/LaunchImage.imageset/LaunchImage$suffix.png');
+      final tile = img.decodePng(file.readAsBytesSync())!;
+      expect((tile.width, tile.height), (88 * scale, 88 * scale));
+    }
+  });
+
   group('Codemagic Packaging Pipeline (codemagic.yaml)', () {
     late File codemagicFile;
     late String codemagicContent;
@@ -352,7 +392,10 @@ void main() {
         isTrue,
         reason: 'ios/Runner/Info.plist must exist',
       );
-      infoPlistContent = infoPlistFile.readAsStringSync();
+      infoPlistContent = infoPlistFile.readAsStringSync().replaceAll(
+        '\r\n',
+        '\n',
+      );
     });
 
     test('aligns CFBundleDisplayName and CFBundleName with Opennote', () {
