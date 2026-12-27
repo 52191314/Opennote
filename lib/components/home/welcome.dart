@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
@@ -187,6 +188,7 @@ class Welcome extends StatelessWidget {
               const SizedBox(height: 14),
               QuickTemplateStrip(
                 compact: true,
+                embedded: true,
                 showHeader: false,
                 onCreateTemplate: onCreateTemplate,
                 onProTemplateTap: onProTemplateTap,

@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Gemini 4 Neon (Medium); Google Antigravity
 library;
@@ -60,8 +61,14 @@ mixin AppearancePrefs {
     volatile: StowIsolate.isVolatile,
   );
 
-  /// When true, enables the Opennote Studio dual-tier toolbar, shelf, and
-  /// document header.
+  /// The library layout is independent of the editor toolbar.
+  late final useNotebookShelf = PlainStow(
+    'useNotebookShelf',
+    opennoteUiMode.value,
+    volatile: StowIsolate.isVolatile,
+  );
+
+  /// Enables the Studio toolbar and document header.
   late final opennoteUiMode = PlainStow(
     'opennoteUiMode',
     true,

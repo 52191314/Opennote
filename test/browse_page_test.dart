@@ -1,3 +1,6 @@
+/// Modified with GPT-6 Codex.
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_screenshot/golden_screenshot.dart';
@@ -25,7 +28,12 @@ void main() {
       };
       group('at $depth depth:', () {
         testGoldens('Empty', (tester) async {
-          await tester.pumpWidget(_BrowseApp(path: path, children: null));
+          await tester.pumpWidget(
+            _BrowseApp(
+              path: path,
+              children: DirectoryChildren(const [], const []),
+            ),
+          );
           await tester.loadAssets();
           await tester.pumpAndSettle();
 
@@ -59,14 +67,14 @@ class _BrowseApp extends StatelessWidget {
   const _BrowseApp({required this.path, required this.children});
 
   final String? path;
-  final DirectoryChildren? children;
+  final DirectoryChildren children;
 
   @override
   Widget build(BuildContext context) {
     BrowsePage.overrideChildren = children;
     return ScreenshotApp.withConditionalTitlebar(
       device: GoldenSmallDevices.androidPhone.device,
-      title: 'Saber',
+      title: 'Opennote',
       theme: SaberTheme.createThemeFromSeed(Colors.yellow, .light, .android),
       home: BrowsePage(path: path),
     );

@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Code; Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 /// 🤖 Modified with Claude Opus 4.5; Google Antigravity
@@ -92,20 +93,17 @@ class _HomePageState extends State<HomePage> {
     final coordinator = MonetizationCoordinator.instance;
     final onboardingResult = await WelcomeOnboardingDialog.showIfNeeded(
       context,
-      pricing: OnboardingTrialPricing.fromCatalog(
-        coordinator.entitlementService.catalog,
-      ),
+      store: coordinator.entitlementService,
       onStartTrial: (sku, persona) => coordinator
           .startTrialFromOnboardingWithFeedback(context, sku, persona),
       onRestorePurchases: () => coordinator.restorePurchasesWithFeedback(
         context,
         presentAsDialog: true,
       ),
-      onOpenTerms: () => unawaited(coordinator.openTermsOfUse()),
-      onOpenPrivacy: () => unawaited(coordinator.openPrivacyPolicy()),
     );
     if (onboardingResult != null && mounted) {
       await coordinator.handleOnboardingCompletion(context, onboardingResult);
+      return;
     }
     if (!mounted) return;
     await SentryConsentDialog.showIfNeeded(context);
@@ -209,9 +207,7 @@ class _HomePageState extends State<HomePage> {
                   onRevisitWelcomeTourTap: () => unawaited(
                     WelcomeOnboardingDialog.showFlow(
                       context,
-                      pricing: OnboardingTrialPricing.fromCatalog(
-                        coordinator.entitlementService.catalog,
-                      ),
+                      store: coordinator.entitlementService,
                       onStartTrial: (sku, persona) =>
                           coordinator.startTrialFromOnboardingWithFeedback(
                             context,
@@ -223,10 +219,6 @@ class _HomePageState extends State<HomePage> {
                             context,
                             presentAsDialog: true,
                           ),
-                      onOpenTerms: () =>
-                          unawaited(coordinator.openTermsOfUse()),
-                      onOpenPrivacy: () =>
-                          unawaited(coordinator.openPrivacyPolicy()),
                     ).then((result) {
                       if (result != null && context.mounted) {
                         return coordinator.handleOnboardingCompletion(

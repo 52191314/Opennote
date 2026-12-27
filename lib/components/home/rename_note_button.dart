@@ -1,10 +1,10 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 library;
 
-import 'dart:io';
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/components/theming/adaptive_text_field.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
@@ -26,6 +26,7 @@ class RenameNoteButton extends StatelessWidget {
     BuildContext context, {
     required String existingPath,
     VoidCallback? onRenamed,
+    ValueChanged<String>? onNameChanged,
   }) async {
     await showDialog(
       context: context,
@@ -33,6 +34,7 @@ class RenameNoteButton extends StatelessWidget {
         return _RenameNoteDialog(
           existingPath: existingPath,
           unselectNotes: onRenamed ?? () {},
+          onNameChanged: onNameChanged,
         );
       },
     );
@@ -54,7 +56,9 @@ class RenameNoteButton extends StatelessWidget {
 }
 
 class _RenameNoteDialog extends StatefulWidget {
+  final ValueChanged<String>? onNameChanged;
   const _RenameNoteDialog({
+    this.onNameChanged,
     // ignore: unused_element_parameter
     super.key,
     required this.existingPath,
@@ -84,24 +88,64 @@ class _RenameNoteDialogState extends State<_RenameNoteDialog> {
 
   String? validateNoteName(String? noteName) {
     if (noteName == null) return t.home.renameNote.noteNameEmpty;
+    noteName = noteName.trim();
     final error = FileManager.validateFilename(noteName);
     if (error != null) return error;
+    if (Editor.isReservedPath(parentFolder + noteName))
+      return t.home.renameNote.noteNameReserved;
     if (noteName != oldName && doesFileExist(noteName)) {
       return t.home.renameNote.noteNameExists;
     }
-    return null;
+    return _saveError;
   }
 
   bool doesFileExist(String noteName) {
-    final file = File(parentFolder + noteName);
-    return file.existsSync();
+    final path = parentFolder + noteName;
+    return FileManager.doesFileExist(path + Editor.extension) ||
+        FileManager.doesFileExist(path + Editor.extensionOldJson);
   }
 
-  Future renameNote(String newName) async {
-    await FileManager.moveFile(
-      widget.existingPath + Editor.extension,
-      newName + Editor.extension,
-    );
+  var _busy = false;
+  String? _saveError;
+
+  Future<void> _rename() async {
+    if (_busy) return;
+    _saveError = null;
+    if (!_formKey.currentState!.validate()) return;
+    final name = _controller.text.trim();
+    if (name != oldName) {
+      setState(() => _busy = true);
+      String? result;
+      try {
+        if (doesFileExist(oldName)) {
+          result = await FileManager.moveFile(
+            widget.existingPath,
+            parentFolder + name,
+          );
+        }
+      } on Exception catch (error, stackTrace) {
+        FileManager.log.warning('Unable to rename note', error, stackTrace);
+      }
+      if (!mounted) return;
+      if (result == null || !FileManager.doesFileExist(result)) {
+        setState(() {
+          _busy = false;
+          _saveError = t.home.renameNote.failed;
+        });
+        _formKey.currentState!.validate();
+        return;
+      }
+      widget.onNameChanged?.call(p.posix.basenameWithoutExtension(result));
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    widget.unselectNotes();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -125,6 +169,8 @@ class _RenameNoteDialogState extends State<_RenameNoteDialog> {
           placeholder: t.home.renameNote.noteName,
           prefixIcon: const Icon(Icons.edit_square),
           validator: validateNoteName,
+          onChanged: (_) => _saveError = null,
+          onSubmitted: (_) => _rename(),
         ),
       ),
       actions: [
@@ -135,15 +181,7 @@ class _RenameNoteDialogState extends State<_RenameNoteDialog> {
           child: Text(t.common.cancel),
         ),
         CupertinoDialogAction(
-          onPressed: () async {
-            if (!_formKey.currentState!.validate()) return;
-            if (_controller.text != oldName) {
-              await renameNote(_controller.text);
-            }
-            if (!context.mounted) return;
-            Navigator.of(context).pop();
-            widget.unselectNotes();
-          },
+          onPressed: _busy ? null : _rename,
           child: Text(t.home.renameNote.rename),
         ),
       ],

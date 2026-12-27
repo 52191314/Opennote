@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
@@ -24,8 +25,8 @@ enum LibrarySortOrder { recent, name }
 class StudioFilterBar extends StatelessWidget {
   const StudioFilterBar({
     super.key,
-    required this.activeFilter,
-    required this.onFilterChanged,
+    this.activeFilter,
+    this.onFilterChanged,
     required this.sortOrder,
     required this.onSortChanged,
     required this.isStudioMode,
@@ -33,8 +34,8 @@ class StudioFilterBar extends StatelessWidget {
     required this.onSearchTap,
   });
 
-  final LibraryFilter activeFilter;
-  final ValueChanged<LibraryFilter> onFilterChanged;
+  final LibraryFilter? activeFilter;
+  final ValueChanged<LibraryFilter>? onFilterChanged;
   final LibrarySortOrder sortOrder;
   final ValueChanged<LibrarySortOrder> onSortChanged;
   final bool isStudioMode;
@@ -56,119 +57,122 @@ class StudioFilterBar extends StatelessWidget {
         ? const Color(0xFF1C1C1E).withValues(alpha: 0.86)
         : const Color(0xFF767680).withValues(alpha: 0.085);
 
+    final search = TactilePressScale(
+      pressedScale: 0.988,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(
+          isCupertino ? 12 : OpennoteTokens.radiusPill,
+        ),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Material(
+            color: searchFill,
+            child: InkWell(
+              key: const ValueKey('StudioSearchPill'),
+              splashFactory: HomeStudioErgonomics.splashFactoryFor(platform),
+              onTap: () {
+                unawaited(AppleHaptics.light());
+                onSearchTap();
+              },
+              borderRadius: BorderRadius.circular(
+                isCupertino ? 12 : OpennoteTokens.radiusPill,
+              ),
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(
+                    isCupertino ? 12 : OpennoteTokens.radiusPill,
+                  ),
+                  border: Border.fromBorderSide(
+                    HomeStudioErgonomics.cardHairlineBorder(
+                      colorScheme,
+                      alpha: isDark ? 0.50 : 0.42,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      isCupertino
+                          ? CupertinoIcons.search
+                          : Icons.search_rounded,
+                      size: 18,
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.85,
+                      ),
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        t.home.search.hint,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          letterSpacing: -0.15,
+                          color: colorScheme.onSurfaceVariant.withValues(
+                            alpha: 0.85,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
     return Padding(
       padding: EdgeInsets.fromLTRB(horizontalPadding, 10, horizontalPadding, 6),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TactilePressScale(
-            pressedScale: 0.988,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(
-                isCupertino ? 12 : OpennoteTokens.radiusPill,
-              ),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                child: Material(
-                  color: searchFill,
-                  child: InkWell(
-                    key: const ValueKey('StudioSearchPill'),
-                    splashFactory: HomeStudioErgonomics.splashFactoryFor(
-                      platform,
-                    ),
-                    onTap: () {
-                      unawaited(AppleHaptics.light());
-                      onSearchTap();
-                    },
-                    borderRadius: BorderRadius.circular(
-                      isCupertino ? 12 : OpennoteTokens.radiusPill,
-                    ),
-                    child: Container(
-                      height: 44,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(
-                          isCupertino ? 12 : OpennoteTokens.radiusPill,
-                        ),
-                        border: Border.fromBorderSide(
-                          HomeStudioErgonomics.cardHairlineBorder(
-                            colorScheme,
-                            alpha: isDark ? 0.50 : 0.42,
-                          ),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isCupertino
-                                ? CupertinoIcons.search
-                                : Icons.search_rounded,
-                            size: 18,
-                            color: colorScheme.onSurfaceVariant.withValues(
-                              alpha: 0.85,
-                            ),
-                          ),
-                          const SizedBox(width: 9),
-                          Expanded(
-                            child: Text(
-                              t.home.search.hint,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 14,
-                                letterSpacing: -0.15,
-                                color: colorScheme.onSurfaceVariant.withValues(
-                                  alpha: 0.85,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
+          if (activeFilter != null) ...[search, const SizedBox(height: 12)],
+
           Row(
             children: [
               Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  physics: HomeStudioErgonomics.horizontalPhysicsFor(platform),
-                  child: Row(
-                    children: [
-                      _FilterPill(
-                        label: 'All',
-                        selected: activeFilter == LibraryFilter.all,
-                        onTap: () {
-                          unawaited(AppleHaptics.selection());
-                          onFilterChanged(LibraryFilter.all);
-                        },
+                child: activeFilter == null
+                    ? search
+                    : SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        physics: HomeStudioErgonomics.horizontalPhysicsFor(
+                          platform,
+                        ),
+                        child: Row(
+                          children: [
+                            _FilterPill(
+                              label: 'All',
+                              selected: activeFilter == LibraryFilter.all,
+                              onTap: () {
+                                unawaited(AppleHaptics.selection());
+                                onFilterChanged?.call(LibraryFilter.all);
+                              },
+                            ),
+                            const SizedBox(width: 6),
+                            _FilterPill(
+                              label: 'Recent',
+                              selected: activeFilter == LibraryFilter.recent,
+                              onTap: () {
+                                unawaited(AppleHaptics.selection());
+                                onFilterChanged?.call(LibraryFilter.recent);
+                              },
+                            ),
+                            const SizedBox(width: 6),
+                            _FilterPill(
+                              label: 'Folders',
+                              selected: activeFilter == LibraryFilter.folders,
+                              onTap: () {
+                                unawaited(AppleHaptics.selection());
+                                onFilterChanged?.call(LibraryFilter.folders);
+                              },
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(width: 6),
-                      _FilterPill(
-                        label: 'Recent',
-                        selected: activeFilter == LibraryFilter.recent,
-                        onTap: () {
-                          unawaited(AppleHaptics.selection());
-                          onFilterChanged(LibraryFilter.recent);
-                        },
-                      ),
-                      const SizedBox(width: 6),
-                      _FilterPill(
-                        label: 'Folders',
-                        selected: activeFilter == LibraryFilter.folders,
-                        onTap: () {
-                          unawaited(AppleHaptics.selection());
-                          onFilterChanged(LibraryFilter.folders);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
               ),
               const SizedBox(width: 8),
               _CompactActionButton(
@@ -195,14 +199,14 @@ class StudioFilterBar extends StatelessWidget {
               const SizedBox(width: 6),
               _CompactActionButton(
                 key: const ValueKey('StudioViewToggle'),
-                icon: isStudioMode
+                icon: !isStudioMode
                     ? (isCupertino
                           ? CupertinoIcons.book
                           : Icons.auto_stories_rounded)
                     : (isCupertino
                           ? CupertinoIcons.square_grid_2x2
                           : Icons.grid_view_rounded),
-                tooltip: isStudioMode ? 'Notebook Shelf View' : 'Grid View',
+                tooltip: isStudioMode ? 'Show grid' : 'Show notebook shelf',
                 onTap: () {
                   unawaited(AppleHaptics.selection());
                   onToggleViewMode();
@@ -260,10 +264,10 @@ class _FilterPill extends StatelessWidget {
             splashFactory: HomeStudioErgonomics.splashFactoryFor(platform),
             borderRadius: BorderRadius.circular(OpennoteTokens.radiusPill),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 36, minWidth: 44),
+              constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
+                  horizontal: 10,
                   vertical: 8,
                 ),
                 child: Center(

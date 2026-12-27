@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
 
@@ -39,6 +40,17 @@ class _NewNoteButtonState extends State<NewNoteButton> {
     super.dispose();
   }
 
+  Future<void> _createNote() async {
+    unawaited(AppleHaptics.medium());
+    if (widget.path == null) {
+      context.push(RoutePaths.edit);
+    } else {
+      final newFilePath = await FileManager.newFilePath('${widget.path}/');
+      if (!mounted) return;
+      context.push(RoutePaths.editFilePath(newFilePath));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -52,6 +64,47 @@ class _NewNoteButtonState extends State<NewNoteButton> {
         ? OpennoteTokens.elevatedDarkSurface
         : OpennoteTokens.cardLightSurface;
 
+    if (isCupertino) {
+      return PopupMenuButton<bool>(
+        tooltip: t.home.tooltips.newNote,
+        position: PopupMenuPosition.under,
+        icon: Icon(
+          CupertinoIcons.add_circled_solid,
+          color: colorScheme.primary,
+          size: 32,
+        ),
+        onSelected: (create) {
+          if (create) {
+            _createNote();
+          } else {
+            importNotebook(context, directory: widget.path);
+          }
+        },
+        itemBuilder: (context) => [
+          for (final create in [true, false])
+            PopupMenuItem(
+              value: create,
+              child: Row(
+                children: [
+                  Icon(
+                    create
+                        ? CupertinoIcons.square_pencil
+                        : CupertinoIcons.doc_on_doc,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Text(
+                      create ? t.home.create.newNote : t.home.create.importNote,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+
     return SpeedDial(
       spacing: 8,
       mini: true,
@@ -61,13 +114,9 @@ class _NewNoteButtonState extends State<NewNoteButton> {
       childPadding: const EdgeInsets.all(6),
       spaceBetweenChildren: 8,
       switchLabelPosition: Directionality.of(context) == TextDirection.rtl,
-      shape: isCupertino
-          ? const CircleBorder()
-          : const RoundedRectangleBorder(borderRadius: materialBorderRadius),
+      shape: const RoundedRectangleBorder(borderRadius: materialBorderRadius),
       dialRoot: (context, open, toggleChildren) {
-        final radius = isCupertino
-            ? BorderRadius.circular(OpennoteTokens.radiusPill)
-            : materialBorderRadius;
+        const radius = materialBorderRadius;
         return TactilePressScale(
           pressedScale: 0.93,
           child: DecoratedBox(
@@ -136,9 +185,7 @@ class _NewNoteButtonState extends State<NewNoteButton> {
                               duration: OpennoteTokens.durationFast,
                               curve: OpennoteTokens.curveStandard,
                               child: Icon(
-                                isCupertino
-                                    ? CupertinoIcons.add
-                                    : Icons.add_rounded,
+                                Icons.add_rounded,
                                 size: 26,
                                 color: colorScheme.onPrimary,
                               ),
@@ -159,11 +206,9 @@ class _NewNoteButtonState extends State<NewNoteButton> {
           backgroundColor: childLabelBg,
           foregroundColor: colorScheme.primary,
           elevation: 2,
-          shape: isCupertino
-              ? const CircleBorder()
-              : const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(14)),
-                ),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+          ),
           labelBackgroundColor: childLabelBg,
           labelStyle: TextStyle(
             fontSize: 13.5,
@@ -171,33 +216,17 @@ class _NewNoteButtonState extends State<NewNoteButton> {
             letterSpacing: -0.15,
             color: colorScheme.onSurface,
           ),
-          child: Icon(
-            isCupertino ? CupertinoIcons.square_pencil : Icons.create_rounded,
-            size: 20,
-          ),
+          child: const Icon(Icons.create_rounded, size: 20),
           label: t.home.create.newNote,
-          onTap: () async {
-            unawaited(AppleHaptics.medium());
-            if (widget.path == null) {
-              context.push(RoutePaths.edit);
-            } else {
-              final newFilePath = await FileManager.newFilePath(
-                '${widget.path}/',
-              );
-              if (!context.mounted) return;
-              context.push(RoutePaths.editFilePath(newFilePath));
-            }
-          },
+          onTap: _createNote,
         ),
         SpeedDialChild(
           backgroundColor: childLabelBg,
           foregroundColor: colorScheme.primary,
           elevation: 2,
-          shape: isCupertino
-              ? const CircleBorder()
-              : const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(14)),
-                ),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+          ),
           labelBackgroundColor: childLabelBg,
           labelStyle: TextStyle(
             fontSize: 13.5,
@@ -205,61 +234,64 @@ class _NewNoteButtonState extends State<NewNoteButton> {
             letterSpacing: -0.15,
             color: colorScheme.onSurface,
           ),
-          child: Icon(
-            isCupertino ? CupertinoIcons.doc_on_doc : Icons.note_add_rounded,
-            size: 20,
-          ),
+          child: const Icon(Icons.note_add_rounded, size: 20),
           label: t.home.create.importNote,
-          onTap: () async {
-            unawaited(AppleHaptics.light());
-            final result = await FilePicker.pickFiles(
-              type: FileType.any,
-              allowMultiple: false,
-              withData: false,
-            );
-            if (result == null) return;
-
-            final filePath = result.files.single.path;
-            final fileName = result.files.single.name;
-            if (filePath == null) return;
-
-            if (filePath.toLowerCase().endsWith('.sbn') ||
-                filePath.toLowerCase().endsWith('.sbn2') ||
-                filePath.toLowerCase().endsWith('.sba')) {
-              final path = await FileManager.importFile(
-                filePath,
-                '${widget.path ?? ''}/',
-              );
-              if (path == null) return;
-              if (!context.mounted) return;
-
-              context.push(RoutePaths.editFilePath(path));
-            } else if (filePath.toLowerCase().endsWith('.pdf')) {
-              if (!Editor.canRasterPdf) return;
-              if (!mounted) return;
-
-              final fileNameWithoutExtension = fileName.substring(
-                0,
-                fileName.length - '.pdf'.length,
-              );
-              final sbnFilePath =
-                  await FileManager.suffixFilePathToMakeItUnique(
-                    '${widget.path ?? ''}/$fileNameWithoutExtension',
-                  );
-              if (!context.mounted) return;
-
-              context.push(RoutePaths.editImportPdf(sbnFilePath, filePath));
-            } else {
-              if (context.mounted) {
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(SnackBar(content: Text(t.home.invalidFormat)));
-              }
-              throw 'Invalid file type';
-            }
-          },
+          onTap: () => importNotebook(context, directory: widget.path),
         ),
       ],
     );
   }
+}
+
+/// Imports one document into the current folder. Picker cancellation is silent.
+Future<void> importNotebook(
+  BuildContext context, {
+  String? directory,
+  bool pdfOnly = false,
+}) async {
+  unawaited(AppleHaptics.light());
+  void reportFailure() {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(t.home.invalidFormat)));
+  }
+
+  try {
+    final result = await FilePicker.pickFiles(
+      type: pdfOnly ? FileType.custom : FileType.any,
+      allowedExtensions: pdfOnly ? const ['pdf'] : null,
+      withData: false,
+    );
+    if (result == null || !context.mounted) return;
+    final file = result.files.single;
+    final path = file.path;
+    if (path == null) return reportFailure();
+    final parent = directory == null || directory.isEmpty || directory == '/'
+        ? '/'
+        : '$directory/';
+    final extension = file.extension?.toLowerCase();
+    if (extension == 'pdf' && Editor.canRasterPdf) {
+      final name = file.name.substring(0, file.name.length - 4).trim();
+      final dest = name.isEmpty
+          ? await FileManager.newFilePath(parent)
+          : await FileManager.suffixFilePathToMakeItUnique('$parent$name');
+      if (context.mounted) context.push(RoutePaths.editImportPdf(dest, path));
+      return;
+    }
+    if (!pdfOnly && const {'sbn', 'sbn2', 'sba'}.contains(extension)) {
+      final dest = await FileManager.importFile(
+        path,
+        parent,
+        extension: '.$extension',
+      );
+      if (dest != null) {
+        if (context.mounted) context.push(RoutePaths.editFilePath(dest));
+        return;
+      }
+    }
+  } on Exception {
+    return reportFailure();
+  }
+  reportFailure();
 }

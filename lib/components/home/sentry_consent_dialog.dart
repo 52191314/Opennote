@@ -1,10 +1,12 @@
+/// Modified with GPT-6 Codex.
+library;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:saber/components/settings/app_info.dart';
+import 'package:saber/components/settings/legal_document.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/sentry/sentry_init.dart';
 import 'package:saber/i18n/strings.g.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class SentryConsentDialog extends StatelessWidget {
   const SentryConsentDialog({super.key});
@@ -56,7 +58,7 @@ class SentryConsentDialog extends StatelessWidget {
                 style: TextStyle(color: ColorScheme.of(context).primary),
                 recognizer: TapGestureRecognizer()
                   ..onTap = () {
-                    launchUrl(AppInfo.privacyPolicyUrl);
+                    LegalDocument.privacy.show(context);
                   },
               ),
             ),

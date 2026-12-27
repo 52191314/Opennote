@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
@@ -55,7 +56,6 @@ class RecentPage extends StatefulWidget {
 class _RecentPageState extends State<RecentPage> {
   final List<String> filePaths = [];
   var failed = false;
-  LibraryFilter _activeFilter = LibraryFilter.all;
   LibrarySortOrder _sortOrder = LibrarySortOrder.recent;
 
   final ValueNotifier<List<String>> selectedFiles = ValueNotifier([]);
@@ -91,7 +91,7 @@ class _RecentPageState extends State<RecentPage> {
       fileWriteListener,
     );
     selectedFiles.addListener(_setState);
-    stows.opennoteUiMode.addListener(_setState);
+    stows.useNotebookShelf.addListener(_setState);
 
     super.initState();
     moveIncorrectlyImportedFiles();
@@ -99,8 +99,8 @@ class _RecentPageState extends State<RecentPage> {
 
   @override
   void dispose() {
-    selectedFiles.removeListener(_setState);
-    stows.opennoteUiMode.removeListener(_setState);
+    selectedFiles.dispose();
+    stows.useNotebookShelf.removeListener(_setState);
     fileWriteSubscription?.cancel();
     super.dispose();
   }
@@ -116,8 +116,11 @@ class _RecentPageState extends State<RecentPage> {
     if (!mounted) return;
 
     if (fromFileListener) {
-      final location = GoRouterState.of(context).uri.toString();
-      if (!location.startsWith(RoutePaths.prefixOfHome)) return;
+      if (GoRouter.maybeOf(context) != null &&
+          !GoRouterState.of(
+            context,
+          ).uri.toString().startsWith(RoutePaths.prefixOfHome))
+        return;
     }
 
     final children = await FileManager.getRecentlyAccessed();
@@ -133,10 +136,7 @@ class _RecentPageState extends State<RecentPage> {
   }
 
   List<String> get _visibleFilePaths {
-    var list = List<String>.of(filePaths);
-    if (_activeFilter == LibraryFilter.recent && list.length > 8) {
-      list = list.take(8).toList();
-    }
+    final list = List<String>.of(filePaths);
     if (_sortOrder == LibrarySortOrder.name) {
       list.sort((a, b) {
         final nameA = a.substring(a.lastIndexOf('/') + 1).toLowerCase();
@@ -145,17 +145,6 @@ class _RecentPageState extends State<RecentPage> {
       });
     }
     return list;
-  }
-
-  void _onFilterChanged(LibraryFilter filter) {
-    if (filter == LibraryFilter.folders) {
-      final router = GoRouter.maybeOf(context);
-      if (router != null) {
-        router.go(HomeRoutes.getRoute(1));
-        return;
-      }
-    }
-    setState(() => _activeFilter = filter);
   }
 
   @override
@@ -169,7 +158,7 @@ class _RecentPageState extends State<RecentPage> {
     final horizontalPadding = HomeStudioErgonomics.horizontalPaddingForWidth(
       width,
     );
-    final isStudioMode = stows.opennoteUiMode.value;
+    final isStudioMode = stows.useNotebookShelf.value;
     final visibleFiles = _visibleFilePaths;
     final resolvedBanner =
         widget.topBanner ?? widget.proBannerBuilder?.call(context);
@@ -188,7 +177,9 @@ class _RecentPageState extends State<RecentPage> {
                 slivers: [
                   SliverAppBar(
                     collapsedHeight: 56,
-                    expandedHeight: isCupertino ? 104 : 92,
+                    expandedHeight: MediaQuery.sizeOf(context).height < 520
+                        ? 56
+                        : 82,
                     pinned: true,
                     stretch: isCupertino,
                     scrolledUnderElevation: 0,
@@ -203,21 +194,39 @@ class _RecentPageState extends State<RecentPage> {
                       ),
                     ),
                     flexibleSpace: FlexibleSpaceBar(
-                      title: Text(
-                        t.home.titles.home,
-                        style: TextStyle(
-                          color: colorScheme.onSurface,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.65,
+                      title: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          t.home.titles.home,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colorScheme.onSurface,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.65,
+                          ),
                         ),
                       ),
                       centerTitle: false,
                       titlePadding: EdgeInsetsDirectional.only(
                         start: horizontalPadding,
                         bottom: 13,
+                        end:
+                            (isCupertino ? 56 : 0) +
+                            (stows.loggedIn ? 48.0 : 0),
                       ),
                     ),
-                    actions: const [SyncingButton(), SizedBox(width: 8)],
+                    actions: [
+                      ListenableBuilder(
+                        listenable: stows.username,
+                        builder: (context, _) => stows.loggedIn
+                            ? const SyncingButton()
+                            : const SizedBox.shrink(),
+                      ),
+                      if (isCupertino) const NewNoteButton(cupertino: true),
+                      const SizedBox(width: 8),
+                    ],
                   ),
                   if (resolvedBanner != null)
                     SliverToBoxAdapter(
@@ -239,15 +248,14 @@ class _RecentPageState extends State<RecentPage> {
                     ),
                   SliverToBoxAdapter(
                     child: StudioFilterBar(
-                      activeFilter: _activeFilter,
-                      onFilterChanged: _onFilterChanged,
                       sortOrder: _sortOrder,
                       onSortChanged: (order) =>
                           setState(() => _sortOrder = order),
                       isStudioMode: isStudioMode,
                       onToggleViewMode: () {
-                        stows.opennoteUiMode.value =
-                            !stows.opennoteUiMode.value;
+                        selectedFiles.value = [];
+                        stows.useNotebookShelf.value =
+                            !stows.useNotebookShelf.value;
                       },
                       onSearchTap: () => SearchDialog.show(context),
                     ),
@@ -255,6 +263,7 @@ class _RecentPageState extends State<RecentPage> {
                   if (!failed)
                     SliverToBoxAdapter(
                       child: QuickTemplateStrip(
+                        compact: MediaQuery.sizeOf(context).shortestSide < 600,
                         onCreateTemplate: widget.onCreateTemplate,
                         onProTemplateTap: widget.onProTemplateTap,
                       ),
@@ -288,16 +297,17 @@ class _RecentPageState extends State<RecentPage> {
                               color: colorScheme.primary,
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              'Recent Notebooks',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.3,
-                                color: colorScheme.onSurface,
+                            Expanded(
+                              child: Text(
+                                'Notebooks',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.3,
+                                  color: colorScheme.onSurface,
+                                ),
                               ),
                             ),
-                            const Spacer(),
                             Text(
                               '${visibleFiles.length}',
                               style: TextStyle(
@@ -317,9 +327,12 @@ class _RecentPageState extends State<RecentPage> {
                     ),
                     SliverSafeArea(
                       top: false,
-                      minimum: const EdgeInsets.only(bottom: 96),
+                      minimum: EdgeInsets.only(
+                        bottom: MediaQuery.paddingOf(context).bottom + 72,
+                      ),
                       sliver: SliverToBoxAdapter(
                         child: NotebookShelf(
+                          checkExistingFiles: true,
                           notes: visibleFiles,
                           folders: const [],
                           onOpenNote: (note) =>
@@ -336,7 +349,10 @@ class _RecentPageState extends State<RecentPage> {
                   ] else ...[
                     SliverSafeArea(
                       top: false,
-                      minimum: const EdgeInsets.only(top: 6, bottom: 96),
+                      minimum: EdgeInsets.only(
+                        top: 6,
+                        bottom: MediaQuery.paddingOf(context).bottom + 72,
+                      ),
                       sliver: MasonryFiles(
                         crossAxisCount: crossAxisCount,
                         files: visibleFiles,
@@ -360,7 +376,9 @@ class _RecentPageState extends State<RecentPage> {
           ),
         ],
       ),
-      floatingActionButton: NewNoteButton(cupertino: isCupertino),
+      floatingActionButton: isCupertino
+          ? null
+          : const NewNoteButton(cupertino: false),
       bottomNavigationBar: selectedFiles.value.isEmpty
           ? null
           : FloatingSelectionDock(

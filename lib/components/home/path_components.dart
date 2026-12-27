@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 /// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
@@ -7,9 +8,9 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
+import 'package:saber/components/files/move_item.dart';
 import 'package:saber/components/home/home_studio_ergonomics.dart';
 import 'package:saber/components/theming/saber_theme.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/haptics/apple_haptics.dart';
 
 class PathComponents extends StatelessWidget {
@@ -56,29 +57,12 @@ class PathComponents extends StatelessWidget {
           if (targetPath == normalizedParent) return false;
           return true;
         },
-        onAcceptWithDetails: (details) async {
-          final sourcePath = details.data;
-          final itemName = sourcePath.substring(
-            sourcePath.lastIndexOf('/') + 1,
-          );
-          final targetName = targetPath == '/'
-              ? 'root'
-              : targetPath.substring(targetPath.lastIndexOf('/') + 1);
-
-          await FileManager.moveItem(sourcePath, targetPath);
-          onItemMoved?.call(sourcePath, targetPath);
-
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Moved $itemName to $targetName'),
-                duration: const Duration(seconds: 2),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          }
-        },
+        onAcceptWithDetails: (details) => moveDroppedItem(
+          context,
+          details.data,
+          targetPath,
+          onMoved: onItemMoved,
+        ),
         builder: (context, candidateData, rejectedData) {
           final isHovered = candidateData.isNotEmpty;
           return ElevatedButton(
@@ -104,13 +88,13 @@ class PathComponents extends StatelessWidget {
           backgroundColor: OpennoteTokens.cardSurface(colorScheme.brightness),
           foregroundColor: colorScheme.onSurface,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          minimumSize: const Size(28, 30),
+          minimumSize: const Size(44, 44),
           padding: const .symmetric(horizontal: 12, vertical: 6),
           shape: RoundedRectangleBorder(
             borderRadius: const .all(.circular(20)),
             side: HomeStudioErgonomics.cardHairlineBorder(colorScheme),
           ),
-          textStyle: const TextStyle(
+          textStyle: theme.textTheme.labelLarge?.copyWith(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.1,

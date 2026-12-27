@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 part of 'file_manager.dart';
 
@@ -244,6 +245,11 @@ Future<String?> _fmMoveItem(String itemPath, String targetParentFolder) async {
     return await _fmMoveDirectory(itemPath, targetParentFolder);
   } else {
     itemPath = _sanitisePath(itemPath);
+    if (!_fmGetFile(itemPath).existsSync() &&
+        !_fmGetFile('$itemPath${NotePaths.extension}').existsSync() &&
+        !_fmGetFile('$itemPath${NotePaths.extensionOldJson}').existsSync()) {
+      return null;
+    }
     final fileName = itemPath.substring(itemPath.lastIndexOf('/') + 1);
     if (targetParentFolder.length > 1 && targetParentFolder.endsWith('/')) {
       targetParentFolder = targetParentFolder.substring(

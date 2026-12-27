@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
@@ -43,7 +44,7 @@ void main() {
 
   group('QuickTemplateStrip', () {
     testWidgets(
-      'renders all 6 templates including PRO badge and fires callbacks',
+      'renders all 7 templates including PRO badge and fires callbacks',
       (tester) async {
         QuickTemplateKind? createdTemplate;
         QuickTemplateKind? proTemplate;
@@ -64,7 +65,6 @@ void main() {
         expect(find.text('Dot Matrix'), findsOneWidget);
         expect(find.text('Cornell Study'), findsOneWidget);
         expect(find.text('Infinite Canvas'), findsOneWidget);
-        expect(find.text('Import PDF'), findsOneWidget);
         expect(find.text('PRO'), findsOneWidget);
 
         await tester.tap(
@@ -73,6 +73,12 @@ void main() {
         await tester.pump();
         expect(createdTemplate, QuickTemplateKind.engineeringGrid);
 
+        await tester.drag(
+          find.byType(QuickTemplateStrip),
+          const Offset(-240, 0),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Import PDF'), findsOneWidget);
         await tester.tap(
           find.byKey(const ValueKey('QuickTemplate_infiniteCanvas')),
         );

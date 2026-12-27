@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
@@ -12,11 +13,12 @@ import 'package:saber/components/home/search_dialog.dart';
 import 'package:saber/components/home/syncing_button.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
 import 'package:saber/components/theming/saber_theme.dart';
+import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
 
 /// Compact studio navigation rail for tablet and desktop layouts, expanding
-/// smoothly into a full workspace sidebar on wide viewports.
+/// into a full workspace sidebar on wide viewports.
 class VerticalNavbar extends HookWidget {
   const VerticalNavbar({
     super.key,
@@ -33,7 +35,12 @@ class VerticalNavbar extends HookWidget {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final manualExpanded = useState<bool?>(null);
-    final expanded = manualExpanded.value ?? (screenWidth >= 960);
+    final expanded =
+        screenWidth >= 680 && (manualExpanded.value ?? screenWidth >= 960);
+    useListenable(stows.username);
+    useListenable(stows.ncPassword);
+    useListenable(stows.encPassword);
+    final signedIn = stows.loggedIn;
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -46,9 +53,23 @@ class VerticalNavbar extends HookWidget {
             : colorScheme.surfaceContainerLow,
     };
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeInOutCubic,
+    if (MediaQuery.sizeOf(context).height -
+            MediaQuery.paddingOf(context).vertical <
+        520) {
+      return SafeArea(
+        child: NavigationRail(
+          scrollable: true,
+          backgroundColor: backgroundColor,
+          minWidth: 64,
+          groupAlignment: 0,
+          destinations: destinations,
+          selectedIndex: selectedIndex,
+          onDestinationSelected: onDestinationSelected,
+        ),
+      );
+    }
+
+    return Container(
       width: expanded ? 252 : 74,
       decoration: BoxDecoration(
         color: backgroundColor,
@@ -119,7 +140,7 @@ class VerticalNavbar extends HookWidget {
                         ),
                         IconButton(
                           tooltip: 'Collapse sidebar',
-                          visualDensity: VisualDensity.compact,
+                          visualDensity: VisualDensity.standard,
                           onPressed: () => manualExpanded.value = !expanded,
                           icon: const AdaptiveIcon(
                             icon: Icons.chevron_left_rounded,
@@ -128,6 +149,8 @@ class VerticalNavbar extends HookWidget {
                         ),
                       ],
                     )
+                  : screenWidth < 680
+                  ? const SizedBox.shrink()
                   : Center(
                       child: IconButton(
                         tooltip: 'Expand sidebar',
@@ -139,120 +162,104 @@ class VerticalNavbar extends HookWidget {
                       ),
                     ),
             ),
-            if (expanded)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: OpennoteTokens.s3,
-                  vertical: 4,
-                ),
-                child: Material(
-                  color: colorScheme.surfaceContainerHigh.withValues(
-                    alpha: 0.72,
+            if (!expanded || selectedIndex > 1) ...[
+              if (expanded)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: OpennoteTokens.s3,
+                    vertical: 4,
                   ),
-                  borderRadius: BorderRadius.circular(
-                    OpennoteTokens.radiusPill,
-                  ),
-                  child: InkWell(
+                  child: Material(
+                    color: colorScheme.surfaceContainerHigh.withValues(
+                      alpha: 0.72,
+                    ),
                     borderRadius: BorderRadius.circular(
                       OpennoteTokens.radiusPill,
                     ),
-                    onTap: () => SearchDialog.show(context),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(
+                        OpennoteTokens.radiusPill,
                       ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.search_rounded,
-                            size: 16,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              t.home.search.hint,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                              overflow: TextOverflow.ellipsis,
+                      onTap: () => SearchDialog.show(context),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.search_rounded,
+                              size: 16,
+                              color: colorScheme.onSurfaceVariant,
                             ),
-                          ),
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: colorScheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
-                                vertical: 1.5,
-                              ),
+                            const SizedBox(width: 8),
+                            Expanded(
                               child: Text(
-                                '⌘K',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
+                                t.home.search.hint,
+                                style: theme.textTheme.bodySmall?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
                                 ),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            else
-              Center(
-                child: IconButton(
-                  tooltip: t.home.search.hint,
-                  icon: const Icon(Icons.search_rounded, size: 20),
-                  onPressed: () => SearchDialog.show(context),
-                ),
-              ),
-            if (expanded)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  OpennoteTokens.s3,
-                  6,
-                  OpennoteTokens.s3,
-                  4,
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => context.push(RoutePaths.edit),
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: Text(t.home.create.newNote),
-                    style: FilledButton.styleFrom(
-                      alignment: AlignmentDirectional.centerStart,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: OpennoteTokens.s3,
-                        vertical: 10,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          OpennoteTokens.radiusSm,
+                          ],
                         ),
                       ),
                     ),
                   ),
+                )
+              else
+                Center(
+                  child: IconButton(
+                    tooltip: t.home.search.hint,
+                    icon: const Icon(Icons.search_rounded, size: 20),
+                    onPressed: () => SearchDialog.show(context),
+                  ),
                 ),
-              )
-            else
-              Center(
-                child: IconButton.filledTonal(
-                  tooltip: t.home.create.newNote,
-                  icon: const Icon(Icons.add_rounded, size: 20),
-                  onPressed: () => context.push(RoutePaths.edit),
+              if (expanded)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    OpennoteTokens.s3,
+                    6,
+                    OpennoteTokens.s3,
+                    4,
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => context.push(RoutePaths.edit),
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: Text(t.home.create.newNote),
+                      style: FilledButton.styleFrom(
+                        alignment: AlignmentDirectional.centerStart,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: OpennoteTokens.s3,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            OpennoteTokens.radiusSm,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Center(
+                  child: IconButton.filledTonal(
+                    tooltip: t.home.create.newNote,
+                    icon: const Icon(Icons.add_rounded, size: 20),
+                    onPressed: () => context.push(RoutePaths.edit),
+                  ),
                 ),
-              ),
+            ],
             const SizedBox(height: OpennoteTokens.s1),
             IntrinsicHeight(
               child: NavigationRail(
+                key: ValueKey(expanded),
                 destinations: destinations,
                 selectedIndex: selectedIndex,
                 backgroundColor: Colors.transparent,
@@ -274,12 +281,12 @@ class VerticalNavbar extends HookWidget {
                   color: colorScheme.onSurfaceVariant,
                   size: 21,
                 ),
-                selectedLabelTextStyle: TextStyle(
+                selectedLabelTextStyle: theme.textTheme.labelLarge?.copyWith(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: colorScheme.primary,
                 ),
-                unselectedLabelTextStyle: TextStyle(
+                unselectedLabelTextStyle: theme.textTheme.labelLarge?.copyWith(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                   color: colorScheme.onSurfaceVariant,
@@ -304,54 +311,55 @@ class VerticalNavbar extends HookWidget {
               const Expanded(child: FileTree()),
             ] else
               const Spacer(),
-            Padding(
-              padding: EdgeInsets.all(expanded ? OpennoteTokens.s3 : 8),
-              child: expanded
-                  ? Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainer.withValues(
-                          alpha: 0.5,
+            if (signedIn)
+              Padding(
+                padding: EdgeInsets.all(expanded ? OpennoteTokens.s3 : 8),
+                child: expanded
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
                         ),
-                        borderRadius: BorderRadius.circular(
-                          OpennoteTokens.radiusSm,
-                        ),
-                        border: Border.all(
-                          color: colorScheme.outlineVariant.withValues(
-                            alpha: 0.25,
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceContainer.withValues(
+                            alpha: 0.5,
                           ),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          const SizedBox.square(
-                            dimension: 32,
-                            child: SyncingButton(),
+                          borderRadius: BorderRadius.circular(
+                            OpennoteTokens.radiusSm,
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Cloud Sync',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              overflow: TextOverflow.ellipsis,
+                          border: Border.all(
+                            color: colorScheme.outlineVariant.withValues(
+                              alpha: 0.25,
                             ),
                           ),
-                        ],
+                        ),
+                        child: Row(
+                          children: [
+                            const SizedBox.square(
+                              dimension: 32,
+                              child: SyncingButton(),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Cloud Sync',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : const Center(
+                        child: SizedBox.square(
+                          dimension: 36,
+                          child: SyncingButton(),
+                        ),
                       ),
-                    )
-                  : const Center(
-                      child: SizedBox.square(
-                        dimension: 36,
-                        child: SyncingButton(),
-                      ),
-                    ),
-            ),
+              ),
           ],
         ),
       ),

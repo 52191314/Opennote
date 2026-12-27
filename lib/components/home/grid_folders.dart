@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 /// 🤖 Modified with Claude Opus 4.6; Google Antigravity
 library;
@@ -9,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:path/path.dart' as p;
 import 'package:saber/components/design_system/opennote_tokens.dart';
+import 'package:saber/components/files/move_item.dart';
 import 'package:saber/components/home/delete_folder_button.dart';
 import 'package:saber/components/home/home_studio_ergonomics.dart';
 import 'package:saber/components/home/new_folder_dialog.dart';
@@ -16,7 +18,6 @@ import 'package:saber/components/home/rename_folder_button.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/extensions/list_extensions.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/file_manager/item_drag_state.dart';
 import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -130,7 +131,13 @@ class _GridFolder extends StatefulWidget {
 }
 
 class _GridFolderState extends State<_GridFolder> {
-  ValueNotifier<bool> expanded = ValueNotifier(false);
+  final expanded = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    expanded.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -165,6 +172,7 @@ class _GridFolderState extends State<_GridFolder> {
               : HomeStudioErgonomics.paperCardShadow(colorScheme.brightness),
         ),
         child: Card(
+          semanticContainer: false,
           margin: EdgeInsets.zero,
           elevation: 0,
           color: isTargeted
@@ -220,10 +228,13 @@ class _GridFolderState extends State<_GridFolder> {
                             builder: (context, isExpanded, _) => IconButton(
                               iconSize: 18,
                               padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(),
+                              constraints: const BoxConstraints.tightFor(
+                                width: 44,
+                                height: 44,
+                              ),
                               tooltip: isExpanded
                                   ? t.common.cancel
-                                  : t.home.tabs.settings,
+                                  : t.editor.header.moreOptions,
                               icon: Icon(
                                 isExpanded
                                     ? (isCupertino
@@ -256,6 +267,7 @@ class _GridFolderState extends State<_GridFolder> {
                                   ),
                                 ),
                             child: GestureDetector(
+                              excludeFromSemantics: true,
                               onTap: () => expanded.value = !expanded.value,
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
@@ -282,14 +294,14 @@ class _GridFolderState extends State<_GridFolder> {
                                           widget.folderName!,
                                           folderName,
                                         );
-                                        expanded.value = false;
+                                        if (mounted) expanded.value = false;
                                       },
                                     ),
                                     DeleteFolderButton(
                                       folderName: widget.folderName!,
                                       deleteFolder: (String folderName) async {
                                         await widget.deleteFolder(folderName);
-                                        expanded.value = false;
+                                        if (mounted) expanded.value = false;
                                       },
                                       isFolderEmpty: widget.isFolderEmpty,
                                     ),
@@ -314,13 +326,15 @@ class _GridFolderState extends State<_GridFolder> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  .realFolder => Text(
-                    widget.folderName!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                  .realFolder => ExcludeSemantics(
+                    child: Text(
+                      widget.folderName!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 },
@@ -386,39 +400,51 @@ class _GridFolderState extends State<_GridFolder> {
       final cardWidget = buildFolderCard(isTargeted);
       final draggable = wrapWithDraggable(cardWidget);
 
-      return TactilePressScale(
-        pressedScale: 0.97,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            onTap: () {
-              if (expanded.value) return;
-              unawaited(AppleHaptics.light());
-              switch (widget.cardType) {
-                case .newFolder:
-                  showDialog(
-                    context: context,
-                    builder: (context) => NewFolderDialog(
-                      createFolder: widget.createFolder,
-                      doesFolderExist: widget.doesFolderExist,
-                    ),
-                  );
-                case .backFolder:
-                  widget.onTap('..');
-                case .realFolder:
-                  widget.onTap(widget.folderName!);
-              }
-            },
-            onLongPress: widget.cardType == .realFolder
-                ? () {
-                    unawaited(AppleHaptics.selection());
-                    expanded.value = !expanded.value;
-                  }
-                : null,
-            onSecondaryTap: widget.cardType == .realFolder
-                ? () => expanded.value = !expanded.value
-                : null,
-            child: draggable,
+      return Semantics(
+        container: true,
+        label: switch (widget.cardType) {
+          .backFolder => t.home.backFolder,
+          .newFolder => t.home.newFolder.newFolder,
+          .realFolder => widget.folderName,
+        },
+        button: true,
+        child: TactilePressScale(
+          pressedScale: 0.97,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: () {
+                if (expanded.value) return;
+                unawaited(AppleHaptics.light());
+                switch (widget.cardType) {
+                  case .newFolder:
+                    showDialog(
+                      context: context,
+                      builder: (context) => NewFolderDialog(
+                        createFolder: widget.createFolder,
+                        doesFolderExist: widget.doesFolderExist,
+                      ),
+                    );
+                  case .backFolder:
+                    widget.onTap('..');
+                  case .realFolder:
+                    widget.onTap(widget.folderName!);
+                }
+              },
+              onLongPress: widget.cardType == .realFolder
+                  ? () {
+                      unawaited(AppleHaptics.selection());
+                      expanded.value = !expanded.value;
+                    }
+                  : null,
+              onSecondaryTap: widget.cardType == .realFolder
+                  ? () => expanded.value = !expanded.value
+                  : null,
+              child: ExcludeSemantics(
+                excluding: widget.cardType != .realFolder,
+                child: draggable,
+              ),
+            ),
           ),
         ),
       );
@@ -444,32 +470,12 @@ class _GridFolderState extends State<_GridFolder> {
           if (targetFolderPath == normalizedSourceParent) return false;
           return true;
         },
-        onAcceptWithDetails: (details) async {
-          unawaited(AppleHaptics.success());
-          final sourcePath = details.data;
-          final itemName = sourcePath.substring(
-            sourcePath.lastIndexOf('/') + 1,
-          );
-          final targetName = targetFolderPath == '/'
-              ? 'root'
-              : targetFolderPath.substring(
-                  targetFolderPath.lastIndexOf('/') + 1,
-                );
-
-          await FileManager.moveItem(sourcePath, targetFolderPath);
-          widget.onItemMoved?.call(sourcePath, targetFolderPath);
-
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Moved $itemName to $targetName'),
-                duration: const Duration(seconds: 2),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          }
-        },
+        onAcceptWithDetails: (details) => moveDroppedItem(
+          context,
+          details.data,
+          targetFolderPath,
+          onMoved: widget.onItemMoved,
+        ),
         builder: (context, candidateData, rejectedData) {
           final isTargeted = candidateData.isNotEmpty;
           return AnimatedContainer(

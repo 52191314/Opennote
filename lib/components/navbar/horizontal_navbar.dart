@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
@@ -45,35 +46,44 @@ class HorizontalNavbar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
         child: Align(
           alignment: Alignment.bottomCenter,
-          child: GlassyContainer(
-            child: Padding(
-              padding: const EdgeInsets.all(5),
-              child: Semantics(
-                role: SemanticsRole.tabBar,
-                explicitChildNodes: true,
-                container: true,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: platform.isCupertino ? 2 : 4,
-                  children: [
-                    for (int i = 0; i < destinations.length; i++)
-                      MergeSemantics(
-                        child: Semantics(
-                          role: SemanticsRole.tab,
-                          selected: i == selectedIndex,
-                          child: _ToolbarButton(
-                            destination: destinations[i],
-                            selected: i == selectedIndex,
-                            select: () {
-                              if (i != selectedIndex) {
-                                HapticFeedback.selectionClick();
-                              }
-                              onDestinationSelected?.call(i);
-                            },
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth:
+                  destinations.length * (platform.isCupertino ? 75.0 : 78.0) +
+                  2,
+            ),
+            child: GlassyContainer(
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: Semantics(
+                  role: SemanticsRole.tabBar,
+                  explicitChildNodes: true,
+                  container: true,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: platform.isCupertino ? 2 : 4,
+                    children: [
+                      for (int i = 0; i < destinations.length; i++)
+                        Expanded(
+                          child: MergeSemantics(
+                            child: Semantics(
+                              role: SemanticsRole.tab,
+                              selected: i == selectedIndex,
+                              child: _ToolbarButton(
+                                destination: destinations[i],
+                                selected: i == selectedIndex,
+                                select: () {
+                                  if (i != selectedIndex) {
+                                    HapticFeedback.selectionClick();
+                                  }
+                                  onDestinationSelected?.call(i);
+                                },
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -177,8 +187,9 @@ class _ToolbarButton extends StatelessWidget {
         ? colorScheme.primary
         : colorScheme.onSurfaceVariant;
 
-    return AspectRatio(
-      aspectRatio: platform.isCupertino ? 1.48 : 1.42,
+    return Tooltip(
+      message: destination.label,
+      excludeFromSemantics: true,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeOutCubic,
@@ -208,17 +219,20 @@ class _ToolbarButton extends StatelessWidget {
               const SizedBox(height: 1),
               Flexible(
                 flex: 3,
-                child: Text(
-                  destination.label,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    height: 1,
-                    overflow: TextOverflow.clip,
-                    color: fgColor,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    destination.label,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      height: 1,
+                      overflow: TextOverflow.clip,
+                      color: fgColor,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
                   ),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
                 ),
               ),
             ],

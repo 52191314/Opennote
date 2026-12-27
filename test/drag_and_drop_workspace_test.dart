@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 library;
 
@@ -98,6 +99,11 @@ void main() {
 
       // Clean up
       await Directory('$rootDir$targetParent').delete(recursive: true);
+    });
+
+    test('a stale drag cannot report a successful move', () async {
+      final result = await FileManager.moveItem('/missing_drag_test_note', '/');
+      expect(result, isNull);
     });
 
     test('moveItem correctly moves notes and directories', () async {

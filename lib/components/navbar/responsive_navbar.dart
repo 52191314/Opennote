@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 library;
 
@@ -54,32 +55,36 @@ class ResponsiveNavbar extends HookWidget {
     useListenable(stows.locale); // update navbar text
 
     final screenSize = MediaQuery.sizeOf(context);
-    isLargeScreen = useListenableSelector(
-      stows.layoutSize,
-      () => switch (stows.layoutSize.value) {
-        .auto => screenSize.width >= 600,
-        .phone => false,
-        .tablet => true,
-      },
-    );
+    useListenable(stows.layoutSize);
+    isLargeScreen =
+        screenSize.width >= 480 &&
+        switch (stows.layoutSize.value) {
+          .auto => screenSize.width >= 600,
+          .phone => false,
+          .tablet => true,
+        };
 
     if (isLargeScreen) {
       return Scaffold(
-        body: Row(
-          children: [
-            IntrinsicWidth(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 280),
-                child: VerticalNavbar(
-                  destinations: HomeRoutes.navigationRailDestinations,
-                  selectedIndex: selectedIndex,
-                  onDestinationSelected: (i) =>
-                      onDestinationSelected(context, i),
+        body: SafeArea(
+          top: false,
+          bottom: false,
+          child: Row(
+            children: [
+              IntrinsicWidth(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 280),
+                  child: VerticalNavbar(
+                    destinations: HomeRoutes.navigationRailDestinations,
+                    selectedIndex: selectedIndex,
+                    onDestinationSelected: (i) =>
+                        onDestinationSelected(context, i),
+                  ),
                 ),
               ),
-            ),
-            Expanded(child: body),
-          ],
+              Expanded(child: body),
+            ],
+          ),
         ),
       );
     } // else mobile

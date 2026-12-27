@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated with DeepSeek v4 Flash
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 /// 🤖 Modified with Grok 4.7
@@ -75,6 +76,7 @@ class _SearchDialogState extends State<SearchDialog> {
 
   /// Whether a content-scan pass is in progress.
   var _isScanning = false;
+  var _searchFailed = false;
 
   /// How many files have been scanned in the current content pass.
   var _filesScanned = 0;
@@ -84,7 +86,7 @@ class _SearchDialogState extends State<SearchDialog> {
 
   /// The most recent query we finished (or are) scanning for.
   /// Used to discard stale results when the query changes mid-scan.
-  var _activeQuery = '';
+  var _searchGeneration = 0;
 
   @override
   void initState() {
@@ -103,7 +105,8 @@ class _SearchDialogState extends State<SearchDialog> {
 
   void _onSearchChanged(String query) {
     _debounce?.cancel();
-    if (query.trim().length < 2) {
+    _searchGeneration++;
+    if (query.trim().isEmpty) {
       setState(() {
         _results.clear();
         _isScanning = false;
@@ -117,18 +120,31 @@ class _SearchDialogState extends State<SearchDialog> {
 
   Future<void> _performSearch(String query) async {
     final queryLower = query.toLowerCase();
-    _activeQuery = queryLower;
+    final generation = _searchGeneration;
     setState(() {
       _results.clear();
       _isScanning = true;
+      _searchFailed = false;
       _filesScanned = 0;
     });
 
     // 1. Discover all note files once per search session.
     if (_allFiles.isEmpty) {
-      _allFiles = await FileManager.getAllFiles();
+      try {
+        final files = await FileManager.getAllFiles();
+        if (!mounted || generation != _searchGeneration) return;
+        _allFiles = files;
+      } on Exception {
+        if (!mounted || generation != _searchGeneration) return;
+        setState(() {
+          _isScanning = false;
+          _searchFailed = true;
+        });
+        return;
+      }
     }
 
+    if (!mounted || generation != _searchGeneration) return;
     _totalFiles = _allFiles.length;
 
     // 2. Quick pass: file name matches (no file I/O).
@@ -142,20 +158,24 @@ class _SearchDialogState extends State<SearchDialog> {
             fileName: fileName,
             pageIndex: 0,
             matchKind: 'filename',
-            preview: fileName,
+            preview: p.posix.dirname(filePath) == '/'
+                ? t.home.titles.browse
+                : p.posix.dirname(filePath),
           ),
         );
       }
     }
-    if (!mounted || _activeQuery != queryLower) return;
+    if (!mounted || generation != _searchGeneration) return;
 
     setState(() {
       _results.addAll(fileNameMatches);
+      if (query.length < 2) _isScanning = false;
     });
+    if (query.length < 2) return;
 
     // 3. Slow pass: open each file and search its contents.
     for (final filePath in _allFiles) {
-      if (!mounted || _activeQuery != queryLower) return;
+      if (!mounted || generation != _searchGeneration) return;
 
       setState(() {
         _filesScanned++;
@@ -163,7 +183,7 @@ class _SearchDialogState extends State<SearchDialog> {
 
       try {
         final pageMatches = await _searchFileContents(filePath, queryLower);
-        if (!mounted || _activeQuery != queryLower) return;
+        if (!mounted || generation != _searchGeneration) return;
 
         if (pageMatches.isNotEmpty) {
           setState(() {
@@ -178,7 +198,7 @@ class _SearchDialogState extends State<SearchDialog> {
       // responsive.
       if (_filesScanned % 3 == 0) {
         await Future<void>.delayed(const Duration(milliseconds: 1));
-        if (!mounted || _activeQuery != queryLower) return;
+        if (!mounted || generation != _searchGeneration) return;
       }
     }
 
@@ -492,12 +512,14 @@ class _SearchDialogState extends State<SearchDialog> {
               },
             ),
           )
-        else if (!_isScanning && _searchController.text.trim().length >= 2)
+        else if (!_isScanning && _searchController.text.trim().isNotEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 48),
             child: Center(
               child: Text(
-                t.home.search.noResults,
+                _searchFailed
+                    ? t.home.search.unavailable
+                    : t.home.search.noResults,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -609,13 +631,15 @@ class _SearchDialogState extends State<SearchDialog> {
                     const CupertinoActivityIndicator(radius: 8),
                     const SizedBox(width: 8),
                   ],
-                  Text(
-                    _isScanning
-                        ? '${t.home.search.scanning} $_filesScanned / $_totalFiles'
-                        : t.home.search.resultsFound(n: _results.length),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                  Expanded(
+                    child: Text(
+                      _isScanning
+                          ? '${t.home.search.scanning} $_filesScanned / $_totalFiles'
+                          : t.home.search.resultsFound(n: _results.length),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 ],
@@ -644,29 +668,33 @@ class _SearchDialogState extends State<SearchDialog> {
                       child: _SearchResultTile(match: _results[index]),
                     ),
                   )
-                : !_isScanning && _searchController.text.trim().length >= 2
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 32),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            CupertinoIcons.search,
-                            size: 36,
-                            color: colorScheme.onSurfaceVariant.withValues(
-                              alpha: 0.45,
+                : !_isScanning && _searchController.text.trim().isNotEmpty
+                ? SingleChildScrollView(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              CupertinoIcons.search,
+                              size: 36,
+                              color: colorScheme.onSurfaceVariant.withValues(
+                                alpha: 0.45,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            t.home.search.noResults,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
+                            const SizedBox(height: 12),
+                            Text(
+                              _searchFailed
+                                  ? t.home.search.unavailable
+                                  : t.home.search.noResults,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   )
@@ -719,18 +747,24 @@ class _SearchResultTile extends StatelessWidget {
           color: colorScheme.onSurfaceVariant,
         ),
       ),
-      trailing: Text(
-        'P${match.pageIndex + 1}',
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: colorScheme.onSurfaceVariant,
-        ),
-      ),
+      trailing: match.matchKind == 'filename'
+          ? null
+          : Text(
+              'P${match.pageIndex + 1}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
       onTap: () {
         unawaited(AppleHaptics.selection());
         // Pop the dialog, then navigate to the note.
+        final router = GoRouter.of(context);
         Navigator.pop(context);
-        context.push(
-          RoutePaths.editFilePath(match.filePath, pageIndex: match.pageIndex),
+        router.push(
+          RoutePaths.editFilePath(
+            match.filePath,
+            pageIndex: match.matchKind == 'filename' ? null : match.pageIndex,
+          ),
         );
       },
     );

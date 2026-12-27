@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 /// 🤖 Generated wholely or partially with Grok 4.7
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
@@ -9,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
+import 'package:saber/components/files/move_item.dart';
 import 'package:saber/components/home/delete_folder_button.dart';
 import 'package:saber/components/home/delete_note_button.dart';
 import 'package:saber/components/home/home_studio_ergonomics.dart';
@@ -18,6 +20,7 @@ import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/file_manager/item_drag_state.dart';
+import 'package:saber/data/file_manager/note_paths.dart';
 import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/i18n/strings.g.dart';
 
@@ -34,6 +37,7 @@ class NotebookShelf extends StatelessWidget {
     required this.onOpenNote,
     required this.onOpenFolder,
     required this.onCreateNote,
+    this.checkExistingFiles = false,
     this.directory,
     this.onMoveItem,
     this.onDeleteNote,
@@ -46,6 +50,9 @@ class NotebookShelf extends StatelessWidget {
 
   /// Note paths to show as covers.
   final List<String> notes;
+
+  /// Checks storage for names outside the displayed subset of notebooks.
+  final bool checkExistingFiles;
 
   /// Folder names in the current directory.
   final List<String> folders;
@@ -100,9 +107,26 @@ class NotebookShelf extends StatelessWidget {
     unawaited(AppleHaptics.light());
     final chosen = await showDialog<String>(
       context: context,
-      builder: (context) => const _NewNotebookDialog(),
+      builder: (context) => _NewNotebookDialog(
+        validate: (name) {
+          final error = FileManager.validateFilename(name);
+          if (error != null) return error;
+          final path = pathFor(name);
+          if (NotePaths.isReserved(path))
+            return t.home.renameNote.noteNameReserved;
+          if (notes.contains(path) ||
+              (checkExistingFiles &&
+                  (FileManager.doesFileExist(path + NotePaths.extension) ||
+                      FileManager.doesFileExist(
+                        path + NotePaths.extensionOldJson,
+                      )))) {
+            return t.home.renameNote.noteNameExists;
+          }
+          return null;
+        },
+      ),
     );
-    if (chosen == null || chosen.isEmpty) return;
+    if (!context.mounted || chosen == null || chosen.isEmpty) return;
     unawaited(AppleHaptics.medium());
     onCreateNote(pathFor(chosen));
   }
@@ -153,28 +177,12 @@ class NotebookShelf extends StatelessWidget {
                       }
                       return true;
                     },
-                    onAcceptWithDetails: (details) async {
-                      unawaited(AppleHaptics.success());
-                      final sourcePath = details.data;
-                      final targetFolderPath = pathFor(folder);
-                      final itemName = sourcePath.substring(
-                        sourcePath.lastIndexOf('/') + 1,
-                      );
-
-                      await FileManager.moveItem(sourcePath, targetFolderPath);
-                      onMoveItem?.call(sourcePath, targetFolderPath);
-
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Moved $itemName to $folder'),
-                            duration: const Duration(seconds: 2),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      }
-                    },
+                    onAcceptWithDetails: (details) => moveDroppedItem(
+                      context,
+                      details.data,
+                      pathFor(folder),
+                      onMoved: onMoveItem,
+                    ),
                     builder: (context, candidateData, rejectedData) {
                       final isHovered = candidateData.isNotEmpty;
                       return ActionChip(
@@ -332,7 +340,7 @@ class NotebookShelf extends StatelessWidget {
                     onOpenNote(note);
                   },
                   onDelete: () => onDeleteNote?.call(note),
-                  onRename: () => onRenameNote?.call(note, note),
+                  onRename: (name) => onRenameNote?.call(note, name),
                 ),
               _NewNotebook(onTap: () => _create(context)),
             ],
@@ -389,7 +397,7 @@ class _NotebookCover extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
   final VoidCallback? onDelete;
-  final VoidCallback? onRename;
+  final ValueChanged<String>? onRename;
 
   static const _bookRadius = BorderRadius.only(
     topLeft: Radius.circular(4),
@@ -558,7 +566,7 @@ class _NotebookCover extends StatelessWidget {
                       await RenameNoteButton.showRenameDialog(
                         context,
                         existingPath: filePath,
-                        onRenamed: onRename,
+                        onNameChanged: onRename,
                       );
                     } else if (value == 'delete') {
                       await DeleteNoteButton.showDeleteDialog(
@@ -668,7 +676,8 @@ class _NotebookCover extends StatelessWidget {
 }
 
 class _NewNotebookDialog extends StatefulWidget {
-  const _NewNotebookDialog();
+  const _NewNotebookDialog({required this.validate});
+  final String? Function(String) validate;
 
   @override
   State<_NewNotebookDialog> createState() => _NewNotebookDialogState();
@@ -683,7 +692,17 @@ class _NewNotebookDialogState extends State<_NewNotebookDialog> {
     super.dispose();
   }
 
-  void _submit() => Navigator.pop(context, _name.text.trim());
+  String? _error;
+
+  void _submit() {
+    final name = _name.text.trim();
+    final error = widget.validate(name);
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.pop(context, name);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -692,24 +711,44 @@ class _NewNotebookDialogState extends State<_NewNotebookDialog> {
       title: Text(t.home.shelf.newNotebook),
       content: Padding(
         padding: EdgeInsets.only(top: isCupertino ? 10 : 0),
-        child: isCupertino
-            ? CupertinoTextField(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isCupertino)
+              CupertinoTextField(
                 key: const ValueKey('shelf-notebook-name'),
                 controller: _name,
                 autofocus: true,
                 placeholder: t.home.shelf.notebookName,
                 clearButtonMode: OverlayVisibilityMode.editing,
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
                 onSubmitted: (_) => _submit(),
               )
-            : TextField(
+            else
+              TextField(
                 key: const ValueKey('shelf-notebook-name'),
                 controller: _name,
                 autofocus: true,
                 decoration: InputDecoration(
                   hintText: t.home.shelf.notebookName,
                 ),
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
                 onSubmitted: (_) => _submit(),
               ),
+            if (_error != null)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+          ],
+        ),
       ),
       actions: [
         CupertinoDialogAction(
@@ -788,16 +827,20 @@ class _NewNotebook extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Text(
-                    t.home.shelf.newNotebook,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.1,
-                      color: scheme.onSurfaceVariant,
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Text(
+                      t.home.shelf.newNotebook,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.1,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),

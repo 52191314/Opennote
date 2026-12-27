@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 /// 🤖 Modified with Gemini 4 Neon (High); Google Antigravity
 /// 🤖 Modified with Claude Opus 4.6; Google Antigravity
@@ -5,20 +6,16 @@ library;
 
 import 'dart:async';
 
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
 import 'package:saber/components/home/home_studio_ergonomics.dart';
-import 'package:saber/components/theming/saber_theme.dart';
+import 'package:saber/components/home/new_note_button.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/haptics/apple_haptics.dart';
 import 'package:saber/data/monetization/monetization_coordinator.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
-import 'package:saber/i18n/strings.g.dart';
-import 'package:saber/pages/editor/editor.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 
 /// Supported one-tap quick-start notebook templates in [QuickTemplateStrip].
@@ -116,6 +113,7 @@ class QuickTemplateStrip extends StatelessWidget {
     this.onImportPdf,
     this.compact = false,
     this.showHeader = true,
+    this.embedded = false,
   });
 
   /// Optional directory path in which new notebooks should be created.
@@ -137,6 +135,9 @@ class QuickTemplateStrip extends StatelessWidget {
   /// Whether to render the "Quick Start" section header above the strip.
   final bool showHeader;
 
+  /// Uses the enclosing card margins instead of page insets.
+  final bool embedded;
+
   Future<void> _handleTap(
     BuildContext context,
     QuickTemplateItem item, {
@@ -156,7 +157,6 @@ class QuickTemplateStrip extends StatelessWidget {
     }
 
     if (item.kind == QuickTemplateKind.importPdf) {
-      unawaited(AppleHaptics.light());
       if (onImportPdf != null) {
         onImportPdf!();
         return;
@@ -165,7 +165,7 @@ class QuickTemplateStrip extends StatelessWidget {
         onCreateTemplate!(item.kind);
         return;
       }
-      await _defaultImportPdf(context);
+      await importNotebook(context, directory: createPath, pdfOnly: true);
       return;
     }
 
@@ -207,40 +207,20 @@ class QuickTemplateStrip extends StatelessWidget {
     context.push(RoutePaths.editFilePath(newFilePath));
   }
 
-  Future<void> _defaultImportPdf(BuildContext context) async {
-    if (!Editor.canRasterPdf) return;
-    final result = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['pdf'],
-      allowMultiple: false,
-      withData: false,
-    );
-    if (result == null) return;
-    final filePath = result.files.single.path;
-    final fileName = result.files.single.name;
-    if (filePath == null) return;
-
-    final baseName = fileName.toLowerCase().endsWith('.pdf')
-        ? fileName.substring(0, fileName.length - 4)
-        : fileName;
-    final sbnFilePath = await FileManager.suffixFilePathToMakeItUnique(
-      '${createPath ?? ''}/$baseName',
-    );
-    if (!context.mounted) return;
-    context.push(RoutePaths.editImportPdf(sbnFilePath, filePath));
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final platform = theme.platform;
     final width = MediaQuery.sizeOf(context).width;
-    final horizontalPadding = compact
+    final horizontalPadding = embedded
         ? 4.0
         : HomeStudioErgonomics.horizontalPaddingForWidth(width);
-    final cardHeight = compact ? 108.0 : 128.0;
-    final cardWidth = compact ? 110.0 : 118.0;
+    final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
+    final cardHeight =
+        (compact ? 104.0 : 132.0) +
+        (scale - 1).clamp(0, 4) * (compact ? 20 : 36);
+    final cardWidth = (compact ? 120.0 : 124.0) * scale.clamp(1, 2);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -254,41 +234,15 @@ class QuickTemplateStrip extends StatelessWidget {
               horizontalPadding + 2,
               10,
             ),
-            child: Row(
-              children: [
-                Text(
-                  'Quick Start',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.1,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+            child: Semantics(
+              header: true,
+              child: Text(
+                'Quick Start',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colorScheme.onSurface,
                 ),
-                const Spacer(),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      platform.isCupertino
-                          ? CupertinoIcons.sparkles
-                          : Icons.auto_awesome_rounded,
-                      size: 13,
-                      color: colorScheme.primary.withValues(alpha: 0.85),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      t.home.create.newNote,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.1,
-                        color: colorScheme.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+              ),
             ),
           ),
         ListenableBuilder(
@@ -458,7 +412,7 @@ class _QuickTemplateCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
                             color: colorScheme.onSurface,
@@ -471,7 +425,7 @@ class _QuickTemplateCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 11,
                               letterSpacing: -0.05,
                               color: colorScheme.onSurfaceVariant.withValues(
                                 alpha: 0.82,
@@ -521,7 +475,7 @@ class _TemplateMiniaturePainter extends CustomPainter {
       size.width * 0.14,
       8,
       size.width * 0.86,
-      size.height + 6,
+      size.height,
     );
     final sheetRRect = RRect.fromRectAndCorners(
       sheetRect,

@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Google Antigravity
 library;
 
@@ -6,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:saber/components/design_system/opennote_tokens.dart';
+import 'package:saber/components/files/move_item.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/file_manager/item_drag_state.dart';
 import 'package:saber/data/routes.dart';
@@ -33,23 +35,8 @@ class FileTree extends StatelessWidget {
               final slashIndex = data.lastIndexOf('/');
               return slashIndex > 0; // Not already in root
             },
-            onAcceptWithDetails: (details) async {
-              final sourcePath = details.data;
-              final itemName = sourcePath.substring(
-                sourcePath.lastIndexOf('/') + 1,
-              );
-              await FileManager.moveItem(sourcePath, '/');
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Moved $itemName to root'),
-                    duration: const Duration(seconds: 2),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              }
-            },
+            onAcceptWithDetails: (details) =>
+                moveDroppedItem(context, details.data, '/'),
             builder: (context, candidateData, rejectedData) {
               final isHovered = candidateData.isNotEmpty;
               return AnimatedContainer(
@@ -129,24 +116,38 @@ class _FileTreeBranchState extends State<FileTreeBranch> {
 
   StreamSubscription? fileWriteSubscription;
 
+  var _listingRequest = 0;
+
   @override
   void initState() {
+    super.initState();
+    if (!widget.isDirectory) return;
     _getInfo();
     fileWriteSubscription = FileManager.fileWriteStream.stream.listen(_getInfo);
-    super.initState();
   }
 
-  void _getInfo([FileOperation? _]) async {
+  Future<void> _getInfo([FileOperation? event]) async {
     if (!mounted) return;
-    if (widget.isDirectory) {
-      try {
-        children = await FileManager.getChildrenOfDirectory(widget.path ?? '/');
-      } catch (e) {
-        children = null;
-      }
+    final path = widget.path ?? '/';
+    if (event != null && !event.filePath.startsWith(path)) return;
+    final request = ++_listingRequest;
+    DirectoryChildren? listing;
+    try {
+      listing = await FileManager.getChildrenOfDirectory(path);
+    } on Exception catch (error, stackTrace) {
+      FileManager.log.warning(
+        'Unable to refresh the sidebar',
+        error,
+        stackTrace,
+      );
+      return;
     }
-    areChildrenVisible = children != null && children!.onlyOneChild();
-    if (mounted) setState(() {});
+    if (!mounted || request != _listingRequest) return;
+    setState(() {
+      if (children == null)
+        areChildrenVisible = listing?.onlyOneChild() ?? false;
+      children = listing;
+    });
   }
 
   @override
@@ -289,27 +290,8 @@ class _FileTreeBranchState extends State<FileTreeBranch> {
           if (targetFolderPath == normalizedParent) return false;
           return true;
         },
-        onAcceptWithDetails: (details) async {
-          final data = details.data;
-          final targetFolderPath = widget.path!;
-          final itemName = data.substring(data.lastIndexOf('/') + 1);
-          final folderName = targetFolderPath.substring(
-            targetFolderPath.lastIndexOf('/') + 1,
-          );
-
-          await FileManager.moveItem(data, targetFolderPath);
-
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Moved $itemName to $folderName'),
-                duration: const Duration(seconds: 2),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          }
-        },
+        onAcceptWithDetails: (details) =>
+            moveDroppedItem(context, details.data, widget.path!),
         builder: (context, candidateData, rejectedData) {
           final isTargeted = candidateData.isNotEmpty;
           return AnimatedContainer(
@@ -359,12 +341,14 @@ class _FileTreeBranchState extends State<FileTreeBranch> {
                   children: [
                     for (var i = 0; i < children!.directories.length; i++)
                       FileTreeBranch(
+                        key: ValueKey('dir-${children!.directories[i]}'),
                         path:
                             '${widget.path ?? ''}/${children!.directories[i]}',
                         isDirectory: true,
                       ),
                     for (var i = 0; i < children!.files.length; i++)
                       FileTreeBranch(
+                        key: ValueKey('note-${children!.files[i]}'),
                         path: '${widget.path ?? ''}/${children!.files[i]}',
                         isDirectory: false,
                       ),

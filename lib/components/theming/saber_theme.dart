@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Gemini 4 Neon (Medium); Google Antigravity
 library;
 
@@ -58,12 +59,21 @@ abstract class SaberTheme {
         isApple,
       ),
       chipTheme: _Components.chipTheme(colorScheme, textTheme, isApple),
-      filledButtonTheme: _Components.filledButtonTheme(colorScheme, isApple),
-      outlinedButtonTheme: _Components.outlinedButtonTheme(
+      filledButtonTheme: _Components.filledButtonTheme(
+        textTheme,
         colorScheme,
         isApple,
       ),
-      textButtonTheme: _Components.textButtonTheme(colorScheme, isApple),
+      outlinedButtonTheme: _Components.outlinedButtonTheme(
+        textTheme,
+        colorScheme,
+        isApple,
+      ),
+      textButtonTheme: _Components.textButtonTheme(
+        textTheme,
+        colorScheme,
+        isApple,
+      ),
       dividerTheme: _Components.dividerTheme(colorScheme, isApple),
       popupMenuTheme: isApple ? _Components.popupMenuTheme(colorScheme) : null,
       menuTheme: isApple ? _Components.menuTheme(colorScheme) : null,
@@ -555,12 +565,14 @@ abstract class _Components {
   static double _buttonRadius(bool isApple) =>
       isApple ? OpennoteAppleTokens.radiusControl : OpennoteTokens.radiusSm;
 
-  static TextStyle _buttonTextStyle(bool isApple) => TextStyle(
-    fontWeight: FontWeight.w600,
-    letterSpacing: isApple ? OpennoteAppleTokens.opticalTracking(15) : -0.1,
-  );
+  static TextStyle? _buttonTextStyle(TextTheme textTheme, bool isApple) =>
+      textTheme.labelLarge?.copyWith(
+        fontWeight: FontWeight.w600,
+        letterSpacing: isApple ? OpennoteAppleTokens.opticalTracking(15) : -0.1,
+      );
 
   static FilledButtonThemeData filledButtonTheme(
+    TextTheme textTheme,
     ColorScheme colorScheme,
     bool isApple,
   ) {
@@ -574,12 +586,13 @@ abstract class _Components {
         ),
         splashFactory: isApple ? NoSplash.splashFactory : null,
         shape: _shape(_buttonRadius(isApple), isApple),
-        textStyle: _buttonTextStyle(isApple),
+        textStyle: _buttonTextStyle(textTheme, isApple),
       ),
     );
   }
 
   static OutlinedButtonThemeData outlinedButtonTheme(
+    TextTheme textTheme,
     ColorScheme colorScheme,
     bool isApple,
   ) {
@@ -595,12 +608,13 @@ abstract class _Components {
         side: _hairline(colorScheme, isApple),
         splashFactory: isApple ? NoSplash.splashFactory : null,
         shape: _shape(_buttonRadius(isApple), isApple),
-        textStyle: _buttonTextStyle(isApple),
+        textStyle: _buttonTextStyle(textTheme, isApple),
       ),
     );
   }
 
   static TextButtonThemeData textButtonTheme(
+    TextTheme textTheme,
     ColorScheme colorScheme,
     bool isApple,
   ) {
@@ -613,7 +627,7 @@ abstract class _Components {
         ),
         splashFactory: isApple ? NoSplash.splashFactory : null,
         shape: _shape(_buttonRadius(isApple), isApple),
-        textStyle: _buttonTextStyle(isApple),
+        textStyle: _buttonTextStyle(textTheme, isApple),
       ),
     );
   }

@@ -1,3 +1,4 @@
+/// Modified with GPT-6 Codex.
 /// 🤖 Generated wholely or partially with Claude Code; Google Antigravity
 /// 🤖 Modified with Claude Code (Claude Opus 5.5)
 library;
@@ -118,6 +119,18 @@ void main() {
 
         // Verify Document Tab Title
         expect(find.text('Physics Notes'), findsOneWidget);
+        expect(
+          tester.widget<Text>(find.text('Physics Notes')).overflow,
+          TextOverflow.ellipsis,
+        );
+        await tester.tap(find.text('Physics Notes'));
+        await tester.pumpAndSettle();
+        expect(tester.testTextInput.isVisible, isTrue);
+        await tester.enterText(find.byType(TextFormField), 'Lecture notes');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(find.byType(TextFormField), findsNothing);
+        expect(find.text('Lecture notes'), findsOneWidget);
 
         // Verify Add Page button
         expect(find.byIcon(CupertinoIcons.add), findsOneWidget);

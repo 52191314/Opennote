@@ -1,3 +1,6 @@
+/// Modified with GPT-6 Codex.
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -43,7 +46,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 150));
 
         expect(
-          [find.text('Welcome to Saber'), find.text('Logged out')],
+          [find.text('Welcome to Opennote'), find.text('Logged out')],
           [findsOneWidget, findsOneWidget],
         );
       });
